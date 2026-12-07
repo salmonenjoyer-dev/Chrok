@@ -1,0 +1,23 @@
+[project]
+name = "osm-nasa-bridge"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "salmonenjoyer68", email = "tratra1008@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
+    "networkx>=3.7",
+    "osmnx>=2.2.0",
+    "uvicorn>=0.55.0",
+]
+
+[project.scripts]
+osm-nasa-bridge = "osm_nasa_bridge:main"
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
