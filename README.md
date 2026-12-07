@@ -4,6 +4,10 @@
 
 > *Chrok* (ជ្រក, Khmer for "to take shelter" or "find cover") is an open-data AI navigation platform that forecasts street-level flash flooding and downstream traffic cascades before they trap commuters, guiding riders along dry bypass routes (*plov chrok*).
 
+![Chrok dashboard showing the Phnom Penh flood-risk map, storm scrubber at T+30, and the Plov Chrok dry-corridor route comparison](docs/screenshot.png)
+
+*The Chrok prototype: live risk map, T+30 forecast scrubber, and a side-by-side comparison of the shortest route versus the *plov chrok* dry corridor.*
+
 ---
 
 ## The Problem
