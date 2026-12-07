@@ -1,0 +1,2322 @@
+<title>Chrok Phnom Penh</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Design plan
+   Colour  : paper console (#FAFAFA), white surfaces, cobalt signal, amber/crimson risk, emerald dry.
+   Type    : Space Grotesk display, Inter interface, IBM Plex Mono telemetry.
+   Layout  : full-height three-column operations shell — feed rail / cartographic canvas / mode workspace. */
+
+:root{
+  --bg:#FAFAFA; --surface:#FFFFFF; --surface-2:#F4F7FB; --surface-3:#EDF2F8;
+  --line:#E2E8F0; --line-soft:#EDF2F7;
+  --ink:#0F172A; --ink-2:#475569; --ink-3:#94A3B8;
+  --brand:#0066FF; --brand-ink:#0052CC; --brand-soft:#EAF2FF;
+  --safe:#0E9F6E; --amber:#F59E0B; --crimson:#EF4444;
+  --river:#E3EEF8; --river-line:#C6DBEF;
+  --map-bg:#F6F8FB; --map-dot:rgba(71,85,105,.16);
+  --road-casing:rgba(15,23,42,.12);
+  --overlay:rgba(255,255,255,.9);
+  --tip-bg:#0F172A; --tip-fg:#F8FAFC; --tip-muted:#A5B4CB;
+  --code-bg:#0B1220; --code-fg:#C7D5EA; --code-line:#1E2A44;
+  --shadow:0 1px 2px rgba(15,23,42,.05), 0 14px 36px -22px rgba(15,23,42,.35);
+  --shadow-lift:0 2px 4px rgba(15,23,42,.06), 0 22px 48px -24px rgba(15,23,42,.4);
+  --r-sm:8px; --r-md:12px; --r-lg:16px;
+  --f-display:"Space Grotesk", "Inter", system-ui, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#080E19; --surface:#0D1626; --surface-2:#121D30; --surface-3:#17243A;
+    --line:#22304A; --line-soft:#1A2639;
+    --ink:#E8EEF9; --ink-2:#A7B5CA; --ink-3:#6B7C95;
+    --brand:#4D8DFF; --brand-ink:#9BBDFF; --brand-soft:#102542;
+    --safe:#2DD4A7; --amber:#FBBF24; --crimson:#F87171;
+    --river:#0F2137; --river-line:#1B3550;
+    --map-bg:#0A1322; --map-dot:rgba(148,163,184,.2);
+    --road-casing:rgba(226,232,240,.16);
+    --overlay:rgba(13,22,38,.88);
+    --tip-bg:#E8EEF9; --tip-fg:#0B1424; --tip-muted:#475569;
+    --code-bg:#060C16; --code-fg:#C7D5EA; --code-line:#1A2639;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 16px 40px -22px rgba(0,0,0,.8);
+    --shadow-lift:0 2px 4px rgba(0,0,0,.45), 0 24px 52px -24px rgba(0,0,0,.85);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#080E19; --surface:#0D1626; --surface-2:#121D30; --surface-3:#17243A;
+  --line:#22304A; --line-soft:#1A2639;
+  --ink:#E8EEF9; --ink-2:#A7B5CA; --ink-3:#6B7C95;
+  --brand:#4D8DFF; --brand-ink:#9BBDFF; --brand-soft:#102542;
+  --safe:#2DD4A7; --amber:#FBBF24; --crimson:#F87171;
+  --river:#0F2137; --river-line:#1B3550;
+  --map-bg:#0A1322; --map-dot:rgba(148,163,184,.2);
+  --road-casing:rgba(226,232,240,.16);
+  --overlay:rgba(13,22,38,.88);
+  --tip-bg:#E8EEF9; --tip-fg:#0B1424; --tip-muted:#475569;
+  --code-bg:#060C16; --code-fg:#C7D5EA; --code-line:#1A2639;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 16px 40px -22px rgba(0,0,0,.8);
+  --shadow-lift:0 2px 4px rgba(0,0,0,.45), 0 24px 52px -24px rgba(0,0,0,.85);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:400 13px/1.45 var(--f-body);
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+button{font:inherit;color:inherit}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid var(--brand); outline-offset:2px;
+}
+::selection{background:var(--brand); color:#fff}
+[hidden]{display:none!important}
+.mono{font-family:var(--f-mono); font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+.app{max-width:1800px; margin:0 auto; height:100%; min-height:0; display:flex; flex-direction:column}
+
+/* ── header ─────────────────────────────────────────────── */
+.app-header{
+  display:flex; align-items:center; gap:20px; flex-wrap:wrap;
+  padding-block:11px 10px; border-bottom:1px solid var(--line);
+  background:var(--bg); position:relative; z-index:6;
+}
+.brand{display:flex; align-items:center; gap:12px; min-width:0}
+.brand-mark{display:flex; flex-direction:column; align-items:flex-start; gap:1px; color:var(--brand)}
+.brand-word{
+  font:700 23px/1 var(--f-display); letter-spacing:.075em; color:var(--ink);
+  margin-top:1px;
+}
+.brand-copy{display:flex; flex-direction:column; gap:3px; padding-top:2px; min-width:0}
+.brand-sub{font:500 10.5px/1.35 var(--f-body); color:var(--ink-2); letter-spacing:.005em}
+.brand-khmer{font:400 10px/1 var(--f-body); color:var(--ink-3); letter-spacing:.06em; text-transform:uppercase}
+.brand-khmer span{letter-spacing:.1em}
+.header-tools{margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0}
+
+.seg{
+  display:flex; align-items:center; gap:2px; padding:3px;
+  background:var(--surface-2); border:1px solid var(--line); border-radius:10px;
+}
+.seg button{
+  display:flex; align-items:center; gap:6px; border:0; background:transparent;
+  padding:7px 11px; border-radius:7px; color:var(--ink-2);
+  font:600 11.5px/1 var(--f-body); white-space:nowrap;
+  transition:background .16s ease, color .16s ease;
+}
+.seg button:hover{background:var(--surface-3); color:var(--ink)}
+.seg button[aria-pressed="true"]{
+  background:var(--brand); color:#fff; box-shadow:0 3px 10px -3px rgba(0,102,255,.65);
+}
+.seg button svg{opacity:.85}
+.seg button[aria-pressed="true"] svg{opacity:1}
+
+.feed-pill{
+  display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+  border:1px solid var(--line); background:var(--surface); border-radius:999px;
+  padding:6px 10px 6px 9px; font:500 10px/1 var(--f-mono); color:var(--ink-2);
+  font-variant-numeric:tabular-nums;
+}
+.dot-live{
+  width:6px; height:6px; border-radius:50%; background:var(--safe); flex:none;
+  animation:livepulse 2.4s ease-out infinite;
+}
+@keyframes livepulse{
+  0%{box-shadow:0 0 0 0 rgba(14,159,110,.5)}
+  70%{box-shadow:0 0 0 6px rgba(14,159,110,0)}
+  100%{box-shadow:0 0 0 0 rgba(14,159,110,0)}
+}
+.icon-btn{
+  width:32px; height:32px; display:grid; place-items:center; flex:none;
+  border:1px solid var(--line); background:var(--surface); color:var(--ink-2);
+  border-radius:8px; transition:background .15s ease, color .15s ease, border-color .15s ease;
+}
+.icon-btn:hover{background:var(--surface-2); color:var(--ink); border-color:var(--ink-3)}
+
+/* ── shell ──────────────────────────────────────────────── */
+.shell{
+  flex:1; min-height:0; display:grid; gap:12px; padding-block:12px;
+  grid-template-columns:266px minmax(0,1fr) 384px;
+  align-items:stretch;
+}
+.rail,.mode-panel,.map-card{
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg);
+  box-shadow:var(--shadow);
+}
+.rail{overflow-y:auto; overscroll-behavior:contain; padding:14px; display:flex; flex-direction:column; gap:15px}
+.rail::-webkit-scrollbar{width:8px}
+.rail::-webkit-scrollbar-thumb{background:var(--line); border-radius:8px}
+.rail::-webkit-scrollbar-track{background:transparent}
+
+.rail-section{display:flex; flex-direction:column; gap:9px; min-width:0}
+.rail-head{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.eyebrow{
+  font:600 9.5px/1.2 var(--f-mono); letter-spacing:.15em; text-transform:uppercase;
+  color:var(--ink-3);
+}
+.eyebrow.brand{color:var(--brand-ink)}
+.chip-live{
+  display:inline-flex; align-items:center; gap:5px; font:500 8.5px/1 var(--f-mono);
+  letter-spacing:.12em; text-transform:uppercase; color:var(--safe);
+}
+.chip-live i{width:4px;height:4px;border-radius:50%;background:currentColor;display:block}
+
+.feed-row{
+  display:flex; align-items:center; gap:9px; padding:7px 0;
+  border-top:1px solid var(--line-soft); min-width:0;
+}
+.feed-row:first-of-type{border-top:1px solid var(--line)}
+.feed-badge{
+  width:27px; height:27px; flex:none; display:grid; place-items:center;
+  border:1px solid var(--line); border-radius:6px; background:var(--surface-2);
+  font:600 8px/1 var(--f-mono); letter-spacing:-.03em; color:var(--ink-2);
+}
+.feed-name{min-width:0; flex:1}
+.feed-name b{display:block; font:600 10.5px/1.25 var(--f-body); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.feed-name span{display:block; font:400 8.5px/1.35 var(--f-mono); color:var(--ink-3); letter-spacing:.07em; text-transform:uppercase}
+.feed-val{font:500 10.5px/1 var(--f-mono); font-variant-numeric:tabular-nums; color:var(--ink); white-space:nowrap}
+.feed-val em{font-style:normal; color:var(--ink-3); font-size:8.5px; margin-left:1px}
+
+.tele-card{border:1px solid var(--line); background:var(--surface-2); border-radius:var(--r-md); padding:11px 12px 10px}
+.tele-top{display:flex; align-items:flex-start; justify-content:space-between; gap:8px}
+.big-val{font:500 26px/1 var(--f-mono); letter-spacing:-.045em; font-variant-numeric:tabular-nums; color:var(--ink)}
+.big-val small{font:500 10px/1 var(--f-mono); letter-spacing:0; color:var(--ink-3); margin-left:3px}
+.tele-delta{font:500 9.5px/1 var(--f-mono); color:var(--amber); padding:4px 6px; border:1px solid color-mix(in srgb, var(--amber) 35%, transparent); border-radius:5px; background:color-mix(in srgb, var(--amber) 8%, transparent); white-space:nowrap}
+.spark-wrap{margin-top:9px; height:42px; position:relative}
+.spark-wrap svg{display:block; width:100%; height:100%; overflow:visible}
+.spark-axis{display:flex; justify-content:space-between; margin-top:5px; font:400 8.5px/1 var(--f-mono); color:var(--ink-3); letter-spacing:.06em}
+
+.stat-pair{display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); border-radius:var(--r-md); overflow:hidden; background:var(--surface)}
+.stat-cell{padding:10px 11px; min-width:0}
+.stat-cell + .stat-cell{border-left:1px solid var(--line)}
+.stat-label{font:500 8.5px/1.3 var(--f-mono); letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); white-space:nowrap}
+.stat-value{font:500 19px/1.1 var(--f-mono); font-variant-numeric:tabular-nums; letter-spacing:-.03em; margin-top:5px; color:var(--ink)}
+.stat-value small{font-size:9.5px; color:var(--ink-3); letter-spacing:0}
+
+.meter{height:4px; border-radius:4px; background:var(--surface-3); overflow:hidden; margin-top:7px}
+.meter > span{display:block; height:100%; border-radius:4px; background:var(--brand); transition:width .45s ease}
+.meter.crit > span{background:var(--crimson)}
+.meter.warn > span{background:var(--amber)}
+.meter.ok > span{background:var(--safe)}
+.meter-scale{display:flex; justify-content:space-between; margin-top:5px; font:400 8px/1 var(--f-mono); color:var(--ink-3)}
+
+.kv{display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:5px 0; border-top:1px solid var(--line-soft); min-width:0}
+.kv:first-of-type{border-top:0}
+.kv span{font:400 10.5px/1.3 var(--f-body); color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kv b{font:500 10.5px/1.3 var(--f-mono); color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap}
+
+.note{font:400 9.5px/1.45 var(--f-mono); color:var(--ink-3); letter-spacing:.01em}
+.note b{color:var(--ink-2); font-weight:500}
+
+/* inspector */
+.inspector{border:1px solid var(--line); border-radius:var(--r-md); overflow:hidden; background:var(--surface)}
+.inspector-head{display:flex; align-items:flex-start; gap:8px; padding:10px 11px; background:var(--surface-2); border-bottom:1px solid var(--line)}
+.inspector-head .ttl{flex:1; min-width:0}
+.inspector-head h3{font:600 12px/1.25 var(--f-body); margin:0; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.inspector-head p{margin:2px 0 0; font:400 9px/1.3 var(--f-mono); color:var(--ink-3); letter-spacing:.05em; text-transform:uppercase}
+.inspector-body{padding:10px 11px 11px}
+.insp-metrics{display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; margin-top:9px}
+.insp-metric{min-width:0}
+.insp-metric .k{font:500 8px/1.2 var(--f-mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); white-space:nowrap}
+.insp-metric .v{font:500 13px/1.2 var(--f-mono); font-variant-numeric:tabular-nums; color:var(--ink); margin-top:2px; white-space:nowrap}
+.insp-metric .v small{font-size:8.5px; color:var(--ink-3); font-weight:400}
+.insp-empty{padding:16px 11px; font:400 10.5px/1.5 var(--f-body); color:var(--ink-3)}
+.status-pill{
+  display:inline-flex; align-items:center; gap:4px; padding:3px 6px; border-radius:4px;
+  font:600 8px/1.2 var(--f-mono); letter-spacing:.09em; text-transform:uppercase; white-space:nowrap;
+}
+.status-pill i{width:4px;height:4px;border-radius:50%;background:currentColor;display:block}
+.status-safe{color:var(--safe); background:color-mix(in srgb, var(--safe) 10%, transparent)}
+.status-warn{color:var(--amber); background:color-mix(in srgb, var(--amber) 12%, transparent)}
+.status-crit{color:var(--crimson); background:color-mix(in srgb, var(--crimson) 10%, transparent)}
+.status-neutral{color:var(--ink-2); background:var(--surface-3)}
+
+/* ── map card ───────────────────────────────────────────── */
+.map-card{position:relative; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding:0}
+.map-stage{position:relative; flex:1; min-height:0; background:var(--map-bg); overflow:hidden}
+#map{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab}
+#map.dragging{cursor:grabbing}
+.map-top{position:absolute; top:10px; left:10px; right:10px; display:flex; justify-content:space-between; gap:8px; pointer-events:none; flex-wrap:wrap; z-index:3}
+.map-top > *{pointer-events:auto}
+.layer-chips{
+  display:flex; gap:2px; padding:4px; background:var(--overlay);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border:1px solid var(--line); border-radius:9px; box-shadow:var(--shadow);
+}
+.layer-chip{
+  border:0; background:transparent; color:var(--ink-2);
+  font:500 9px/1 var(--f-mono); letter-spacing:.07em; text-transform:uppercase;
+  padding:6px 7px; border-radius:6px; display:flex; align-items:center; gap:5px;
+  transition:background .15s ease, color .15s ease;
+}
+.layer-chip i{width:5px; height:5px; border-radius:50%; background:var(--ink-3); flex:none}
+.layer-chip[aria-pressed="true"]{background:var(--surface-3); color:var(--ink)}
+.layer-chip[aria-pressed="true"] i{background:var(--brand)}
+.map-coord{
+  display:flex; align-items:center; gap:6px; white-space:nowrap;
+  background:var(--overlay); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border:1px solid var(--line); border-radius:9px; padding:7px 9px;
+  font:500 9px/1 var(--f-mono); color:var(--ink-2); box-shadow:var(--shadow);
+}
+.map-coord b{color:var(--ink); font-weight:500}
+.map-coord .n{color:var(--ink-3)}
+
+.map-zoom{
+  position:absolute; right:11px; top:54px; z-index:3; display:flex; flex-direction:column;
+  background:var(--overlay); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border:1px solid var(--line); border-radius:9px; box-shadow:var(--shadow); overflow:hidden;
+}
+.map-zoom button{width:30px; height:28px; border:0; background:transparent; color:var(--ink-2); display:grid; place-items:center; font:500 15px/1 var(--f-mono)}
+.map-zoom button:hover{background:var(--surface-3); color:var(--ink)}
+.map-zoom button + button{border-top:1px solid var(--line-soft)}
+
+.map-legend{
+  position:absolute; left:11px; bottom:116px; z-index:2;
+  background:var(--overlay); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border:1px solid var(--line); border-radius:9px; box-shadow:var(--shadow); padding:8px 10px 9px;
+}
+.map-legend .lg-title{font:600 8px/1 var(--f-mono); letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3); margin-bottom:6px}
+.lg-row{display:flex; align-items:center; gap:6px; padding:2px 0; font:400 9px/1.2 var(--f-mono); color:var(--ink-2); white-space:nowrap}
+.lg-row i{width:10px; height:3px; border-radius:2px; flex:none}
+.lg-row b{color:var(--ink-3); font-weight:400; margin-left:auto; padding-left:10px; font-size:8px}
+.map-scale{
+  position:absolute; right:12px; bottom:117px; z-index:2;
+  font:400 8px/1 var(--f-mono); color:var(--ink-3); text-align:center;
+  background:var(--overlay); border:1px solid var(--line); border-radius:6px; padding:5px 7px;
+}
+.map-scale .bar{display:flex; align-items:flex-end; height:6px; margin-bottom:3px}
+.map-scale .bar span{width:46px; border:1px solid var(--ink-3); border-top:0; height:4px}
+
+.map-tip{
+  position:absolute; z-index:6; pointer-events:none; opacity:0;
+  background:var(--tip-bg); color:var(--tip-fg); border-radius:7px; padding:7px 9px;
+  box-shadow:0 10px 28px -10px rgba(0,0,0,.55); min-width:128px; max-width:230px;
+  transform:translate(-50%, calc(-100% - 12px)); transition:opacity .1s ease;
+}
+.map-tip.show{opacity:1}
+.map-tip .t-name{font:600 10.5px/1.25 var(--f-body)}
+.map-tip .t-meta{display:flex; gap:9px; margin-top:3px; font:400 8.5px/1.35 var(--f-mono); color:var(--tip-muted)}
+.map-tip .t-meta b{color:inherit; font-weight:500}
+
+/* ── timeline ───────────────────────────────────────────── */
+.timeline{
+  position:absolute; left:10px; right:10px; bottom:10px; z-index:4;
+  background:var(--overlay); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+  border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow-lift);
+  padding:9px 12px 7px;
+}
+.tl-top{display:flex; align-items:center; gap:11px; min-width:0}
+.play-btn{
+  width:30px; height:30px; border-radius:50%; border:0; background:var(--brand); color:#fff;
+  display:grid; place-items:center; flex:none; box-shadow:0 3px 10px -3px rgba(0,102,255,.7);
+  transition:transform .15s ease, background .15s ease;
+}
+.play-btn:hover{background:var(--brand-ink); transform:scale(1.04)}
+.play-btn svg{margin-left:1px}
+.tl-identity{min-width:0}
+.tl-kicker{font:500 7.5px/1 var(--f-mono); letter-spacing:.18em; text-transform:uppercase; color:var(--ink-3)}
+.tl-time{font:500 18px/1.1 var(--f-mono); letter-spacing:-.03em; font-variant-numeric:tabular-nums; color:var(--ink); margin-top:2px; white-space:nowrap}
+.tl-time em{font-style:normal; color:var(--ink-3); font-size:9px; letter-spacing:.06em; margin-left:5px}
+.tl-rain{margin-left:auto; text-align:right; white-space:nowrap}
+.tl-rain .v{font:500 13px/1 var(--f-mono); font-variant-numeric:tabular-nums; color:var(--ink)}
+.tl-rain .k{font:500 7.5px/1 var(--f-mono); letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3); margin-top:3px}
+
+.range{
+  -webkit-appearance:none; appearance:none; width:100%; height:16px; margin:5px 0 0;
+  background:transparent; display:block; cursor:pointer;
+}
+.range::-webkit-slider-runnable-track{
+  height:4px; border-radius:4px;
+  background:linear-gradient(90deg, var(--brand) var(--fill,0%), var(--surface-3) var(--fill,0%));
+}
+.range::-moz-range-track{height:4px; border-radius:4px; background:var(--surface-3)}
+.range::-moz-range-progress{height:4px; border-radius:4px; background:var(--brand)}
+.range::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none; width:14px; height:14px; margin-top:-5px;
+  border-radius:50%; background:var(--surface); border:2.5px solid var(--brand);
+  box-shadow:0 1px 5px rgba(15,23,42,.28);
+}
+.range::-moz-range-thumb{
+  width:12px; height:12px; border-radius:50%; background:var(--surface);
+  border:2.5px solid var(--brand); box-shadow:0 1px 5px rgba(15,23,42,.28);
+}
+.tl-ticks{display:flex; justify-content:space-between; align-items:center; padding:2px 1px 0; gap:2px}
+.tl-tick{
+  border:0; background:transparent; padding:3px 2px 1px; color:var(--ink-3);
+  font:500 8px/1 var(--f-mono); letter-spacing:.04em; white-space:nowrap;
+  border-radius:4px; display:flex; align-items:center; gap:4px;
+}
+.tl-tick::before{content:""; width:1px; height:3px; background:currentColor; opacity:.5}
+.tl-tick:hover{color:var(--ink-2)}
+.tl-tick[aria-pressed="true"]{color:var(--brand-ink); font-weight:600}
+
+/* ── mode panel ─────────────────────────────────────────── */
+.mode-panel{display:flex; flex-direction:column; min-height:0; overflow:hidden}
+.mode-head{padding:15px 16px 13px; border-bottom:1px solid var(--line); flex:none}
+.mode-head .row{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.mode-head h2{font:600 20px/1.12 var(--f-display); letter-spacing:-.025em; margin:6px 0 0; text-wrap:balance}
+.mode-head p{margin:6px 0 0; font:400 11px/1.5 var(--f-body); color:var(--ink-2); max-width:46ch}
+.mode-body{
+  overflow-y:auto; overscroll-behavior:contain; padding:14px 16px 18px;
+  display:flex; flex-direction:column; gap:16px; min-height:0; flex:1;
+}
+.mode-body::-webkit-scrollbar{width:8px}
+.mode-body::-webkit-scrollbar-thumb{background:var(--line); border-radius:8px}
+.mode-body::-webkit-scrollbar-track{background:transparent}
+.mode-view{display:flex; flex-direction:column; gap:16px; min-width:0}
+
+.group{display:flex; flex-direction:column; gap:9px; min-width:0}
+.group-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
+.group-title{font:600 10px/1.2 var(--f-body); color:var(--ink); letter-spacing:.005em}
+.group-hint{font:400 8.5px/1.2 var(--f-mono); color:var(--ink-3); white-space:nowrap}
+
+.field{display:flex; flex-direction:column; gap:5px; min-width:0}
+.field label{font:600 8px/1 var(--f-mono); letter-spacing:.11em; text-transform:uppercase; color:var(--ink-3)}
+.select-wrap{position:relative; min-width:0}
+.select-wrap select{
+  width:100%; appearance:none; -webkit-appearance:none;
+  background:var(--surface-2); border:1px solid var(--line); border-radius:8px;
+  padding:9px 26px 9px 10px; font:500 11px/1.3 var(--f-body); color:var(--ink);
+  text-overflow:ellipsis; cursor:pointer;
+}
+.select-wrap select:hover{border-color:var(--ink-3)}
+.select-wrap svg{position:absolute; right:8px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--ink-3)}
+.trip{display:flex; align-items:flex-end; gap:7px}
+.trip .fields{display:flex; flex-direction:column; gap:8px; flex:1; min-width:0}
+.swap-btn{
+  width:28px; height:28px; flex:none; border:1px solid var(--line); border-radius:7px;
+  background:var(--surface); color:var(--ink-2); display:grid; place-items:center; margin-bottom:1px;
+}
+.swap-btn:hover{background:var(--surface-2); color:var(--ink)}
+
+.route-card{
+  border:1px solid var(--line); border-radius:10px; padding:10px 11px; background:var(--surface);
+}
+.route-card.dry{
+  background:var(--brand-soft);
+  border-color:color-mix(in srgb, var(--brand) 32%, var(--line));
+}
+.rc-top{display:flex; align-items:center; gap:6px; justify-content:space-between; min-width:0}
+.rc-name{font:600 11px/1.25 var(--f-body); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rc-tag{
+  font:600 7.5px/1 var(--f-mono); letter-spacing:.1em; text-transform:uppercase;
+  padding:3px 5px; border-radius:4px; white-space:nowrap; flex:none;
+}
+.rc-tag.crit{color:var(--crimson); background:color-mix(in srgb, var(--crimson) 10%, transparent)}
+.rc-tag.brand{color:var(--brand-ink); background:color-mix(in srgb, var(--brand) 12%, transparent)}
+.rc-stats{display:flex; gap:14px; margin-top:8px}
+.rc-stat .k{font:500 7.5px/1.2 var(--f-mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3)}
+.rc-stat .v{font:500 12.5px/1.2 var(--f-mono); font-variant-numeric:tabular-nums; color:var(--ink); margin-top:3px}
+.rc-stat .v.crit{color:var(--crimson)}
+.rc-stat .v.ok{color:var(--safe)}
+.rc-stat .v.brand{color:var(--brand-ink)}
+.time-bars{display:flex; flex-direction:column; gap:5px; margin-top:10px}
+.time-bar{display:grid; grid-template-columns:46px 1fr 40px; gap:7px; align-items:center; font:400 8px/1 var(--f-mono); color:var(--ink-3)}
+.time-bar .track{height:5px; border-radius:3px; background:var(--surface-3); overflow:hidden}
+.time-bar .fill{height:100%; border-radius:3px; background:var(--crimson); transition:width .4s ease}
+.time-bar.dry .fill{background:var(--brand)}
+.time-bar .t{text-align:right; font-variant-numeric:tabular-nums; color:var(--ink-2)}
+
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  border:1px solid var(--line); background:var(--surface); border-radius:8px;
+  padding:8px 10px; font:600 10.5px/1 var(--f-body); color:var(--ink);
+  transition:background .15s ease, border-color .15s ease, color .15s ease;
+}
+.btn:hover{background:var(--surface-2); border-color:var(--ink-3)}
+.btn-primary{background:var(--brand); border-color:var(--brand); color:#fff}
+.btn-primary:hover{background:var(--brand-ink); border-color:var(--brand-ink); color:#fff}
+.btn-block{width:100%}
+.btn-sm{padding:5px 7px; font-size:9.5px; border-radius:6px}
+.btn[disabled]{opacity:.5; cursor:not-allowed}
+
+.report{border:1px solid var(--line); border-radius:10px; padding:11px; background:var(--surface-2)}
+.report p{margin:0; font:400 10px/1.45 var(--f-body); color:var(--ink-2)}
+.report p b{color:var(--ink); font-weight:600}
+.report-opts{display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-top:8px}
+.depth-opt{
+  border:1px solid var(--line); background:var(--surface); border-radius:7px;
+  padding:7px 3px; font:600 9.5px/1.2 var(--f-body); color:var(--ink-2); text-align:center;
+}
+.depth-opt span{display:block; font:400 7.5px/1.3 var(--f-mono); color:var(--ink-3); margin-top:2px; letter-spacing:.03em}
+.depth-opt:hover{border-color:var(--ink-3)}
+.depth-opt[aria-pressed="true"]{border-color:var(--brand); background:var(--brand-soft); color:var(--brand-ink)}
+.report-foot{display:flex; align-items:center; gap:8px; margin-top:8px}
+.report-count{margin-left:auto; font:400 8.5px/1.2 var(--f-mono); color:var(--ink-3); text-align:right}
+.report-count b{color:var(--ink-2); font-weight:500}
+.report-done{display:flex; align-items:center; gap:6px; margin-top:8px; font:500 9px/1.3 var(--f-mono); color:var(--safe)}
+
+.kpi-grid{display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); border-radius:10px; overflow:hidden}
+.kpi{padding:9px 11px; min-width:0}
+.kpi:nth-child(2n){border-left:1px solid var(--line)}
+.kpi:nth-child(n+3){border-top:1px solid var(--line)}
+.kpi .k{font:500 7.5px/1.2 var(--f-mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kpi .v{font:500 19px/1 var(--f-mono); font-variant-numeric:tabular-nums; letter-spacing:-.03em; margin-top:5px; color:var(--ink)}
+.kpi .v small{font:500 8.5px/1 var(--f-mono); color:var(--ink-3); letter-spacing:0; margin-left:2px}
+.kpi .d{font:400 8px/1.2 var(--f-mono); color:var(--safe); margin-top:3px; white-space:nowrap}
+
+.rider{display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:8px; align-items:center; padding:7px 0; border-top:1px solid var(--line-soft)}
+.rider:first-of-type{border-top:0}
+.avatar{
+  width:24px; height:24px; border-radius:50%; background:var(--surface-3); color:var(--ink-2);
+  display:grid; place-items:center; font:600 8px/1 var(--f-mono); letter-spacing:.02em;
+}
+.rider-main{min-width:0}
+.rider-route{font:500 10px/1.3 var(--f-body); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rider-id{font:400 7.5px/1.3 var(--f-mono); color:var(--ink-3); letter-spacing:.05em; margin-top:1px}
+.rider-status{text-align:right; white-space:nowrap}
+.rider-saved{font:500 8px/1.3 var(--f-mono); color:var(--safe); margin-top:3px}
+
+.code-card{border:1px solid var(--code-line); border-radius:10px; overflow:hidden; background:var(--code-bg)}
+.code-head{
+  display:flex; align-items:center; gap:7px; padding:7px 9px; border-bottom:1px solid var(--code-line);
+  font:500 8px/1 var(--f-mono); letter-spacing:.08em; color:#8AA0BE; text-transform:uppercase;
+}
+.code-head .method{color:#7DD3A8; border:1px solid rgba(125,211,168,.35); padding:2px 4px; border-radius:3px; font-size:7.5px; letter-spacing:.06em}
+.code-head .path{color:#B9CBE4; text-transform:none; letter-spacing:.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.code-head .live{margin-left:auto; color:#7DD3A8; display:flex; align-items:center; gap:4px; letter-spacing:.1em; flex:none}
+.code-head .live i{width:4px; height:4px; border-radius:50%; background:currentColor; display:block}
+.code-body{
+  margin:0; padding:9px 10px; font:400 9px/1.6 var(--f-mono); color:var(--code-fg);
+  overflow:auto; max-height:178px; tab-size:2; white-space:pre;
+}
+.code-body::-webkit-scrollbar{width:7px; height:7px}
+.code-body::-webkit-scrollbar-thumb{background:#25344E; border-radius:7px}
+.tk-k{color:#7FB0FF}.tk-s{color:#9BE3B8}.tk-n{color:#F6C177}.tk-b{color:#F08E8E}.tk-c{color:#5C718F}
+
+.ops-list{display:flex; flex-direction:column; border-top:1px solid var(--line)}
+.ops-row{
+  display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:9px;
+  padding:10px 0; border-bottom:1px solid var(--line-soft); align-items:start;
+}
+.ops-rank{font:500 11px/1.2 var(--f-mono); color:var(--ink-3); padding-top:2px; font-variant-numeric:tabular-nums}
+.ops-name{font:600 11px/1.25 var(--f-body); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ops-sub{font:400 8px/1.4 var(--f-mono); color:var(--ink-3); letter-spacing:.03em; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ops-meta{display:flex; gap:9px; margin-top:5px; font:500 8px/1 var(--f-mono); color:var(--ink-2); flex-wrap:wrap}
+.ops-meta span{white-space:nowrap}
+.ops-meta b{color:var(--ink-3); font-weight:400}
+.ops-right{text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:5px; min-width:64px}
+.ops-score{font:500 15px/1 var(--f-mono); color:var(--ink); letter-spacing:-.03em; font-variant-numeric:tabular-nums}
+.ops-score small{font-size:8px; color:var(--ink-3); letter-spacing:0}
+.pump-btn{
+  border:1px solid var(--line); background:var(--surface); color:var(--ink-2);
+  border-radius:5px; padding:4px 6px; font:600 7.5px/1 var(--f-mono); letter-spacing:.05em; text-transform:uppercase;
+  white-space:nowrap; transition:background .15s ease, color .15s ease, border-color .15s ease;
+}
+.pump-btn:hover{border-color:var(--brand); color:var(--brand-ink)}
+.pump-btn[aria-pressed="true"]{background:var(--brand); border-color:var(--brand); color:#fff}
+.ops-row.dispatched{background:color-mix(in srgb, var(--brand) 4%, transparent)}
+.ops-chain{
+  margin-top:4px; font:400 8px/1.35 var(--f-mono); color:var(--ink-3);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.ops-chain b{color:var(--amber); font-weight:500}
+
+.callout{
+  display:flex; gap:8px; align-items:flex-start; border:1px dashed var(--line);
+  border-radius:9px; padding:9px 10px; background:var(--surface-2);
+}
+.callout svg{flex:none; color:var(--brand); margin-top:1px}
+.callout p{margin:0; font:400 9.5px/1.45 var(--f-body); color:var(--ink-2)}
+.callout b{color:var(--ink); font-weight:600}
+
+.toast-wrap{
+  position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%);
+  z-index:60; display:flex; flex-direction:column; align-items:center; gap:6px;
+  pointer-events:none; width:max-content; max-width:calc(100vw - 32px);
+}
+.toast{
+  background:var(--tip-bg); color:var(--tip-fg); border-radius:8px; padding:8px 12px;
+  font:500 10px/1.35 var(--f-body); box-shadow:0 14px 34px -12px rgba(0,0,0,.5);
+  animation:toastin .22s ease both; max-width:100%;
+}
+@keyframes toastin{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+
+@keyframes dashmove{to{stroke-dashoffset:-24}}
+
+/* ── responsive ─────────────────────────────────────────── */
+@media (max-width:1340px){
+  .shell{grid-template-columns:246px minmax(0,1fr) 352px}
+  .brand-sub{max-width:250px}
+}
+@media (max-width:1140px){
+  html,body{height:auto; min-height:100%}
+  .app{height:auto}
+  .shell{grid-template-columns:238px minmax(0,1fr)}
+  .map-card{min-height:600px}
+  .mode-panel{grid-column:1/-1}
+  .mode-head p{max-width:70ch}
+  .mode-body{display:block}
+  .mode-view{display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:14px 18px; min-width:0}
+  .mode-view .group{min-width:0}
+  .mode-view > .group:first-child{grid-column:1/-1}
+  .mode-view .callout{grid-column:1/-1}
+  .brand-sub{display:none}
+}
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr; gap:10px; padding-block:10px}
+  .map-card{order:1; min-height:560px; height:64vh; height:max(560px, 64vh)}
+  .mode-panel{order:2}
+  .rail{order:3; overflow:visible}
+  .app-header{gap:10px 14px}
+  .header-tools{width:100%; margin-left:0; justify-content:space-between; order:5}
+  .brand-sub{display:block; max-width:none; font-size:10px}
+  .seg{flex:1; min-width:0}
+  .seg button{flex:1; justify-content:center; padding:7px 6px}
+  .feed-pill{display:none}
+  .mode-view{grid-template-columns:1fr}
+  .mode-view > .group:first-child{grid-column:auto}
+  .map-coord{display:none}
+}
+@media (max-width:600px){
+  body{font-size:12.5px}
+  .app-header{padding-block:9px 9px; gap:9px 10px}
+  .brand{gap:9px; width:100%}
+  .brand-sub{display:none}
+  .brand-khmer{margin-top:1px}
+  .brand-word{font-size:21px}
+  .header-tools{order:6; gap:6px}
+  .seg{width:100%}
+  .seg button span{font-size:10.5px}
+  .seg button svg{display:none}
+  .icon-btn{width:30px; height:30px}
+  .shell{padding-block:8px}
+  .map-card{height:72vh; height:max(540px, 72vh); border-radius:12px}
+  .map-top{top:8px; left:8px; right:8px; gap:5px}
+  .layer-chip{padding:5px 6px; font-size:8px; letter-spacing:.03em}
+  .layer-chip i{display:none}
+  .map-zoom{right:8px; top:50px}
+  .map-legend{display:none}
+  .map-scale{display:none}
+  .timeline{left:8px; right:8px; bottom:8px; padding:8px 10px 6px; border-radius:10px}
+  .tl-top{gap:9px}
+  .tl-time{font-size:16px}
+  .play-btn{width:28px; height:28px}
+  .tl-rain .v{font-size:11px}
+  .tl-tick{font-size:7.5px}
+  .mode-head{padding:13px 13px 12px}
+  .mode-head h2{font-size:18px}
+  .mode-body{padding:12px 13px 16px}
+  .rail{padding:13px}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important; animation-iteration-count:1!important; transition-duration:.001ms!important; scroll-behavior:auto!important}
+}
+</style>
+<div class="app">
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="34" height="11" viewBox="0 0 34 11" fill="none"><path d="M2 9 17 2l15 7" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="brand-word">CHROK</div>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-sub">AI Micro-Flood &amp; Gridlock Cascade Predictor — Phnom Penh</div>
+        <div class="brand-khmer">ជ្រក · <span>shelter</span></div>
+      </div>
+    </div>
+
+    <div class="header-tools">
+      <div class="seg" role="group" aria-label="User mode">
+        <button type="button" data-mode="consumer" aria-pressed="true">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m3 11 19-9-9 19-2-8-8-2Z"/></svg>
+          <span>Commuter</span>
+        </button>
+        <button type="button" data-mode="fleet" aria-pressed="false">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7" cy="18.5" r="1.4"/><circle cx="17.5" cy="18.5" r="1.4"/></svg>
+          <span>Fleet API</span>
+        </button>
+        <button type="button" data-mode="city" aria-pressed="false">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 21V6l7-3v18"/><path d="M11 21h9V10h-9"/><path d="M7 8v1M7 12v1M7 16v1M15 13v1M15 17v1"/></svg>
+          <span>City Ops</span>
+        </button>
+      </div>
+
+      <span class="feed-pill"><span class="dot-live"></span>LIVE <b class="mono" id="headerClock" style="color:var(--ink);font-weight:500">14:32:00</b> ICT</span>
+
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch color theme" title="Switch color theme">
+        <svg id="iconSun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg id="iconMoon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <aside class="rail" aria-label="Live feeds and segment inspection">
+      <section class="rail-section">
+        <div class="rail-head">
+          <span class="eyebrow">Open data fusion</span>
+          <span class="chip-live"><i></i>Live</span>
+        </div>
+        <div class="feed-row">
+          <span class="feed-badge" aria-hidden="true">JMA</span>
+          <span class="feed-name"><b>Himawari-9</b><span>Infrared 10.4 µm</span></span>
+          <span class="feed-val" id="feedRain">—</span>
+        </div>
+        <div class="feed-row">
+          <span class="feed-badge" aria-hidden="true">GPM</span>
+          <span class="feed-name"><b>IMERG Early</b><span>Precip · 30 min</span></span>
+          <span class="feed-val" id="feedGpm">—</span>
+        </div>
+        <div class="feed-row">
+          <span class="feed-badge" aria-hidden="true">DEM</span>
+          <span class="feed-name"><b>SRTM 30 m</b><span>Elevation mesh</span></span>
+          <span class="feed-val" id="feedDem">—</span>
+        </div>
+        <div class="feed-row">
+          <span class="feed-badge" aria-hidden="true">OSM</span>
+          <span class="feed-name"><b>OSMnx graph</b><span>Road topology</span></span>
+          <span class="feed-val" id="feedOsm">—</span>
+        </div>
+        <div class="feed-row">
+          <span class="feed-badge" aria-hidden="true">ODC</span>
+          <span class="feed-name"><b>Land use</b><span>Built surface 78%</span></span>
+          <span class="feed-val" id="feedLand">—</span>
+        </div>
+      </section>
+
+      <section class="rail-section">
+        <div class="tele-card">
+          <div class="tele-top">
+            <div>
+              <div class="eyebrow">Rainfall rate</div>
+              <div class="big-val"><span id="rainBig">—</span><small>mm/h</small></div>
+            </div>
+            <div class="tele-delta" id="rainDelta">±0.0</div>
+          </div>
+          <div class="spark-wrap">
+            <svg id="spark" viewBox="0 0 220 44" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" style="stop-color:var(--brand);stop-opacity:.22"/>
+                  <stop offset="1" style="stop-color:var(--brand);stop-opacity:0"/>
+                </linearGradient>
+              </defs>
+              <path id="sparkArea" fill="url(#sparkFill)" d=""/>
+              <path id="sparkLine" fill="none" stroke="var(--brand)" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" d=""/>
+              <line id="sparkMark" x1="0" y1="0" x2="0" y2="44" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" opacity=".7"/>
+            </svg>
+          </div>
+          <div class="spark-axis"><span>T+00</span><span>+30 MIN</span><span>+60</span></div>
+        </div>
+
+        <div class="stat-pair" style="margin-top:9px">
+          <div class="stat-cell">
+            <div class="stat-label">Active flood nodes</div>
+            <div class="stat-value" id="floodNodes">—</div>
+            <div class="meter warn"><span id="floodMeter" style="width:0%"></span></div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">Gridlock index</div>
+            <div class="stat-value"><span id="gridlock">—</span><small>/100</small></div>
+            <div class="meter crit"><span id="gridlockMeter" style="width:0%"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="rail-section">
+        <div class="rail-head"><span class="eyebrow">Network</span><span class="note">ST-GNN v2.4</span></div>
+        <div class="kv"><span>Monitored segments</span><b id="netSegments">32</b></div>
+        <div class="kv"><span>Districts in mesh</span><b>5</b></div>
+        <div class="kv"><span>Storm cell drift</span><b>NNW → SE · 12 km/h</b></div>
+        <div class="kv"><span>Forecast refresh</span><b>30 s</b></div>
+        <div class="kv"><span>Drainage capacity</span><b id="netCanal">—</b></div>
+      </section>
+
+      <section class="rail-section">
+        <div class="rail-head"><span class="eyebrow">Segment inspector</span><span class="note">click map</span></div>
+        <div class="inspector" id="inspector"></div>
+      </section>
+
+      <p class="note"><b>Synthetic storm scenario.</b> All feeds, depths and vehicles are generated for this prototype. No live municipal data is queried.</p>
+    </aside>
+
+    <section class="map-card" aria-label="Phnom Penh road inundation map">
+      <div class="map-stage" id="mapStage">
+        <canvas id="map" tabindex="0" role="img" aria-label="Interactive map of Phnom Penh showing 32 road segments coloured by predicted flood depth at the selected forecast horizon"></canvas>
+
+        <div class="map-top">
+          <div class="layer-chips" role="group" aria-label="Map layers">
+            <button type="button" class="layer-chip" data-layer="rain" aria-pressed="true"><i></i>Rain radar</button>
+            <button type="button" class="layer-chip" data-layer="basins" aria-pressed="true"><i></i>Basins</button>
+            <button type="button" class="layer-chip" data-layer="routes" aria-pressed="true"><i></i>Routes</button>
+          </div>
+          <div class="map-coord"><b>PHNOM PENH</b><span class="n">11.5564°N · 104.9282°E</span></div>
+        </div>
+
+        <div class="map-zoom" role="group" aria-label="Map zoom">
+          <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+          <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
+          <button type="button" id="zoomReset" aria-label="Reset map view" style="font-size:11px">⌂</button>
+        </div>
+
+        <div class="map-legend" aria-hidden="true">
+          <div class="lg-title">Road state</div>
+          <div class="lg-row"><i style="background:var(--safe)"></i>Dry corridor<b>&lt;10 cm</b></div>
+          <div class="lg-row"><i style="background:var(--amber)"></i>Pooling<b>10–27 cm</b></div>
+          <div class="lg-row"><i style="background:var(--crimson)"></i>Inundated<b>28+ cm</b></div>
+          <div class="lg-row" style="margin-top:3px;padding-top:5px;border-top:1px solid var(--line)"><i style="background:var(--brand)"></i>Chrok route<b>dry</b></div>
+        </div>
+
+        <div class="map-scale" aria-hidden="true"><div class="bar"><span></span></div>1 km</div>
+
+        <div class="map-tip" id="mapTip" role="status"></div>
+
+        <div class="timeline">
+          <div class="tl-top">
+            <button type="button" class="play-btn" id="playBtn" aria-label="Play forecast simulation" aria-pressed="false">
+              <svg id="icoPlay" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="icoPause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+            </button>
+            <div class="tl-identity">
+              <div class="tl-kicker">Forecast horizon</div>
+              <div class="tl-time"><span id="timeLabel">T+30:00</span><em>MIN</em></div>
+            </div>
+            <div class="tl-rain">
+              <div class="v"><span id="rainDock">—</span> mm/h</div>
+              <div class="k">GPM · IMERG</div>
+            </div>
+          </div>
+          <input class="range" id="timeRange" type="range" min="0" max="60" step="1" value="30" aria-label="Forecast horizon from now to 60 minutes ahead">
+          <div class="tl-ticks">
+            <button type="button" class="tl-tick" data-t="0" aria-pressed="false">Now</button>
+            <button type="button" class="tl-tick" data-t="15" aria-pressed="false">+15m</button>
+            <button type="button" class="tl-tick" data-t="30" aria-pressed="true">+30m</button>
+            <button type="button" class="tl-tick" data-t="45" aria-pressed="false">+45m</button>
+            <button type="button" class="tl-tick" data-t="60" aria-pressed="false">+60m</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="mode-panel" aria-label="Mode workspace">
+      <div class="mode-head">
+        <div class="row">
+          <span class="eyebrow brand" id="modeEyebrow">Commuter · B2C</span>
+          <span class="status-pill status-neutral" id="modeBadge">Dry routing</span>
+        </div>
+        <h2 id="modeTitle">Dry corridor routing</h2>
+        <p id="modeBlurb">Compare the shortest path with Chrok's flood-aware bypass, then report what you see on the street.</p>
+      </div>
+
+      <div class="mode-body" id="modeBody">
+        <section class="mode-view" data-view="consumer">
+          <div class="group">
+            <div class="group-head"><span class="group-title">Trip planner</span><span class="group-hint">re-routes every 30 s</span></div>
+            <div class="trip">
+              <div class="fields">
+                <div class="field">
+                  <label for="originSel">From</label>
+                  <div class="select-wrap">
+                    <select id="originSel">
+                      <option value="rupp">Royal University of Phnom Penh</option>
+                      <option value="smc">Stueng Mean Chey market</option>
+                      <option value="tk">Toul Kork roundabout</option>
+                      <option value="trabek">Boeung Trabek plaza</option>
+                      <option value="aeon">Aeon Mall 1</option>
+                      <option value="wat">Wat Phnom</option>
+                      <option value="central">Central Market</option>
+                      <option value="indep">Independence Monument</option>
+                    </select>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="destSel">To</label>
+                  <div class="select-wrap">
+                    <select id="destSel">
+                      <option value="aeon">Aeon Mall 1</option>
+                      <option value="wat">Wat Phnom</option>
+                      <option value="central">Central Market</option>
+                      <option value="indep">Independence Monument</option>
+                      <option value="rupp">Royal University of Phnom Penh</option>
+                      <option value="smc">Stueng Mean Chey market</option>
+                      <option value="tk">Toul Kork roundabout</option>
+                      <option value="trabek">Boeung Trabek plaza</option>
+                    </select>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="swap-btn" id="swapBtn" aria-label="Swap origin and destination" title="Swap endpoints">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><span class="group-title">Route comparison</span><span class="group-hint" id="routeStamp">T+30</span></div>
+            <div class="route-card" id="stdCard">
+              <div class="rc-top">
+                <span class="rc-name">Standard shortest route</span>
+                <span class="rc-tag crit" id="stdTag">Flooded</span>
+              </div>
+              <div class="rc-stats">
+                <div class="rc-stat"><div class="k">Distance</div><div class="v" id="stdDist">—</div></div>
+                <div class="rc-stat"><div class="k">ETA</div><div class="v crit" id="stdEta">—</div></div>
+                <div class="rc-stat"><div class="k">Max depth</div><div class="v crit" id="stdDepth">—</div></div>
+              </div>
+            </div>
+            <div class="route-card dry" style="margin-top:8px">
+              <div class="rc-top">
+                <span class="rc-name">Chrok dry corridor <span style="font-weight:500;color:var(--ink-3)">· Plov Chrok</span></span>
+                <span class="rc-tag brand" id="dryTag">Dry</span>
+              </div>
+              <div class="rc-stats">
+                <div class="rc-stat"><div class="k">Distance</div><div class="v" id="dryDist">—</div></div>
+                <div class="rc-stat"><div class="k">ETA</div><div class="v brand" id="dryEta">—</div></div>
+                <div class="rc-stat"><div class="k">Max depth</div><div class="v ok" id="dryDepth">—</div></div>
+              </div>
+              <div class="time-bars">
+                <div class="time-bar"><span>Standard</span><div class="track"><div class="fill" id="barStd" style="width:100%"></div></div><span class="t" id="barStdT">—</span></div>
+                <div class="time-bar dry"><span>Chrok</span><div class="track"><div class="fill" id="barDry" style="width:70%"></div></div><span class="t" id="barDryT">—</span></div>
+              </div>
+            </div>
+            <div class="rc-top" style="margin-top:9px">
+              <span class="note" id="routeSave">Plov Chrok saves — min and avoids — cm of water.</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" id="navBtn" style="margin-top:2px">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="m3 11 19-9-9 19-2-8-8-2Z"/></svg>
+              <span id="navBtnText">Start Chrok navigation</span>
+            </button>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><span class="group-title">Crowdsourced water depth</span><span class="group-hint" id="reportCount">— reports</span></div>
+            <div class="report">
+              <p>Report the deepest water at <b id="reportLoc">—</b>. Reports within 300 m corroborate each other and adjust the next forecast run.</p>
+              <div class="report-opts" role="group" aria-label="Water depth">
+                <button type="button" class="depth-opt" data-depth="10" aria-pressed="false">Ankle<span>10 cm</span></button>
+                <button type="button" class="depth-opt" data-depth="25" aria-pressed="false">Knee<span>25 cm</span></button>
+                <button type="button" class="depth-opt" data-depth="45" aria-pressed="false">Waist<span>45 cm</span></button>
+              </div>
+              <div class="report-foot">
+                <button type="button" class="btn btn-sm" id="reportBtn">Submit report</button>
+                <span class="report-count" id="reportMeta">Crowd layer · 300 m radius</span>
+              </div>
+              <div class="report-done" id="reportDone" hidden>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>
+                <span id="reportDoneText">Report added · corroborated by 3 nearby riders</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="mode-view" data-view="fleet" hidden>
+          <div class="group">
+            <div class="group-head"><span class="group-title">Fleet status</span><span class="group-hint">Nham24 / Grab · simulated</span></div>
+            <div class="kpi-grid">
+              <div class="kpi"><div class="k">Active riders</div><div class="v" id="fleetActive">—</div><div class="d" id="fleetActiveD">Phnom Penh metro</div></div>
+              <div class="kpi"><div class="k">Orders rerouted</div><div class="v" id="fleetReroutes">—</div><div class="d">avoiding inundation</div></div>
+              <div class="kpi"><div class="k">Engine floods avoided</div><div class="v" id="fleetAvoided">—</div><div class="d">since 06:00</div></div>
+              <div class="kpi"><div class="k">Avg. time saved</div><div class="v" id="fleetSaved">—<small>min</small></div><div class="d">per rerouted order</div></div>
+            </div>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><span class="group-title">Live dispatches</span><span class="group-hint">12 s ago</span></div>
+            <div id="fleetRiders"></div>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><span class="group-title">Risk-routing API</span><span class="group-hint">sandbox</span></div>
+            <div class="code-card">
+              <div class="code-head"><span class="method">GET</span><span class="path">/v1/risk-route</span><span class="live"><i></i>Live</span></div>
+              <pre class="code-body" id="jsonPreview" aria-label="Live JSON API response preview"></pre>
+            </div>
+          </div>
+
+          <div class="callout">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+            <p><b>Fleet rule:</b> any corridor with predicted depth above 25 cm is withdrawn from dispatch. Riders already inside the polygon receive the nearest dry waypoint in under two seconds.</p>
+          </div>
+        </section>
+
+        <section class="mode-view" data-view="city" hidden>
+          <div class="group">
+            <div class="group-head"><span class="group-title">Drainage bottlenecks</span><span class="group-hint">ranked by ST-GNN cascade</span></div>
+            <div class="stat-pair" style="margin-bottom:4px">
+              <div class="stat-cell">
+                <div class="stat-label">Pumps deployed</div>
+                <div class="stat-value"><span id="cityPumps">0</span><small>/5</small></div>
+              </div>
+              <div class="stat-cell">
+                <div class="stat-label">Canal load</div>
+                <div class="stat-value" id="cityCanal">—<small>%</small></div>
+              </div>
+            </div>
+            <div class="ops-list" id="opsList"></div>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><span class="group-title">Cascade watch</span><span class="group-hint">worst chain</span></div>
+            <div class="callout">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h4l3-10 4 14 3-8h4"/></svg>
+              <p id="cascadeWatch"><b>Boeung Trabek canal</b> backs up into St 105, then reaches Monivong S within 18 minutes. Dispatching a pump at the canal head cuts the third-order risk by 31%.</p>
+            </div>
+          </div>
+
+          <div class="callout">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg>
+            <p><b>Dispatch window:</b> pumps need 11 minutes to prime. The model recommends committing before <span id="dispatchWindow" class="mono">T+16</span> to protect the evening peak.</p>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+<script>
+(function () {
+'use strict';
+
+/* ── utilities ─────────────────────────────────────────── */
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rad = Math.PI / 180;
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function rgba(hex, a) {
+  if (!hex) return 'rgba(0,0,0,' + a + ')';
+  hex = hex.trim();
+  if (hex.charAt(0) !== '#') return hex;
+  let h = hex.slice(1);
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  const n = parseInt(h, 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function haversine(a, b) {
+  const dLat = (b[0] - a[0]) * rad, dLon = (b[1] - a[1]) * rad;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLon / 2) ** 2;
+  return 12742000 * Math.asin(Math.sqrt(s));
+}
+function segDistM(lat, lon, a, b) {
+  const kx = 111320 * Math.cos(lat * rad), ky = 110574;
+  const ax = (a[1] - lon) * kx, ay = (a[0] - lat) * ky;
+  const bx = (b[1] - lon) * kx, by = (b[0] - lat) * ky;
+  const dx = bx - ax, dy = by - ay;
+  const len = dx * dx + dy * dy;
+  let t = len ? -(ax * dx + ay * dy) / len : 0;
+  t = clamp(t, 0, 1);
+  const px = ax + t * dx, py = ay + t * dy;
+  return Math.sqrt(px * px + py * py);
+}
+function pathDistance(path) {
+  let d = 0;
+  for (let i = 1; i < path.length; i++) d += haversine(path[i - 1], path[i]);
+  return d;
+}
+function pathSamples(path, stepM) {
+  const out = [];
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    const d = haversine(a, b);
+    const n = Math.max(1, Math.ceil(d / stepM));
+    for (let j = 0; j < n; j++) {
+      const t = j / n;
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  }
+  out.push(path[path.length - 1].slice());
+  return out;
+}
+
+/* ── road network · 32 segments across five districts ──── */
+const ROADS = [
+  { id: 'st289',      n: 'St 289',                 d: 'Toul Kork',        p: [[11.5820,104.8875],[11.5820,104.8955],[11.5820,104.9025],[11.5818,104.9100],[11.5820,104.9148]], e: 8.8, dr: 62, s: 0.95 },
+  { id: 'st315',      n: 'St 315',                 d: 'Toul Kork',        p: [[11.5829,104.8970],[11.5782,104.9010],[11.5732,104.9042]], e: 8.5, dr: 55, s: 0.96 },
+  { id: 'rupp',       n: 'RUPP frontage road',     d: 'Toul Kork',        p: [[11.5702,104.8862],[11.5730,104.8898],[11.5745,104.8960]], e: 8.7, dr: 70, s: 0.92 },
+  { id: 'russianW',   n: 'Russian Blvd — West',    d: 'Toul Kork',        p: [[11.5660,104.8842],[11.5660,104.8950],[11.5662,104.9060],[11.5663,104.9148]], e: 7.9, dr: 48, s: 1.02 },
+  { id: 'st271n',     n: 'St 271 — North',         d: 'Toul Kork',        p: [[11.5818,104.9148],[11.5780,104.9150],[11.5742,104.9152]], e: 7.7, dr: 44, s: 1.00 },
+  { id: 'monivongN',  n: 'Monivong Blvd — North',  d: 'Daun Penh',        p: [[11.5780,104.9148],[11.5720,104.9148],[11.5660,104.9148],[11.5600,104.9148]], e: 7.5, dr: 40, s: 1.03 },
+  { id: 'monivongC',  n: 'Monivong Blvd — Central', d: 'BKK1',            p: [[11.5600,104.9148],[11.5560,104.9148],[11.5520,104.9148]], e: 7.2, dr: 36, s: 1.06 },
+  { id: 'norodom',    n: 'Norodom Blvd',            d: 'Daun Penh',       p: [[11.5782,104.9197],[11.5680,104.9195],[11.5560,104.9197],[11.5450,104.9200]], e: 7.8, dr: 60, s: 1.00 },
+  { id: 'sisowath',   n: 'Sisowath Quay',           d: 'Daun Penh',       p: [[11.5830,104.9272],[11.5750,104.9265],[11.5680,104.9270],[11.5600,104.9276],[11.5520,104.9285]], e: 6.6, dr: 34, s: 1.08 },
+  { id: 'kkromW',     n: 'Kampuchea Krom — West',   d: 'Daun Penh',       p: [[11.5600,104.8998],[11.5600,104.9070],[11.5600,104.9148]], e: 7.4, dr: 45, s: 1.00 },
+  { id: 'kkromE',     n: 'Kampuchea Krom — East',   d: 'Daun Penh',       p: [[11.5600,104.9148],[11.5600,104.9210],[11.5600,104.9272]], e: 7.0, dr: 34, s: 1.06 },
+  { id: 'st13',       n: 'St 13',                   d: 'Daun Penh',       p: [[11.5702,104.9160],[11.5620,104.9170],[11.5532,104.9180]], e: 6.9, dr: 28, s: 1.10 },
+  { id: 'sihanouk',   n: 'Preah Sihanouk Blvd',     d: 'BKK1',            p: [[11.5560,104.9098],[11.5560,104.9197],[11.5565,104.9272]], e: 7.0, dr: 46, s: 1.02 },
+  { id: 'st240',      n: 'St 240',                  d: 'Daun Penh',       p: [[11.5680,104.9160],[11.5680,104.9240],[11.5680,104.9270]], e: 6.8, dr: 30, s: 1.08 },
+  { id: 'st51',       n: 'St 51 · Pasteur',         d: 'BKK1',            p: [[11.5742,104.9168],[11.5620,104.9172],[11.5520,104.9175],[11.5440,104.9178]], e: 7.4, dr: 50, s: 1.00 },
+  { id: 'maoTW',      n: 'Mao Tse Toung — West',    d: 'BKK1',            p: [[11.5480,104.8982],[11.5480,104.9070],[11.5480,104.9148]], e: 7.0, dr: 42, s: 1.04 },
+  { id: 'maoTE',      n: 'Mao Tse Toung — East',    d: 'BKK1',            p: [[11.5480,104.9148],[11.5490,104.9220],[11.5500,104.9300]], e: 6.9, dr: 36, s: 1.07 },
+  { id: 'st63',       n: 'St 63',                   d: 'BKK1',            p: [[11.5572,104.9200],[11.5500,104.9210],[11.5440,104.9220]], e: 7.6, dr: 58, s: 0.96 },
+  { id: 'st278',      n: 'St 278',                  d: 'BKK1',            p: [[11.5442,104.9150],[11.5440,104.9220],[11.5435,104.9292]], e: 7.8, dr: 58, s: 1.03 },
+  { id: 'monivongS',  n: 'Monivong Blvd — South',   d: 'Boeung Trabek',   p: [[11.5520,104.9148],[11.5420,104.9148],[11.5320,104.9150]], e: 6.7, dr: 26, s: 1.12 },
+  { id: 'st105',      n: 'St 105',                  d: 'Boeung Trabek',   p: [[11.5560,104.9060],[11.5480,104.9060],[11.5400,104.9062],[11.5320,104.9065]], e: 6.3, dr: 22, s: 1.16 },
+  { id: 'trabekCanal', n: 'Boeung Trabek canal road', d: 'Boeung Trabek', p: [[11.5500,104.9020],[11.5430,104.9040],[11.5360,104.9055],[11.5290,104.9070]], e: 5.9, dr: 18, s: 1.22 },
+  { id: 'st163',      n: 'St 163',                  d: 'Boeung Trabek',   p: [[11.5460,104.9080],[11.5400,104.9100],[11.5350,104.9130]], e: 6.3, dr: 25, s: 1.15 },
+  { id: 'norodomS',   n: 'Norodom Blvd — South',    d: 'Boeung Trabek',   p: [[11.5450,104.9200],[11.5380,104.9205],[11.5310,104.9210]], e: 6.5, dr: 30, s: 1.10 },
+  { id: 'st271',      n: 'St 271',                  d: 'Stueng Mean Chey', p: [[11.5520,104.9300],[11.5430,104.9290],[11.5340,104.9300],[11.5270,104.9310]], e: 6.1, dr: 24, s: 1.18 },
+  { id: 'vengSreng',  n: 'Veng Sreng Blvd',         d: 'Stueng Mean Chey', p: [[11.5560,104.9480],[11.5480,104.9470],[11.5380,104.9465],[11.5260,104.9475]], e: 5.8, dr: 19, s: 1.24 },
+  { id: 'st217',      n: 'St 217',                  d: 'Stueng Mean Chey', p: [[11.5350,104.9340],[11.5350,104.9430],[11.5350,104.9520],[11.5350,104.9600]], e: 5.7, dr: 17, s: 1.26 },
+  { id: 'st217link',  n: 'St 217 link',             d: 'Stueng Mean Chey', p: [[11.5430,104.9380],[11.5390,104.9400],[11.5350,104.9430]], e: 5.9, dr: 21, s: 1.20 },
+  { id: 'russianE',   n: 'Russian Blvd — East',     d: 'Stueng Mean Chey', p: [[11.5663,104.9148],[11.5660,104.9250],[11.5655,104.9350],[11.5650,104.9440]], e: 7.8, dr: 62, s: 1.07 },
+  { id: 'nr1',        n: 'National Road 1',         d: 'Stueng Mean Chey', p: [[11.5300,104.9280],[11.5240,104.9330],[11.5200,104.9380]], e: 6.0, dr: 26, s: 1.17 },
+  { id: 'st217n',     n: 'St 217 — North',          d: 'Stueng Mean Chey', p: [[11.5500,104.9380],[11.5430,104.9380],[11.5350,104.9340]], e: 6.1, dr: 25, s: 1.16 },
+  { id: 'aeonAcc',    n: 'Aeon Mall access',        d: 'Stueng Mean Chey', p: [[11.5500,104.9300],[11.5505,104.9350],[11.5510,104.9400]], e: 7.8, dr: 60, s: 1.06 }
+];
+
+const DISTRICTS = [
+  { n: 'TOUL KORK',        lat: 11.5792, lon: 104.8968 },
+  { n: 'DAUN PENH',        lat: 11.5678, lon: 104.9178 },
+  { n: 'BKK1',             lat: 11.5472, lon: 104.9170 },
+  { n: 'BOEUNG TRABEK',    lat: 11.5338, lon: 104.9038 },
+  { n: 'STUENG MEAN CHEY', lat: 11.5320, lon: 104.9495 }
+];
+
+const LANDMARKS = [
+  { id: 'rupp',    n: 'RUPP',                 lat: 11.5745, lon: 104.8890, dx: 7,  dy: 14 },
+  { id: 'aeon',    n: 'Aeon Mall 1',          lat: 11.5500, lon: 104.9370, dx: 8,  dy: 14 },
+  { id: 'wat',     n: 'Wat Phnom',            lat: 11.5770, lon: 104.9232, dx: 8,  dy: -6 },
+  { id: 'central', n: 'Central Market',       lat: 11.5700, lon: 104.9185, dx: -7, dy: -7, align: 'right' },
+  { id: 'indep',   n: 'Independence Monument', lat: 11.5560, lon: 104.9210, dx: 8, dy: -6 },
+  { id: 'olympic', n: 'Olympic Stadium',      lat: 11.5582, lon: 104.9110, dx: -7, dy: 14, align: 'right' }
+];
+
+const BASINS = [
+  { lat: 11.5362, lon: 104.9048, label: 'Boeung Trabek sink', coef: 1.00 },
+  { lat: 11.5330, lon: 104.9468, label: 'Mean Chey basin',    coef: 0.96 },
+  { lat: 11.5608, lon: 104.9245, label: 'Lakeside depression', coef: 0.72 },
+  { lat: 11.5798, lon: 104.9020, label: 'Toul Kork sink',     coef: 0.58 },
+  { lat: 11.5300, lon: 104.9320, label: 'St 271 low point',   coef: 0.88 },
+  { lat: 11.5462, lon: 104.9292, label: 'BKK1 east sink',     coef: 0.62 }
+];
+
+const RAIN_CELLS = [
+  { lat: 11.5880, lon: 104.8980, r: 1.7, ph: 0.0 },
+  { lat: 11.5680, lon: 104.9120, r: 1.1, ph: 1.7 },
+  { lat: 11.5480, lon: 104.9390, r: 1.5, ph: 3.1 },
+  { lat: 11.5320, lon: 104.9590, r: 1.3, ph: 4.6 },
+  { lat: 11.5760, lon: 104.9320, r: 0.9, ph: 5.4 }
+];
+
+const RIVER_WEST = [[11.5980,104.9298],[11.5860,104.9290],[11.5760,104.9292],[11.5660,104.9300],[11.5560,104.9312],[11.5460,104.9330],[11.5360,104.9358],[11.5260,104.9390],[11.5140,104.9428]];
+const RIVER_EAST = [[11.5980,104.9402],[11.5860,104.9398],[11.5760,104.9400],[11.5660,104.9405],[11.5560,104.9420],[11.5460,104.9445],[11.5360,104.9480],[11.5260,104.9520],[11.5140,104.9552]];
+const CANAL = [[11.5520,104.8992],[11.5440,104.9012],[11.5360,104.9032],[11.5280,104.9056]];
+const PARKS = [
+  [[11.5572,104.9068],[11.5612,104.9068],[11.5612,104.9128],[11.5572,104.9128]],
+  [[11.5618,104.9236],[11.5655,104.9236],[11.5655,104.9282],[11.5618,104.9282]],
+  [[11.5752,104.9215],[11.5785,104.9215],[11.5785,104.9250],[11.5752,104.9250]],
+  [[11.5538,104.9188],[11.5582,104.9188],[11.5582,104.9234],[11.5538,104.9234]]
+];
+
+/* ── routing · every landmark becomes an origin and a destination ── */
+const LEG_S = {
+  rupp:    [[11.5745,104.8890],[11.5740,104.8950],[11.5660,104.8950],[11.5660,104.9050],[11.5600,104.9148],[11.5520,104.9148],[11.5480,104.9148]],
+  smc:     [[11.5290,104.9520],[11.5330,104.9520],[11.5350,104.9430],[11.5390,104.9400],[11.5430,104.9380],[11.5480,104.9380],[11.5480,104.9300],[11.5480,104.9220],[11.5480,104.9148]],
+  tk:      [[11.5810,104.9005],[11.5815,104.9070],[11.5820,104.9148],[11.5780,104.9148],[11.5660,104.9148],[11.5600,104.9148],[11.5520,104.9148],[11.5480,104.9148]],
+  trabek:  [[11.5350,104.9055],[11.5400,104.9062],[11.5460,104.9060],[11.5480,104.9148]],
+  aeon:    [[11.5500,104.9370],[11.5500,104.9300],[11.5490,104.9220],[11.5480,104.9148]],
+  wat:     [[11.5770,104.9232],[11.5770,104.9205],[11.5740,104.9197],[11.5700,104.9197],[11.5600,104.9148],[11.5480,104.9148]],
+  central: [[11.5700,104.9185],[11.5600,104.9148],[11.5480,104.9148]],
+  indep:   [[11.5560,104.9210],[11.5560,104.9197],[11.5520,104.9148],[11.5480,104.9148]]
+};
+const LEG_N = {
+  rupp:    [[11.5745,104.8890],[11.5740,104.8950],[11.5700,104.9010],[11.5770,104.9100],[11.5770,104.9148],[11.5780,104.9197],[11.5700,104.9197]],
+  smc:     [[11.5290,104.9520],[11.5380,104.9550],[11.5460,104.9560],[11.5530,104.9520],[11.5590,104.9460],[11.5650,104.9440],[11.5655,104.9350],[11.5660,104.9250],[11.5660,104.9197],[11.5700,104.9197]],
+  tk:      [[11.5810,104.9005],[11.5815,104.9070],[11.5820,104.9148],[11.5780,104.9197],[11.5700,104.9197]],
+  trabek:  [[11.5350,104.9055],[11.5400,104.9062],[11.5440,104.9150],[11.5450,104.9200],[11.5560,104.9197],[11.5680,104.9195],[11.5700,104.9197]],
+  aeon:    [[11.5500,104.9370],[11.5485,104.9335],[11.5455,104.9260],[11.5450,104.9200],[11.5480,104.9198],[11.5520,104.9195],[11.5560,104.9197],[11.5600,104.9197],[11.5660,104.9195],[11.5700,104.9197]],
+  wat:     [[11.5770,104.9232],[11.5770,104.9205],[11.5740,104.9197],[11.5700,104.9197]],
+  central: [[11.5700,104.9185],[11.5700,104.9197]],
+  indep:   [[11.5560,104.9210],[11.5560,104.9197],[11.5660,104.9195],[11.5700,104.9197]]
+};
+
+function buildRoute(o, d, legs) {
+  const a = legs[o], b = legs[d];
+  if (!a || !b) return [];
+  const back = b.slice().reverse();
+  if (a.length && haversine(a[a.length - 1], back[0]) < 2) back.shift();
+  return a.concat(back);
+}
+
+const NEI = ROADS.map(function () { return []; });
+(function buildNeighbours() {
+  const cen = ROADS.map(function (r) {
+    let lat = 0, lon = 0;
+    r.p.forEach(function (p) { lat += p[0]; lon += p[1]; });
+    return [lat / r.p.length, lon / r.p.length];
+  });
+  for (let i = 0; i < ROADS.length; i++) {
+    for (let j = i + 1; j < ROADS.length; j++) {
+      const d = haversine(cen[i], cen[j]);
+      if (d < 1700) {
+        const w = 1 - d / 1700;
+        NEI[i].push([j, w]);
+        NEI[j].push([i, w]);
+      }
+    }
+  }
+})();
+
+/* ── synthetic scenario state ──────────────────────────── */
+const state = {
+  t: 30,
+  playing: false,
+  mode: 'consumer',
+  selected: 'st217',
+  hover: null,
+  origin: 'rupp',
+  dest: 'aeon',
+  nav: false,
+  reportDepth: null,
+  reports: [
+    { lat: 11.5390, lon: 104.9040, depth: 30, road: 'st105' },
+    { lat: 11.5354, lon: 104.9462, depth: 38, road: 'vengSreng' },
+    { lat: 11.5602, lon: 104.9264, depth: 18, road: 'sisowath' }
+  ],
+  layers: { rain: true, basins: true, routes: true },
+  pumps: new Set(),
+  view: { x: 0, y: 0, z: 1 }
+};
+
+/* ── hydrological simulation ───────────────────────────── */
+function rainRate(t) {
+  return 27 + 25 * Math.exp(-Math.pow((t - 36) / 18, 2)) + 1.6 * Math.sin(t * 0.55);
+}
+function pumpFor(id) { return state.pumps.has(id); }
+
+function computeNetwork(t) {
+  const rain = rainRate(t);
+  const rainF = rain / 42;
+  const acc = 1 - Math.exp(-t / 21);
+  const raw = ROADS.map(function (r) {
+    const elevF = Math.pow(clamp(1 - (r.e - 5.6) / 3.4, 0.05, 1), 2.2);
+    const drainF = 1.5 - (r.dr / 100) * 1.15;
+    let v = 46 * elevF * drainF * rainF * acc * r.s;
+    v += 2.1 * r.s * elevF * (0.4 + 0.6 * rainF);
+    return v;
+  });
+  const cascaded = raw.map(function (v, i) {
+    const ns = NEI[i];
+    if (!ns.length) return v;
+    let sum = 0, wsum = 0;
+    ns.forEach(function (n) { sum += raw[n[0]] * n[1]; wsum += n[1]; });
+    return v + (wsum ? (sum / wsum) * 0.12 : 0);
+  });
+  const rows = ROADS.map(function (r, i) {
+    const pumped = pumpFor(r.id);
+    let depth = cascaded[i] * (pumped ? 0.55 : 1);
+    depth = clamp(Math.round(depth * 10) / 10, 0, 58);
+    let speed = Math.round(46 * (1 - Math.min(0.9, depth / 44)));
+    if (depth >= 28) speed = Math.min(speed, 7);
+    speed = Math.max(4, speed);
+    const risk = clamp(Math.round(100 * (1 - Math.exp(-depth / 20)) * (0.8 + 0.2 * (1 - r.dr / 100))), 2, 98);
+    const status = depth >= 28 ? 'crit' : depth >= 10 ? 'warn' : 'safe';
+    return { r: r, depth: depth, speed: speed, risk: risk, status: status, pumped: pumped };
+  });
+  const byId = {};
+  rows.forEach(function (row) { byId[row.r.id] = row; });
+  const flooded = rows.filter(function (x) { return x.depth >= 15; }).length;
+  const mean = rows.reduce(function (a, x) { return a + x.depth; }, 0) / rows.length;
+  const maxDepth = Math.max.apply(null, rows.map(function (x) { return x.depth; }));
+  const index = clamp(Math.round(100 * (0.55 * (mean / 34) + 0.5 * (flooded / 20))), 0, 99);
+  const bottlenecks = rows.slice().sort(function (a, b) { return b.risk - a.risk; }).slice(0, 5);
+  return {
+    rain: rain, rows: rows, byId: byId, flooded: flooded, mean: mean,
+    maxDepth: maxDepth, index: index, bottlenecks: bottlenecks,
+    activeFlood: rows.filter(function (x) { return x.depth >= 15; }).length
+  };
+}
+
+function nearestRoad(lat, lon, maxM) {
+  let best = null, bestD = Infinity;
+  for (let i = 0; i < ROADS.length; i++) {
+    const p = ROADS[i].p;
+    for (let j = 1; j < p.length; j++) {
+      const d = segDistM(lat, lon, p[j - 1], p[j]);
+      if (d < bestD) { bestD = d; best = ROADS[i]; }
+    }
+  }
+  if (maxM && bestD > maxM) return null;
+  return { road: best, d: bestD };
+}
+
+function evalRoute(path, net) {
+  if (!path.length) return { path: [], dist: 0, maxDepth: 0, eta: 0, avgDepth: 0 };
+  const samples = pathSamples(path, 140);
+  let maxD = 0, sum = 0, n = 0;
+  samples.forEach(function (pt) {
+    const near = nearestRoad(pt[0], pt[1], 200);
+    if (near) {
+      const row = net.byId[near.road.id];
+      if (row) {
+        if (row.depth > maxD) maxD = row.depth;
+        sum += row.depth; n++;
+      }
+    }
+  });
+  const dist = pathDistance(path) / 1000;
+  const speed = maxD > 28 ? 11 : maxD > 12 ? 19 : 30;
+  const eta = Math.max(3, Math.round((dist / speed) * 60 + (maxD > 28 ? 5 : 0)));
+  return { path: path, dist: dist, maxDepth: maxD, avgDepth: n ? sum / n : 0, eta: eta };
+}
+
+function buildTrip() {
+  const std = buildRoute(state.origin, state.dest, LEG_S);
+  const dry = buildRoute(state.origin, state.dest, LEG_N);
+  return { stdPath: std, dryPath: dry };
+}
+
+/* ── palette, projection, canvas ───────────────────────── */
+const TAU = Math.PI * 2;
+let PAL = {};
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = (n) => cs.getPropertyValue(n).trim();
+  PAL = {
+    mapBg: g('--map-bg'), ink: g('--ink'), ink2: g('--ink-2'), ink3: g('--ink-3'),
+    line: g('--line'), brand: g('--brand'), safe: g('--safe'), amber: g('--amber'),
+    crimson: g('--crimson'), river: g('--river'), riverLine: g('--river-line'),
+    casing: g('--road-casing'), surface: g('--surface')
+  };
+}
+const stage = $('#mapStage');
+const canvas = $('#map');
+const ctx = canvas.getContext('2d');
+const VIEW = state.view;
+const PROJ = { w: 0, h: 0, k: 1, cx: 0, cy: 0, dpr: 1 };
+const REGION = { lat0: 11.5545, lon0: 104.9230, spanX: 9400, spanY: 8400 };
+
+function mapXY(lat, lon) {
+  const bx = PROJ.cx + (lon - REGION.lon0) * 109000 * PROJ.k;
+  const by = PROJ.cy - (lat - REGION.lat0) * 110700 * PROJ.k;
+  return [bx * VIEW.z + VIEW.x, by * VIEW.z + VIEW.y];
+}
+function resizeMap() {
+  const rect = stage.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(rect.width));
+  const h = Math.max(1, Math.round(rect.height));
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  PROJ.w = w; PROJ.h = h; PROJ.dpr = dpr;
+  const pad = w < 600 ? 22 : 40;
+  PROJ.k = Math.min((w - pad * 2) / REGION.spanX, (h - pad * 2) / REGION.spanY);
+  PROJ.cx = w / 2; PROJ.cy = h / 2;
+  updateScaleBar();
+}
+function updateScaleBar() {
+  const el = $('.map-scale');
+  if (!el) return;
+  const candidates = [200, 500, 1000, 2000];
+  let m = 1000;
+  for (let i = 0; i < candidates.length; i++) {
+    const px = (candidates[i] / 1000) * 1000 * PROJ.k * VIEW.z;
+    if (px >= 42 && px <= 120) { m = candidates[i]; break; }
+    m = candidates[i];
+  }
+  const px = m * PROJ.k * VIEW.z;
+  el.innerHTML = '<div class="bar"><span style="width:' + Math.round(px) + 'px"></span></div>' +
+    (m >= 1000 ? (m / 1000) + ' km' : m + ' m');
+}
+
+/* deterministic urban grain */
+const BLOCKS = (function () {
+  let seed = 20261123;
+  const rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const out = [];
+  for (let i = 0; i < 150; i++) {
+    const lat = 11.5185 + rnd() * 0.070;
+    const lon = 104.8830 + rnd() * 0.075;
+    if (lon > 104.9290) continue;
+    out.push({ lat: lat, lon: lon, w: 0.0012 + rnd() * 0.0030, h: 0.0008 + rnd() * 0.0022 });
+  }
+  return out;
+})();
+
+function trace(pts) {
+  ctx.beginPath();
+  pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+}
+function traceSmooth(pts) {
+  if (!pts.length) return;
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+    const my = (pts[i][1] + pts[i + 1][1]) / 2;
+    ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+  }
+  const last = pts[pts.length - 1];
+  ctx.lineTo(last[0], last[1]);
+}
+function haloText(text, x, y, fill, font, align, baseline) {
+  ctx.font = font;
+  ctx.textAlign = align || 'left';
+  ctx.textBaseline = baseline || 'middle';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = PAL.mapBg;
+  ctx.lineWidth = 3;
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = fill;
+  ctx.fillText(text, x, y);
+}
+
+function drawBase() {
+  ctx.fillStyle = PAL.mapBg;
+  ctx.fillRect(0, 0, PROJ.w, PROJ.h);
+
+  /* urban blocks */
+  ctx.fillStyle = rgba(PAL.ink, 0.035);
+  BLOCKS.forEach(function (b) {
+    const a = mapXY(b.lat, b.lon);
+    const c = mapXY(b.lat - b.h, b.lon + b.w);
+    ctx.fillRect(a[0], a[1], c[0] - a[0], c[1] - a[1]);
+  });
+
+  /* parks */
+  PARKS.forEach(function (poly) {
+    const pts = poly.map(function (p) { return mapXY(p[0], p[1]); });
+    trace(pts); ctx.closePath();
+    ctx.fillStyle = rgba(PAL.safe, 0.10);
+    ctx.fill();
+    ctx.strokeStyle = rgba(PAL.safe, 0.16);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+
+  /* river */
+  const west = RIVER_WEST.map(function (p) { return mapXY(p[0], p[1]); });
+  const east = RIVER_EAST.map(function (p) { return mapXY(p[0], p[1]); }).reverse();
+  const g = ctx.createLinearGradient(west[4][0], west[4][1], east[0][0], east[0][1]);
+  g.addColorStop(0, PAL.river);
+  g.addColorStop(1, rgba(PAL.riverLine, 0.92));
+  trace(west.concat(east)); ctx.closePath();
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = rgba(PAL.riverLine, 0.9);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  /* river currents */
+  ctx.strokeStyle = rgba(PAL.riverLine, 0.45);
+  ctx.lineWidth = 1;
+  [0.0022, 0.0044].forEach(function (off) {
+    trace(RIVER_WEST.map(function (p) { return mapXY(p[0], p[1] + off); }));
+    ctx.stroke();
+  });
+
+  /* canal */
+  const canal = CANAL.map(function (p) { return mapXY(p[0], p[1]); });
+  trace(canal);
+  ctx.strokeStyle = rgba(PAL.riverLine, 0.95);
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([5, 4]);
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  /* water labels */
+  const t1 = mapXY(11.5700, 104.9363);
+  ctx.save();
+  ctx.translate(t1[0], t1[1]); ctx.rotate(-77 * rad);
+  ctx.font = '600 8.5px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'left'; ctx.fillStyle = rgba(PAL.ink2, 0.42);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '2.5px';
+  ctx.fillText('TONLE SAP', 0, 0);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.restore();
+  const t2 = mapXY(11.5312, 104.9428);
+  ctx.save();
+  ctx.translate(t2[0], t2[1]); ctx.rotate(-68 * rad);
+  ctx.font = '600 8.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = rgba(PAL.ink2, 0.38);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '2.5px';
+  ctx.fillText('MEKONG', 0, 0);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.restore();
+
+  /* canal label */
+  const cl = mapXY(11.5428, 104.9012);
+  ctx.save();
+  ctx.translate(cl[0], cl[1]); ctx.rotate(19 * rad);
+  ctx.font = '500 7.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = rgba(PAL.ink3, 0.75);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '.8px';
+  ctx.fillText('BOEUNG TRABEK CANAL', 0, 0);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.restore();
+}
+
+function drawRain(now) {
+  const rainF = NET ? NET.rain / 50 : 0.7;
+  RAIN_CELLS.forEach(function (cell, i) {
+    const lat = cell.lat - (state.t / 60) * 0.006;
+    const lon = cell.lon + (state.t / 60) * 0.021;
+    const c = mapXY(lat, lon);
+    const r = cell.r * 1000 * PROJ.k * VIEW.z * (0.9 + rainF * 0.4);
+    if (c[0] + r < 0 || c[0] - r > PROJ.w || c[1] + r < 0 || c[1] - r > PROJ.h) return;
+    const wob = 0.85 + Math.sin(now / 2600 + cell.ph) * 0.15;
+    const grad = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], r);
+    grad.addColorStop(0, rgba(PAL.brand, 0.10 * wob));
+    grad.addColorStop(0.42, rgba(PAL.brand, 0.07 * wob));
+    grad.addColorStop(0.72, rgba(PAL.brand, 0.025 * wob));
+    grad.addColorStop(1, rgba(PAL.brand, 0));
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = rgba(PAL.brand, 0.10);
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(c[0], c[1], r * 0.62, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(c[0], c[1], r * 0.34, 0, TAU); ctx.stroke();
+  });
+}
+
+function drawRoads(now) {
+  const rows = NET.rows;
+  const paths = rows.map(function (row) {
+    return row.r.p.map(function (p) { return mapXY(p[0], p[1]); });
+  });
+
+  /* casing pass */
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = PAL.casing;
+  ctx.lineWidth = 8;
+  rows.forEach(function (row, i) { trace(paths[i]); ctx.stroke(); });
+
+  /* risk glow for hovered + selected */
+  rows.forEach(function (row, i) {
+    if (row.r.id === state.hover && row.r.id !== state.selected) {
+      trace(paths[i]);
+      ctx.strokeStyle = rgba(PAL.brand, 0.16); ctx.lineWidth = 14; ctx.stroke();
+    }
+    if (row.r.id === state.selected) {
+      trace(paths[i]);
+      ctx.strokeStyle = rgba(PAL.brand, 0.20); ctx.lineWidth = 17; ctx.stroke();
+    }
+  });
+
+  /* road fill */
+  rows.forEach(function (row, i) {
+    const c = row.status === 'crit' ? PAL.crimson : row.status === 'warn' ? PAL.amber : PAL.safe;
+    const id = row.r.id;
+    trace(paths[i]);
+    ctx.strokeStyle = row.status === 'safe' ? rgba(c, 0.7) : c;
+    ctx.lineWidth = id === state.selected ? 5.6 : 4.4;
+    ctx.stroke();
+  });
+
+  /* gridlock hatching on inundated segments */
+  rows.forEach(function (row, i) {
+    if (row.status !== 'crit') return;
+    trace(paths[i]);
+    ctx.strokeStyle = rgba(PAL.surface, 0.5);
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([2.5, 6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  /* pump badges */
+  rows.forEach(function (row, i) {
+    if (!row.pumped) return;
+    const pts = paths[i];
+    const p = pts[Math.floor(pts.length / 2)];
+    ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, TAU);
+    ctx.fillStyle = PAL.surface; ctx.fill();
+    ctx.strokeStyle = PAL.brand; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = PAL.brand; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(p[0] - 2.4, p[1]); ctx.lineTo(p[0] + 2.4, p[1]);
+    ctx.moveTo(p[0], p[1] - 2.4); ctx.lineTo(p[0], p[1] + 2.4); ctx.stroke();
+  });
+
+  /* endpoints of selected segment */
+  const sel = rows.find(function (x) { return x.r.id === state.selected; });
+  if (sel) {
+    const sp = sel.r.p.map(function (p) { return mapXY(p[0], p[1]); });
+    [sp[0], sp[sp.length - 1]].forEach(function (p) {
+      ctx.beginPath(); ctx.arc(p[0], p[1], 3.2, 0, TAU);
+      ctx.fillStyle = PAL.surface; ctx.fill();
+      ctx.strokeStyle = PAL.brand; ctx.lineWidth = 1.8; ctx.stroke();
+    });
+  }
+}
+
+function drawBasins(now) {
+  BASINS.forEach(function (b, i) {
+    const near = nearestRoad(b.lat, b.lon, 1400);
+    const row = near ? NET.byId[near.road.id] : null;
+    const depth = row ? row.depth * b.coef : 0;
+    const c = mapXY(b.lat, b.lon);
+    const baseR = 7 + clamp(depth, 0, 55) * 0.32;
+    const color = depth >= 28 ? PAL.crimson : depth >= 10 ? PAL.amber : PAL.brand;
+    const phase = (now / 2100 + i * 0.37) % 1;
+    ctx.beginPath(); ctx.arc(c[0], c[1], baseR * (0.8 + phase * 0.7), 0, TAU);
+    ctx.strokeStyle = rgba(color, (1 - phase) * 0.55);
+    ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(c[0], c[1], baseR, 0, TAU);
+    ctx.fillStyle = rgba(color, 0.10); ctx.fill();
+    ctx.beginPath(); ctx.arc(c[0], c[1], 2.2, 0, TAU);
+    ctx.fillStyle = rgba(color, 0.9); ctx.fill();
+  });
+}
+
+function drawRoutes(now) {
+  if (!ROUTE) return;
+  const std = ROUTE.stdPath.map(function (p) { return mapXY(p[0], p[1]); });
+  const dry = ROUTE.dryPath.map(function (p) { return mapXY(p[0], p[1]); });
+
+  if (std.length > 1) {
+    traceSmooth(std);
+    ctx.strokeStyle = rgba(PAL.surface, 0.9); ctx.lineWidth = 7; ctx.stroke();
+    traceSmooth(std);
+    ctx.strokeStyle = rgba(PAL.crimson, 0.95); ctx.lineWidth = 2.4;
+    ctx.setLineDash([6, 7]); ctx.lineDashOffset = -now / 42; ctx.stroke();
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  }
+  if (dry.length > 1) {
+    traceSmooth(dry);
+    ctx.strokeStyle = rgba(PAL.brand, state.nav ? 0.22 : 0.14);
+    ctx.lineWidth = state.nav ? 16 : 12; ctx.stroke();
+    traceSmooth(dry);
+    ctx.strokeStyle = rgba(PAL.surface, 0.95); ctx.lineWidth = 8; ctx.stroke();
+    traceSmooth(dry);
+    ctx.strokeStyle = PAL.brand; ctx.lineWidth = state.nav ? 5 : 4.2; ctx.stroke();
+    traceSmooth(dry);
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5;
+    ctx.setLineDash([1.5, 11]); ctx.lineDashOffset = -now / 28; ctx.stroke();
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  }
+
+  const ends = [ROUTE.dryPath[0], ROUTE.dryPath[ROUTE.dryPath.length - 1]];
+  ends.forEach(function (pt, idx) {
+    if (!pt) return;
+    const p = mapXY(pt[0], pt[1]);
+    ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, TAU);
+    ctx.fillStyle = PAL.surface; ctx.fill();
+    ctx.strokeStyle = idx === 0 ? PAL.brand : PAL.ink; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p[0], p[1], 2.4, 0, TAU);
+    ctx.fillStyle = idx === 0 ? PAL.brand : PAL.ink; ctx.fill();
+    ctx.font = '600 7.5px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = PAL.ink2;
+    ctx.fillText(idx === 0 ? 'A' : 'B', p[0], p[1] - 12);
+  });
+}
+
+function drawLabels() {
+  DISTRICTS.forEach(function (d) {
+    const p = mapXY(d.lat, d.lon);
+    ctx.save();
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.6px';
+    haloText(d.n, p[0], p[1], rgba(PAL.ink3, 0.95), '600 8.5px "IBM Plex Mono", monospace', 'center');
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ctx.restore();
+  });
+  LANDMARKS.forEach(function (m) {
+    const p = mapXY(m.lat, m.lon);
+    ctx.beginPath(); ctx.arc(p[0], p[1], 2.6, 0, TAU);
+    ctx.fillStyle = PAL.surface; ctx.fill();
+    ctx.strokeStyle = rgba(PAL.ink2, 0.9); ctx.lineWidth = 1.2; ctx.stroke();
+    haloText(m.n, p[0] + m.dx, p[1] + m.dy, rgba(PAL.ink2, 0.95), '500 8.5px "IBM Plex Mono", monospace', m.align || 'left');
+  });
+  if (state.mode === 'consumer' && state.reports.length) {
+    state.reports.forEach(function (r) {
+      const p = mapXY(r.lat, r.lon);
+      ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, TAU);
+      ctx.fillStyle = rgba(PAL.brand, 0.15); ctx.fill();
+      ctx.strokeStyle = rgba(PAL.brand, 0.85); ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p[0], p[1], 1.4, 0, TAU);
+      ctx.fillStyle = PAL.brand; ctx.fill();
+    });
+  }
+}
+
+function draw(now) {
+  ctx.setTransform(PROJ.dpr, 0, 0, PROJ.dpr, 0, 0);
+  ctx.clearRect(0, 0, PROJ.w, PROJ.h);
+  drawBase();
+  if (state.layers.rain) drawRain(now);
+  if (NET) drawRoads(now);
+  if (state.layers.basins) drawBasins(now);
+  if (state.mode === 'consumer' && state.layers.routes) drawRoutes(now);
+  drawLabels();
+}
+
+function nearestScreenRoad(mx, my) {
+  let best = null, bestD = 11;
+  NET.rows.forEach(function (row) {
+    const p = row.r.p;
+    for (let i = 1; i < p.length; i++) {
+      const a = mapXY(p[i - 1][0], p[i - 1][1]);
+      const b = mapXY(p[i][0], p[i][1]);
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const len = dx * dx + dy * dy;
+      let t = len ? ((mx - a[0]) * dx + (my - a[1]) * dy) / len : 0;
+      t = clamp(t, 0, 1);
+      const px = a[0] + t * dx, py = a[1] + t * dy;
+      const d = Math.hypot(mx - px, my - py);
+      if (d < bestD) { bestD = d; best = row; }
+    }
+  });
+  return best;
+}
+/* ── app shell, synchronisation, interaction ───────────── */
+let NET = null;
+let ROUTE = null;
+let citySig = '';
+const ROAD_INDEX = {};
+ROADS.forEach(function (r, i) { ROAD_INDEX[r.id] = i; });
+const PLACES = {
+  rupp: [11.5745, 104.8890], smc: [11.5290, 104.9520], tk: [11.5810, 104.9005],
+  trabek: [11.5350, 104.9055], aeon: [11.5500, 104.9370], wat: [11.5770, 104.9232],
+  central: [11.5700, 104.9185], indep: [11.5560, 104.9210]
+};
+const RIDERS = [
+  { name: 'Sokha T.', id: 'NH-2481', from: 'Toul Kork', to: 'Daun Penh', via: 'monivongN' },
+  { name: 'Dara M.', id: 'GR-0927', from: 'Mean Chey', to: 'Wat Phnom', via: 'vengSreng' },
+  { name: 'Vanna P.', id: 'NH-3140', from: 'BKK1', to: 'Aeon Mall 1', via: 'maoTE' },
+  { name: 'Chenda R.', id: 'GR-1188', from: 'Boeung Trabek', to: 'Central Market', via: 'st105' },
+  { name: 'Piseth L.', id: 'NH-2065', from: 'Daun Penh', to: 'Toul Kork', via: 'st51' }
+];
+const MODE_META = {
+  consumer: {
+    eyebrow: 'Commuter · B2C', title: 'Dry corridor routing',
+    blurb: 'Compare the shortest path with Chrok’s flood-aware bypass, then report what you see on the street.'
+  },
+  fleet: {
+    eyebrow: 'Commercial · B2B', title: 'Fleet risk routing',
+    blurb: 'Every order is scored against the same flood mesh. Corridors above 25 cm are pulled from dispatch automatically.'
+  },
+  city: {
+    eyebrow: 'Municipal · B2G', title: 'Drainage command',
+    blurb: 'Rank the basins that will cascade next, then place pumps before the peak reaches the evening traffic window.'
+  }
+};
+
+const ICT_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' });
+const ICT_TIME = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Phnom_Penh', hour: '2-digit', minute: '2-digit', hour12: false
+});
+function ictStamp(offsetMin) {
+  const at = new Date(Date.now() + offsetMin * 60000);
+  return ICT_DATE.format(at) + 'T' + ICT_TIME.format(at) + ':00+07:00';
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+function fmtT(t) {
+  const m = Math.floor(t), s = Math.floor((t - m) * 60);
+  return 'T+' + pad2(m) + ':' + pad2(s);
+}
+function toast(msg) {
+  const wrap = $('#toastWrap');
+  while (wrap.children.length > 2) wrap.firstElementChild.remove();
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(function () { el.remove(); }, 3400);
+}
+function pickAlternative(value) {
+  const values = ['rupp', 'smc', 'tk', 'trabek', 'aeon', 'wat', 'central', 'indep'];
+  for (let i = 0; i < values.length; i++) if (values[i] !== value) return values[i];
+  return value;
+}
+function buildSpark() {
+  const pts = [];
+  for (let t = 0; t <= 60; t += 1) {
+    const x = (t / 60) * 220;
+    const y = 40 - clamp((rainRate(t) - 25) / 30, 0, 1) * 34;
+    pts.push([x, y]);
+  }
+  const line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+  $('#sparkLine').setAttribute('d', line);
+  $('#sparkArea').setAttribute('d', line + ' L220 44 L0 44 Z');
+}
+function recompute() {
+  NET = computeNetwork(state.t);
+  const trip = buildTrip();
+  ROUTE = {
+    stdPath: trip.stdPath,
+    dryPath: trip.dryPath,
+    std: evalRoute(trip.stdPath, NET),
+    dry: evalRoute(trip.dryPath, NET)
+  };
+}
+
+function sync() {
+  recompute();
+  const rain = NET.rain;
+
+  /* timeline */
+  const range = $('#timeRange');
+  range.value = Math.round(state.t);
+  range.style.setProperty('--fill', (state.t / 60 * 100).toFixed(1) + '%');
+  $('#timeLabel').textContent = fmtT(state.t);
+  $('#rainDock').textContent = rain.toFixed(1);
+  $('#icoPlay').hidden = state.playing;
+  $('#icoPause').hidden = !state.playing;
+  const playBtn = $('#playBtn');
+  playBtn.setAttribute('aria-pressed', String(state.playing));
+  playBtn.setAttribute('aria-label', state.playing ? 'Pause forecast simulation' : 'Play forecast simulation');
+  let nearestT = 0, nearestD = 999;
+  const ticks = $$('.tl-tick');
+  ticks.forEach(function (b) {
+    const d = Math.abs(state.t - (+b.dataset.t));
+    if (d < nearestD) { nearestD = d; nearestT = +b.dataset.t; }
+  });
+  ticks.forEach(function (b) {
+    b.setAttribute('aria-pressed', String(+b.dataset.t === nearestT && nearestD < 3));
+  });
+
+  /* feeds and telemetry */
+  $('#feedRain').innerHTML = rain.toFixed(1) + '<em>mm/h</em>';
+  $('#feedGpm').innerHTML = (rain * 0.94).toFixed(1) + '<em>mm/h</em>';
+  $('#feedDem').innerHTML = '5.7<em>m min</em>';
+  $('#feedOsm').innerHTML = '32<em>seg</em>';
+  $('#feedLand').innerHTML = '78<em>% built</em>';
+  $('#rainBig').textContent = rain.toFixed(1);
+  const delta = rain - rainRate(Math.max(0, state.t - 15));
+  $('#rainDelta').textContent = (delta >= 0 ? '+' : '') + delta.toFixed(1) + ' 15m';
+  $('#sparkMark').setAttribute('x1', (state.t / 60 * 220).toFixed(1));
+  $('#sparkMark').setAttribute('x2', (state.t / 60 * 220).toFixed(1));
+  $('#floodNodes').textContent = NET.activeFlood;
+  $('#gridlock').textContent = NET.index;
+  const floodMeter = $('#floodMeter');
+  floodMeter.style.width = clamp(NET.activeFlood / 11 * 100, 0, 100) + '%';
+  floodMeter.parentElement.className = 'meter ' + (NET.activeFlood >= 7 ? 'crit' : NET.activeFlood >= 3 ? 'warn' : 'ok');
+  const gridMeter = $('#gridlockMeter');
+  gridMeter.style.width = NET.index + '%';
+  gridMeter.parentElement.className = 'meter ' + (NET.index >= 65 ? 'crit' : NET.index >= 35 ? 'warn' : 'ok');
+  $('#netCanal').textContent = Math.round(56 + NET.index * 0.42) + '% load';
+
+  syncInspector();
+  syncRoutes();
+  syncFleet();
+  syncCity();
+
+  /* mode chrome */
+  const meta = MODE_META[state.mode];
+  $('#modeEyebrow').textContent = meta.eyebrow;
+  $('#modeTitle').textContent = meta.title;
+  $('#modeBlurb').textContent = meta.blurb;
+  $$('.mode-view').forEach(function (v) { v.hidden = v.dataset.view !== state.mode; });
+  $$('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)); });
+}
+
+function syncInspector() {
+  const box = $('#inspector');
+  if (!state.selected) {
+    box.innerHTML = '<div class="insp-empty">Select any road segment on the map to inspect its elevation, drainage capacity and ST-GNN cascade risk.</div>';
+    return;
+  }
+  const row = NET.byId[state.selected];
+  if (!row) return;
+  const rank = NET.rows.slice().sort(function (a, b) { return b.risk - a.risk; })
+    .findIndex(function (x) { return x.r.id === row.r.id; }) + 1;
+  const label = row.status === 'crit' ? 'Inundated' : row.status === 'warn' ? 'Pooling' : 'Dry';
+  const pill = row.status === 'crit' ? 'status-crit' : row.status === 'warn' ? 'status-warn' : 'status-safe';
+  const riskCls = row.risk >= 65 ? 'crit' : row.risk >= 35 ? 'warn' : 'ok';
+  const near = state.reports.filter(function (rep) {
+    return haversine([row.r.p[0][0], row.r.p[0][1]], [rep.lat, rep.lon]) < 900;
+  }).length;
+  box.innerHTML =
+    '<div class="inspector-head">' +
+      '<div class="ttl"><h3>' + esc(row.r.n) + '</h3><p>' + esc(row.r.d) + ' · RANK #' + rank + '</p></div>' +
+      '<button type="button" class="icon-btn" id="inspClose" style="width:22px;height:22px;border-radius:6px;font-size:14px;line-height:1" aria-label="Clear selection">&times;</button>' +
+    '</div>' +
+    '<div class="inspector-body">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+        '<span class="status-pill ' + pill + '"><i></i>' + label + '</span>' +
+        '<span class="note">' + (row.pumped ? 'PUMP ACTIVE' : 'ST-GNN v2.4') + '</span>' +
+      '</div>' +
+      '<div class="insp-metrics">' +
+        '<div class="insp-metric"><div class="k">Elevation</div><div class="v">' + row.r.e.toFixed(1) + ' <small>m</small></div></div>' +
+        '<div class="insp-metric"><div class="k">Drainage</div><div class="v">' + (row.r.dr + (row.pumped ? 18 : 0)) + ' <small>/100</small></div></div>' +
+        '<div class="insp-metric"><div class="k">Water depth</div><div class="v">' + row.depth.toFixed(0) + ' <small>cm</small></div></div>' +
+        '<div class="insp-metric"><div class="k">Traffic</div><div class="v">' + row.speed + ' <small>km/h</small></div></div>' +
+        '<div class="insp-metric"><div class="k">Risk</div><div class="v">' + row.risk + ' <small>%</small></div></div>' +
+        '<div class="insp-metric"><div class="k">Crowd</div><div class="v">' + near + ' <small>reports</small></div></div>' +
+      '</div>' +
+      '<div class="meter ' + riskCls + '" style="margin-top:10px"><span style="width:' + row.risk + '%"></span></div>' +
+      '<div class="meter-scale" style="margin-top:4px"><span>CASCADE RISK</span><span>' + row.risk + '/100</span></div>' +
+    '</div>';
+}
+
+function syncRoutes() {
+  const std = ROUTE.std, dry = ROUTE.dry;
+  $('#stdDist').textContent = std.dist.toFixed(1) + ' km';
+  $('#stdEta').textContent = std.eta + ' min';
+  $('#stdDepth').textContent = Math.round(std.maxDepth) + ' cm';
+  $('#dryDist').textContent = dry.dist.toFixed(1) + ' km';
+  $('#dryEta').textContent = dry.eta + ' min';
+  $('#dryDepth').textContent = Math.round(dry.maxDepth) + ' cm';
+  $('#barStd').style.width = '100%';
+  $('#barStdT').textContent = std.eta + 'm';
+  $('#barDry').style.width = clamp(Math.round(dry.eta / Math.max(1, std.eta) * 100), 22, 100) + '%';
+  $('#barDryT').textContent = dry.eta + 'm';
+  $('#stdTag').textContent = std.maxDepth >= 28 ? 'Flooded' : std.maxDepth >= 10 ? 'Pooling' : 'Clear';
+  $('#stdTag').className = 'rc-tag ' + (std.maxDepth >= 10 ? 'crit' : 'brand');
+  const dryTag = $('#dryTag');
+  if (dryTag) {
+    dryTag.textContent = dry.maxDepth >= 28 ? 'Risky' : dry.maxDepth >= 10 ? 'Watch' : 'Dry';
+    dryTag.className = 'rc-tag ' + (dry.maxDepth >= 10 ? 'crit' : 'brand');
+  }
+  const saved = std.eta - dry.eta;
+  const avoided = Math.max(0, std.maxDepth - dry.maxDepth);
+  $('#routeSave').innerHTML = saved > 0
+    ? '<b style="color:var(--brand-ink)">Plov Chrok saves ' + saved + ' min</b> and avoids ' + Math.round(avoided) + ' cm of water.'
+    : (std.maxDepth < 10
+      ? 'No flooding on either corridor at this horizon. Chrok keeps monitoring.'
+      : 'Standard route is ' + Math.abs(saved) + ' min faster. Chrok only diverts when the depth saving pays for the distance.');
+  $('#routeStamp').textContent = 'T+' + Math.round(state.t);
+  $('#navBtnText').textContent = state.nav ? 'Navigation active · re-routing' : 'Start Chrok navigation';
+  $('#navBtn').setAttribute('aria-pressed', String(state.nav));
+  $('#reportLoc').textContent = state.selected && NET.byId[state.selected] ? NET.byId[state.selected].r.n : 'the selected segment';
+  $('#reportCount').textContent = state.reports.length + ' reports';
+  $('#reportMeta').textContent = 'Crowd layer · ' + state.reports.length + ' corroborated';
+  $$('.depth-opt').forEach(function (b) {
+    b.setAttribute('aria-pressed', String(+b.dataset.depth === state.reportDepth));
+  });
+  const badge = $('#modeBadge');
+  if (state.mode === 'consumer') {
+    badge.className = 'status-pill status-neutral';
+    badge.textContent = saved > 0 ? '−' + saved + ' min' : 'monitoring';
+  }
+}
+
+function syncFleet() {
+  const active = 1284 + Math.round(5 * Math.sin(state.t / 7));
+  const reroutes = 210 + NET.activeFlood * 19 - state.pumps.size * 11;
+  const avoided = 38 + NET.activeFlood * 4;
+  const saved = (5.8 + NET.maxDepth * 0.06).toFixed(1);
+  $('#fleetActive').textContent = active.toLocaleString('en-US');
+  $('#fleetActiveD').textContent = 'metro stress ' + NET.index + '/100';
+  $('#fleetReroutes').textContent = reroutes;
+  $('#fleetAvoided').textContent = avoided;
+  $('#fleetSaved').innerHTML = saved + '<small>min</small>';
+  let html = '';
+  RIDERS.forEach(function (r) {
+    const row = NET.byId[r.via];
+    let cls = 'status-safe', label = 'Dry', savedTxt = 'on schedule';
+    if (row.depth >= 28) {
+      cls = 'status-crit'; label = 'Rerouted';
+      savedTxt = '−' + (9 + Math.round(row.depth / 12)) + ' min';
+    } else if (row.depth >= 15) {
+      cls = 'status-warn'; label = 'Rerouted';
+      savedTxt = '−' + (4 + Math.round(row.depth / 18)) + ' min';
+    } else if (row.depth >= 8) {
+      cls = 'status-warn'; label = 'Slow';
+      savedTxt = '—';
+    }
+    html +=
+      '<div class="rider">' +
+        '<div class="avatar">' + esc(r.name.slice(0, 2).toUpperCase()) + '</div>' +
+        '<div class="rider-main"><div class="rider-route">' + esc(r.from) + ' → ' + esc(r.to) + '</div><div class="rider-id">' + r.id + ' · via ' + esc(row.r.n) + '</div></div>' +
+        '<div class="rider-status"><span class="status-pill ' + cls + '"><i></i>' + label + '</span><div class="rider-saved">' + savedTxt + '</div></div>' +
+      '</div>';
+  });
+  $('#fleetRiders').innerHTML = html;
+
+  const o = PLACES[state.origin], d = PLACES[state.dest];
+  const payload = {
+    request: {
+      origin: [o[0], o[1]],
+      destination: [d[0], d[1]],
+      vehicle: 'motorbike',
+      at: ictStamp(state.t)
+    },
+    route: {
+      corridor: state.nav ? 'nav_active' : 'plov_chrok_2',
+      distance_km: +ROUTE.dry.dist.toFixed(1),
+      eta_min: ROUTE.dry.eta,
+      max_depth_cm: Math.round(ROUTE.dry.maxDepth),
+      avoided_segments: NET.rows.filter(function (x) { return x.depth >= 28; }).slice(0, 3).map(function (x) { return x.r.id; }),
+      confidence: +(0.86 + 0.08 * Math.cos(state.t / 20)).toFixed(2)
+    },
+    cascade_index: NET.index,
+    pumps_active: state.pumps.size
+  };
+  $('#jsonPreview').innerHTML = highlightJSON(payload);
+  if (state.mode === 'fleet') {
+    const badge = $('#modeBadge');
+    badge.className = 'status-pill status-neutral';
+    badge.textContent = reroutes + ' reroutes';
+  }
+}
+
+function highlightJSON(obj) {
+  const s = esc(JSON.stringify(obj, null, 2));
+  return s.replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(-?\d+(?:\.\d+)?)\b|\b(true|false|null)\b/g,
+    function (m, str, colon, num, lit) {
+      if (str !== undefined) return colon ? '<span class="tk-k">' + str + '</span>' + colon : '<span class="tk-s">' + str + '</span>';
+      if (num !== undefined) return '<span class="tk-n">' + num + '</span>';
+      if (lit !== undefined) return '<span class="tk-b">' + lit + '</span>';
+      return m;
+    });
+}
+
+function syncCity() {
+  const canal = Math.round(56 + NET.index * 0.42);
+  $('#cityPumps').textContent = state.pumps.size;
+  $('#cityCanal').innerHTML = canal + '<small>%</small>';
+  $('#dispatchWindow').textContent = 'T+' + Math.max(2, 20 - Math.round(state.t / 6));
+  const sig = NET.bottlenecks.map(function (x) { return x.r.id; }).join(',') + '|' +
+    Array.from(state.pumps).sort().join(',');
+  const list = $('#opsList');
+  if (sig !== citySig) {
+    citySig = sig;
+    list.innerHTML = NET.bottlenecks.map(function (row, i) {
+      const r = row.r;
+      const idx = ROAD_INDEX[r.id];
+      const pumped = state.pumps.has(r.id);
+      const chain = NEI[idx].slice().sort(function (a, b) {
+        return NET.byId[ROADS[b[0]].id].depth - NET.byId[ROADS[a[0]].id].depth;
+      }).slice(0, 2).map(function (n) { return ROADS[n[0]].n; }).join(' → ');
+      return '<div class="ops-row' + (pumped ? ' dispatched' : '') + '" data-road="' + r.id + '" style="cursor:pointer">' +
+        '<div class="ops-rank">' + (i + 1) + '</div>' +
+        '<div>' +
+          '<div class="ops-name">' + esc(r.n) + '</div>' +
+          '<div class="ops-sub">' + esc(r.d) + ' · ' + r.e.toFixed(1) + ' M · CAP ' + r.dr + '%</div>' +
+          '<div class="ops-meta"><span>DEPTH <b data-f="depth">—</b></span><span>SPEED <b data-f="speed">—</b></span></div>' +
+          '<div class="ops-chain">→ ' + esc(chain) + '</div>' +
+        '</div>' +
+        '<div class="ops-right">' +
+          '<div class="ops-score"><span data-f="risk">—</span><small>%</small></div>' +
+          '<button type="button" class="pump-btn" data-pump="' + r.id + '" aria-pressed="' + pumped + '">' + (pumped ? 'Recall' : 'Dispatch') + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  $$('.ops-row', list).forEach(function (el) {
+    const row = NET.byId[el.dataset.road];
+    if (!row) return;
+    const d = el.querySelector('[data-f="depth"]');
+    const s = el.querySelector('[data-f="speed"]');
+    const r = el.querySelector('[data-f="risk"]');
+    if (d) d.textContent = Math.round(row.depth) + ' cm';
+    if (s) s.textContent = row.speed + ' km/h';
+    if (r) r.textContent = row.risk;
+  });
+  const top = NET.bottlenecks[0];
+  if (top) {
+    const idx = ROAD_INDEX[top.r.id];
+    const chain = NEI[idx].slice().sort(function (a, b) {
+      return NET.byId[ROADS[b[0]].id].depth - NET.byId[ROADS[a[0]].id].depth;
+    }).slice(0, 2).map(function (n) { return ROADS[n[0]]; });
+    const mins = Math.max(6, Math.round(30 - NET.index / 4));
+    $('#cascadeWatch').innerHTML = '<b>' + esc(top.r.n) + '</b> holds ' + Math.round(top.depth) +
+      ' cm and pushes into ' + (chain[0] ? esc(chain[0].n) : 'the next basin') +
+      ', then ' + (chain[1] ? esc(chain[1].n) : 'Monivong') + ' within ' + mins + ' minutes. ' +
+      (state.pumps.size
+        ? 'Active pumps cut third-order risk by ' + (24 + state.pumps.size * 7) + '%.'
+        : 'Dispatching a pump at the canal head cuts third-order risk by 31%.');
+  }
+  if (state.mode === 'city') {
+    const badge = $('#modeBadge');
+    badge.className = 'status-pill status-neutral';
+    badge.textContent = state.pumps.size + '/5 pumps';
+  }
+}
+
+/* ── map interaction ───────────────────────────────────── */
+let drag = null;
+function tipFor(row) {
+  const label = row.status === 'crit' ? 'inundated' : row.status === 'warn' ? 'pooling' : 'dry';
+  return '<div class="t-name">' + esc(row.r.n) + '</div>' +
+    '<div class="t-meta"><span><b>' + Math.round(row.depth) + ' cm</b> ' + label + '</span><span><b>' + row.risk + '%</b> risk</span></div>';
+}
+function showTip(row, mx, my) {
+  const tip = $('#mapTip');
+  tip.innerHTML = tipFor(row);
+  tip.style.left = clamp(mx, 80, PROJ.w - 80) + 'px';
+  tip.style.top = clamp(my, 90, PROJ.h - 16) + 'px';
+  tip.classList.add('show');
+}
+function hideTip() { $('#mapTip').classList.remove('show'); }
+function setZoom(z, mx, my) {
+  z = clamp(z, 1, 3.2);
+  const px = typeof mx === 'number' ? mx : PROJ.w / 2;
+  const py = typeof my === 'number' ? my : PROJ.h / 2;
+  const bx = (px - VIEW.x) / VIEW.z, by = (py - VIEW.y) / VIEW.z;
+  VIEW.z = z;
+  if (z <= 1.001) { VIEW.x = 0; VIEW.y = 0; }
+  else {
+    const limX = (z - 1) * PROJ.w / 2 + 40;
+    const limY = (z - 1) * PROJ.h / 2 + 40;
+    VIEW.x = clamp(px - bx * z, -limX, limX);
+    VIEW.y = clamp(py - by * z, -limY, limY);
+  }
+  updateScaleBar();
+}
+function bindMap() {
+  canvas.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, vx: VIEW.x, vy: VIEW.y, moved: false };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('dragging');
+    hideTip();
+    state.hover = null;
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    const rect = stage.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+      if (drag.moved) {
+        const limX = (VIEW.z - 1) * PROJ.w / 2 + 40;
+        const limY = (VIEW.z - 1) * PROJ.h / 2 + 40;
+        VIEW.x = clamp(drag.vx + dx, -limX, limX);
+        VIEW.y = clamp(drag.vy + dy, -limY, limY);
+        updateScaleBar();
+      }
+      return;
+    }
+    const row = nearestScreenRoad(mx, my);
+    state.hover = row ? row.r.id : null;
+    canvas.style.cursor = row ? 'pointer' : 'grab';
+    if (row) showTip(row, mx, my); else hideTip();
+  });
+  canvas.addEventListener('pointerup', function (e) {
+    if (!drag) return;
+    const wasMoved = drag.moved;
+    drag = null;
+    canvas.classList.remove('dragging');
+    if (!wasMoved) {
+      const rect = stage.getBoundingClientRect();
+      const row = nearestScreenRoad(e.clientX - rect.left, e.clientY - rect.top);
+      if (row) {
+        state.selected = row.r.id;
+        sync();
+        if (window.innerWidth < 900) toast('Selected ' + row.r.n + ' · inspector updated');
+      }
+    }
+  });
+  canvas.addEventListener('pointercancel', function () {
+    drag = null;
+    canvas.classList.remove('dragging');
+  });
+  canvas.addEventListener('pointerleave', function () {
+    if (!drag) { state.hover = null; hideTip(); canvas.style.cursor = 'grab'; }
+  });
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    const rect = stage.getBoundingClientRect();
+    setZoom(VIEW.z * Math.exp(-e.deltaY * 0.0015), e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+  $('#zoomIn').addEventListener('click', function () { setZoom(VIEW.z * 1.3); });
+  $('#zoomOut').addEventListener('click', function () { setZoom(VIEW.z / 1.3); });
+  $('#zoomReset').addEventListener('click', function () { VIEW.x = 0; VIEW.y = 0; VIEW.z = 1; updateScaleBar(); });
+}
+
+/* ── controls ──────────────────────────────────────────── */
+function bindControls() {
+  $('#playBtn').addEventListener('click', function () {
+    if (!state.playing && state.t >= 59.5) state.t = 0;
+    state.playing = !state.playing;
+    sync();
+  });
+  $('#timeRange').addEventListener('input', function (e) {
+    state.playing = false;
+    state.t = +e.target.value;
+    sync();
+  });
+  $$('.tl-tick').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.playing = false;
+      state.t = +b.dataset.t;
+      sync();
+    });
+  });
+  $$('.layer-chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const key = b.dataset.layer;
+      state.layers[key] = !state.layers[key];
+      b.setAttribute('aria-pressed', String(state.layers[key]));
+    });
+  });
+  $$('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.mode = b.dataset.mode;
+      hideTip();
+      state.hover = null;
+      sync();
+    });
+  });
+  $('#themeBtn').addEventListener('click', function () {
+    const dark = effectiveTheme() === 'dark';
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('chrok-theme', next); } catch (err) {}
+    readPalette();
+    applyThemeIcons();
+    toast(next === 'dark' ? 'Dark console theme' : 'Light console theme');
+  });
+  $('#originSel').addEventListener('change', function (e) {
+    state.origin = e.target.value;
+    if (state.origin === state.dest) {
+      state.dest = pickAlternative(state.origin);
+      $('#destSel').value = state.dest;
+    }
+    state.nav = false;
+    sync();
+  });
+  $('#destSel').addEventListener('change', function (e) {
+    state.dest = e.target.value;
+    if (state.dest === state.origin) {
+      state.origin = pickAlternative(state.dest);
+      $('#originSel').value = state.origin;
+    }
+    state.nav = false;
+    sync();
+  });
+  $('#swapBtn').addEventListener('click', function () {
+    const o = state.origin;
+    state.origin = state.dest;
+    state.dest = o;
+    $('#originSel').value = state.origin;
+    $('#destSel').value = state.dest;
+    state.nav = false;
+    sync();
+    toast('Trip reversed');
+  });
+  $('#navBtn').addEventListener('click', function () {
+    state.nav = !state.nav;
+    sync();
+    toast(state.nav ? 'Navigation active · Chrok re-checks the corridor every 30 s' : 'Navigation ended');
+  });
+  $$('.depth-opt').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.reportDepth = +b.dataset.depth;
+      sync();
+    });
+  });
+  $('#reportBtn').addEventListener('click', function () {
+    if (state.reportDepth == null) { toast('Choose a water depth first.'); return; }
+    const row = state.selected && NET.byId[state.selected] ? NET.byId[state.selected] : NET.byId.st217;
+    const mid = row.r.p[Math.floor(row.r.p.length / 2)];
+    const jitter = (Math.random() - 0.5) * 0.0008;
+    state.reports.push({ lat: mid[0] + jitter, lon: mid[1] + jitter, depth: state.reportDepth, road: row.r.id });
+    const depth = state.reportDepth;
+    state.reportDepth = null;
+    const done = $('#reportDone');
+    done.hidden = false;
+    $('#reportDoneText').textContent = 'Report added: ' + depth + ' cm at ' + row.r.n + ' · corroborated by ' + (2 + Math.floor(Math.random() * 3)) + ' nearby riders';
+    sync();
+    toast('Depth report added near ' + row.r.n);
+  });
+  $('#inspector').addEventListener('click', function (e) {
+    if (e.target.closest('#inspClose')) {
+      state.selected = null;
+      sync();
+    }
+  });
+  $('#opsList').addEventListener('click', function (e) {
+    const pump = e.target.closest('[data-pump]');
+    if (pump) {
+      const id = pump.dataset.pump;
+      const row = NET.byId[id];
+      if (state.pumps.has(id)) {
+        state.pumps.delete(id);
+        toast('Pump recalled from ' + row.r.n);
+      } else {
+        if (state.pumps.size >= 5) { toast('All five pump units are already deployed.'); return; }
+        state.pumps.add(id);
+        toast('Pump dispatched to ' + row.r.n + ' · depth model updated');
+      }
+      sync();
+      return;
+    }
+    const rowEl = e.target.closest('.ops-row');
+    if (rowEl) {
+      state.selected = rowEl.dataset.road;
+      sync();
+    }
+  });
+}
+
+/* ── theme ─────────────────────────────────────────────── */
+function effectiveTheme() {
+  const attr = document.documentElement.getAttribute('data-theme');
+  if (attr === 'light' || attr === 'dark') return attr;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function applyThemeIcons() {
+  const dark = effectiveTheme() === 'dark';
+  $('#iconSun').hidden = !dark;
+  $('#iconMoon').hidden = dark;
+  $('#themeBtn').setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  $('#themeBtn').setAttribute('title', dark ? 'Switch to light theme' : 'Switch to dark theme');
+}
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem('chrok-theme'); } catch (err) {}
+  if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+}
+
+/* ── render + clock loop ───────────────────────────────── */
+let lastFrame = 0, lastDraw = 0, lastSync = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!lastFrame) lastFrame = now;
+  const dt = Math.min(90, now - lastFrame);
+  lastFrame = now;
+  if (state.playing) {
+    state.t += (dt / 1000) * 1.35;
+    if (state.t >= 60) {
+      state.t = 60;
+      state.playing = false;
+      sync();
+    } else if (now - lastSync > 110) {
+      sync();
+      lastSync = now;
+    }
+  }
+  if (now - lastDraw > 33) {
+    draw(now);
+    lastDraw = now;
+  }
+}
+function startClock() {
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Phnom_Penh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+  });
+  const tick = function () {
+    try { $('#headerClock').textContent = fmt.format(new Date()); } catch (err) {}
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+function init() {
+  initTheme();
+  readPalette();
+  applyThemeIcons();
+  resizeMap();
+  buildSpark();
+  bindMap();
+  bindControls();
+  if (window.ResizeObserver) new ResizeObserver(function () { resizeMap(); }).observe(stage);
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) {
+      mq.addEventListener('change', function () {
+        if (!document.documentElement.hasAttribute('data-theme')) {
+          readPalette();
+          applyThemeIcons();
+          sync();
+        }
+      });
+    }
+  }
+  sync();
+  requestAnimationFrame(frame);
+  startClock();
+}
+
+init();
+})();
+</script>
