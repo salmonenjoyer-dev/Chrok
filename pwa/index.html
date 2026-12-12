@@ -351,7 +351,7 @@ const objOf=c=>c.kind==='p'?places[c.i]:c.kind==='h'?shelters[c.i]:spots[c.i];
 const fmtD=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' '+t().m:(m/1000).toFixed(1)+' '+t().km;
 const nearDepth=p=>{let best=null;spots.forEach(s=>{const d=mx(s.p,p);if(!best||d<best.d)best={d,s}});return best};
 const clock=m=>{const d=new Date(Date.now()+m*60000);return d.toLocaleTimeString(lang==='km'?'km-KH':'en-GB',{hour:'2-digit',minute:'2-digit'})};
-function toast(msg){const e=$('toast');e.textContent=msg;e.hidden=false;e.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.hidden=true,300)},1800)}
+function toast(msg){const e=$('toast');e.textContent=msg;e.hidden=false;e.style.opacity=1;clearTimeout(toast._t);clearTimeout(toast._h);toast._t=setTimeout(()=>{e.style.opacity=0;toast._h=setTimeout(()=>e.hidden=true,300)},1800)}
 const stormMsg=()=>{const s=t();if(!T)return s.stormNow;const d=Math.max(...spots.map(x=>x.d[T]));return `${s.rainNow(T)} · ${s.water} ${d} cm`};
 
 /* ---------- 3D map ---------- */
@@ -406,7 +406,7 @@ function initMap(){
   // tap to pick
   let down=null;const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
   r.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
-  r.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const b=r.domElement.getBoundingClientRect();mv.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(TH.picks,true)[0];if(hit){let o=hit.object;while(o&&!o.userData.pick)o=o.parent;if(o)openPlace(o.userData.pick)}});
+  r.domElement.addEventListener('pointerup',e=>{if(view==='nav')return;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const b=r.domElement.getBoundingClientRect();mv.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(TH.picks,true)[0];if(hit){let o=hit.object;while(o&&!o.userData.pick)o=o.parent;if(o)openPlace(o.userData.pick)}});
   camHome(true);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const v=new THREE.Vector3();let last=0;
@@ -473,7 +473,7 @@ function drawMap(){
   $('labels').innerHTML='';TH.lbls=[];
   const addL=(p,html,cls='lbl')=>{const e=document.createElement(cls==='bub'?'button':'div');e.className=cls;e.innerHTML=html;$('labels').appendChild(e);TH.lbls.push({p,el:e});return e};
   if(cur&&view!=='nav'&&view!=='explore'){const o=objOf(cur);addL(W3(o.p,cur.kind==='s'?14:24),nm(o))}
-  if(view==='explore'&&cat===3)spots.forEach(s=>addL(W3(s.p,12),`${s.d[T]} cm`));
+  if(view==='explore'&&cat===3&&lay.flood)spots.forEach(s=>addL(W3(s.p,12),`${s.d[T]} cm`));
   lbls.forEach(({p,k})=>{const e=addL(p,`${etaOf(R,k,T)} ${t().min}<small>${t()[lvl(maxW(R,k,T))]}</small>`,'bub'+(k===sel?' on':''));e.style.setProperty('--c',k==='dry'?'var(--brand)':'#7F8FAA');e.dataset.r=k});
 }
 
@@ -538,6 +538,9 @@ function render(){
   $('lang').textContent=lang==='en'?'ខ':'EN';
   $('q').placeholder=s.search;
   const inSearch=view==='search';
+  /* Search and navigation hide the layer button, so an open panel would have no
+     way to close; leave the panel closed when either view takes over. */
+  if(inSearch||view==='nav')showLay=false;
   $('sBack').hidden=!(inSearch||view==='place');$('sBack').innerHTML=ico('back');$('sMark').hidden=inSearch||view==='place';
   $('searchBar').hidden=view==='dir'||view==='nav';
   $('chips').hidden=view!=='explore';
