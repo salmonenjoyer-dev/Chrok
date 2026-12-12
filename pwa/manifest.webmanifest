@@ -1,1 +1,31 @@
-{"name":"Chrok — Phnom Penh Rain Routes","short_name":"Chrok","start_url":"./index.html","scope":"./","display":"standalone","orientation":"portrait","background_color":"#0A1322","theme_color":"#0A1322","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "id": "./",
+  "name": "Chrok — Phnom Penh Rain Routes",
+  "short_name": "Chrok",
+  "description": "A Google Maps style commuter demo for Phnom Penh that forecasts street flooding during rain and routes motorbike riders around it.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait",
+  "theme_color": "#0A1322",
+  "background_color": "#0A1322",
+  "categories": ["navigation", "travel", "weather"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
