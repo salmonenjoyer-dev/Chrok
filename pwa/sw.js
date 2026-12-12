@@ -62,8 +62,14 @@ self.addEventListener('fetch', (event) => {
       try {
         const response = await fetch(request);
         if (response.ok && response.type === 'basic') {
-          const cache = await caches.open(CACHE);
-          await cache.put(request, response.clone());
+          /* A cache-write failure must never throw away a good response: the
+             network answered, so hand it to the page regardless. */
+          try {
+            const cache = await caches.open(CACHE);
+            await cache.put(request, response.clone());
+          } catch (error) {
+            /* storage full or read-only — the response is still usable */
+          }
         }
         return response;
       } catch (error) {

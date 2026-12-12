@@ -28,6 +28,7 @@ html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-b);margin:0;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
+button[disabled]{cursor:default;opacity:.45}
 button:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .app{position:relative;height:100%;max-width:520px;margin:0 auto;overflow:hidden;--sheetH:220px}
@@ -253,7 +254,7 @@ const L={
   forecast:'Water depth forecast (cm)',nearRisk:'Nearby streets',demo:'Demo · simulated forecasts and places',install:'Install Chrok on this phone',
   arrived:'You have arrived',modes:['Motorbike','Car','Tuk-tuk','Walk'],away:'from you',home:'Home · Toul Kork',
   steps:['Head north on St. 289','Turn right onto Russian Blvd','Keep left past Phsar Thmei','Turn right onto Norodom Blvd','Arrive at'],m:'m',km:'km',
-  rerouted:'Flooding ahead · staying on dry route',storm:'Storm forecast',stormNow:'Raining now · flooding still rising'},
+  rerouted:'Flooding ahead · staying on dry route',storm:'Storm forecast',stormNow:'Raining now · flooding still rising',mapUnavailable:'Map unavailable'},
  km:{search:'ស្វែងរកក្នុងភ្នំពេញ',chips:['ទីជម្រក','ស្ថានីយ៍ប្រេង','ផ្សារ','ការជូនដំណឹងទឹកលិច'],
   rainSoon:'ភ្លៀងខ្លាំងក្នុង ១៨ នាទី',rainNow:t=>`កំពុងភ្លៀង · ព្យាករណ៍ +${t*15} នាទី`,rainSub:'ពពកភ្លៀងកំពុងរំកិលពីសែនសុខ',
   leave:'ចេញ',now:'ឥឡូវ',alerts:'ទឹកលិចជិតអ្នក',shelters:'ទីជម្រកមានដំបូលជិតៗ',
@@ -265,7 +266,7 @@ const L={
   forecast:'ការព្យាករណ៍កម្ពស់ទឹក (cm)',nearRisk:'ផ្លូវជិតៗ',demo:'សាកល្បង · ទិន្នន័យក្លែងធ្វើ',install:'ដំឡើង Chrok លើទូរស័ព្ទនេះ',
   arrived:'អ្នកបានមកដល់',modes:['ម៉ូតូ','ឡាន','តុកតុក','ដើរ'],away:'ពីអ្នក',home:'ផ្ទះ · ទួលគោក',
   steps:['ទៅខាងជើងតាមផ្លូវ ២៨៩','បត់ស្តាំចូលមហាវិថីសហព័ន្ធរុស្ស៊ី','ទៅឆ្វេងហួសផ្សារធំថ្មី','បត់ស្តាំចូលមហាវិថីនរោត្តម','ដល់'],m:'ម',km:'គម',
-  rerouted:'មានទឹកលិចខាងមុខ · បន្តផ្លូវស្ងួត',storm:'ការព្យាករណ៍ភ្លៀង',stormNow:'កំពុងភ្លៀង · ទឹកនៅតែឡើង'}};
+  rerouted:'មានទឹកលិចខាងមុខ · បន្តផ្លូវស្ងួត',storm:'ការព្យាករណ៍ភ្លៀង',stormNow:'កំពុងភ្លៀង · ទឹកនៅតែឡើង',mapUnavailable:'ផែនទីមិនអាចប្រើបាន'}};
 
 /* ---------- data (demo) ---------- */
 const HOME=[11.5720,104.8970];
@@ -481,7 +482,14 @@ function setSheet(px){const H=$('app').clientHeight;px=Math.max(96,Math.min(H*.9
 const snaps=()=>{const H=$('app').clientHeight;return view==='explore'?[150,H*.46,H*.88]:view==='dir'?[H*.4,H*.72]:[H*.44,H*.8]};
 function openPlace(c){cur=c;view='place';showLay=false;render();setSheet(snaps()[0]);flyTo(objOf(c).p,c.kind==='s'?.8:1)}
 function openDir(c){if(c)cur=c;if(!cur){cur={kind:'p',i:1}}const o=objOf(cur);R=buildRoute(o.p,cur.kind==='p'?cur.i:null);sel='dry';view='dir';showLay=false;render();setSheet(snaps()[0]);flyRoute()}
-function startNav(){view='nav';navP=0;follow=true;TH&&(TH.arrived=false);render();}
+function startNav(){
+  /* The navigation view has nothing but the map and its own Exit button, so a
+     missing map (three.min.js failed to load) would trap the user: refuse to
+     start and keep the directions controls on screen. */
+  if(!TH&&!initMap()){toast(t().mapUnavailable);return}
+  TH.fly=null;/* a pending overview transition would fight the follow camera */
+  view='nav';navP=0;follow=true;TH.arrived=false;render();
+}
 function exitNav(){view='dir';if(TH){TH.me.position.copy(TH.W3(HOME));TH.navPath=null}render();setSheet(snaps()[0]);flyRoute()}
 function back(){if(view==='nav')return exitNav();if(view==='dir'&&cur&&cur.kind!=='p'){view='place';render();setSheet(snaps()[0]);return}view='explore';cur=null;R=null;$('q').value='';render();setSheet(snaps()[1]);camHome()}
 
@@ -557,7 +565,7 @@ function render(){
   // directions top
   $('dirTop').hidden=view!=='dir';
   if(view==='dir'){const o=objOf(cur);
-    $('dirTop').innerHTML=`<div class="dir-row"><button class="ibtn" id="dBack" aria-label="Back">${ico('back')}</button><div class="fields"><div class="field"><span class="d" style="background:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)"></span>${s.yourLoc}</div><button class="field" id="dTo"><span class="d" style="background:#EA4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg)"></span>${nm(o)}</button></div><button class="ibtn" id="dSwap" aria-label="Swap">${ico('swap')}</button></div>
+    $('dirTop').innerHTML=`<div class="dir-row"><button class="ibtn" id="dBack" aria-label="Back">${ico('back')}</button><div class="fields"><div class="field"><span class="d" style="background:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)"></span>${s.yourLoc}</div><button class="field" id="dTo"><span class="d" style="background:#EA4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg)"></span>${nm(o)}</button></div><button class="ibtn" id="dSwap" aria-label="Swap" disabled>${ico('swap')}</button></div>
     <div class="modes">${['moto','car','tuk','walk'].map((m,i)=>{
       const prev=mode;mode=i;const e=etaOf(R,'dry',T);mode=prev;
       return `<button class="mode" data-mode="${i}" aria-pressed="${mode===i}" aria-label="${s.modes[i]}, ${e} ${s.min}">${ico(m)}${e} ${s.min}</button>`}).join('')}</div>`}
@@ -614,7 +622,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='dirFab'){openDir(cur||{kind:'p',i:1});return}
   else if(b.id==='sBack'||b.id==='dBack'){back();return}
   else if(b.id==='dTo'){view='search';$('q').value='';render();$('q').focus();return}
-  else if(b.id==='dSwap'){toast(s0().rerouted);return}
   else if(b.id==='pDir'){openDir();return}
   else if(b.id==='pStart'){openDir();startNav();return}
   else if(b.id==='pSave'){const k=cur.kind+cur.i;saved[k]=!saved[k];toast(saved[k]?s0().saved:'—')}
