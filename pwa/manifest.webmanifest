@@ -1,5 +1,5 @@
 {
-  "id": "./",
+  "id": "./index.html",
   "name": "Chrok — Phnom Penh Rain Routes",
   "short_name": "Chrok",
   "description": "A Google Maps style commuter demo for Phnom Penh that forecasts street flooding during rain and routes motorbike riders around it.",

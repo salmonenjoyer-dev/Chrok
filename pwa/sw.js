@@ -15,13 +15,15 @@ const PRECACHE = [
 ];
 
 /* install — pre-cache the shell, then activate immediately instead of waiting
-   for every old tab to close. addAll() would reject the whole install if one
-   asset 404s, so each entry is added independently. */
+   for every old tab to close. Every shell asset is mandatory: if any of them
+   fails to cache the install is rejected, so the previously working worker
+   (and its complete cache) stays in control. Partially cached shells must
+   never replace a good one, or the next offline reload breaks. */
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      await Promise.allSettled(
+      await Promise.all(
         PRECACHE.map((url) => cache.add(new Request(url, { cache: 'reload' }))),
       );
       await self.skipWaiting();

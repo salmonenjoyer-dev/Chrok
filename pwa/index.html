@@ -245,7 +245,7 @@ const L={
  en:{search:'Search Phnom Penh',chips:['Shelters','Petrol','Markets','Flood alerts'],
   rainSoon:'Heavy rain in 18 min',rainNow:t=>`Raining · forecast for +${t*15} min`,rainSub:'Storm cell moving east from Sen Sok',
   leave:'Leave',now:'Now',alerts:'Flood alerts near you',shelters:'Covered shelters nearby',
-  dir:'Directions',start:'Start',save:'Save',saved:'Saved',share:'Share',copied:'Link copied',alertMe:'Alert me',alertOn:'Alert on',
+  dir:'Directions',start:'Start',save:'Save',saved:'Saved',share:'Share',copied:'Name copied',alertMe:'Alert me',alertOn:'Alert on',
   yourLoc:'Your location',best:'Best route · Plov Chrok',avoids:n=>n?`Avoids ${n} flooded street${n==1?'':'s'}`:'Stays on high ground',fastest:'Fastest',fastSub:n=>n?`Crosses ${n} flood zone${n==1?'':'s'}`:'No flooding expected',
   min:'min',water:'Max water',safe:'Dry',watch:'Watch',avoid:'Flooded',recents:'Recent',results:'Results',none:'No places match',
   layers:'Map layers',lFlood:'Flood risk',lRadar:'Rain radar',l3d:'3D buildings',recenter:'Re-center',exit:'Exit',arr:'arrival',then:'Then',
@@ -257,7 +257,7 @@ const L={
  km:{search:'ស្វែងរកក្នុងភ្នំពេញ',chips:['ទីជម្រក','ស្ថានីយ៍ប្រេង','ផ្សារ','ការជូនដំណឹងទឹកលិច'],
   rainSoon:'ភ្លៀងខ្លាំងក្នុង ១៨ នាទី',rainNow:t=>`កំពុងភ្លៀង · ព្យាករណ៍ +${t*15} នាទី`,rainSub:'ពពកភ្លៀងកំពុងរំកិលពីសែនសុខ',
   leave:'ចេញ',now:'ឥឡូវ',alerts:'ទឹកលិចជិតអ្នក',shelters:'ទីជម្រកមានដំបូលជិតៗ',
-  dir:'ទិសដៅ',start:'ចាប់ផ្តើម',save:'រក្សាទុក',saved:'បានរក្សាទុក',share:'ចែករំលែក',copied:'បានចម្លងតំណ',alertMe:'ជូនដំណឹងខ្ញុំ',alertOn:'បើកការជូនដំណឹង',
+  dir:'ទិសដៅ',start:'ចាប់ផ្តើម',save:'រក្សាទុក',saved:'បានរក្សាទុក',share:'ចែករំលែក',copied:'បានចម្លងឈ្មោះ',alertMe:'ជូនដំណឹងខ្ញុំ',alertOn:'បើកការជូនដំណឹង',
   yourLoc:'ទីតាំងរបស់អ្នក',best:'ផ្លូវល្អបំផុត · ផ្លូវជ្រក',avoids:n=>n?`ជៀសផ្លូវលិចទឹក ${n}`:'នៅលើដីខ្ពស់',fastest:'លឿនបំផុត',fastSub:n=>n?`ឆ្លងកាត់តំបន់លិចទឹក ${n}`:'មិនរំពឹងថាលិចទឹក',
   min:'នាទី',water:'ទឹកខ្ពស់បំផុត',safe:'ស្ងួត',watch:'ប្រុងប្រយ័ត្ន',avoid:'លិចទឹក',recents:'ថ្មីៗ',results:'លទ្ធផល',none:'រកមិនឃើញ',
   layers:'ស្រទាប់ផែនទី',lFlood:'ហានិភ័យទឹកលិច',lRadar:'រ៉ាដាភ្លៀង',l3d:'អគារ 3D',recenter:'ត្រឡប់មកកណ្តាល',exit:'ចេញ',arr:'ដល់',then:'បន្ទាប់',
@@ -337,7 +337,7 @@ const etaOf=(R,k,t)=>{const fl=k==='fast'?R.hitF.reduce((s,i)=>s+spots[i].d[t],0
 const maxW=(R,k,t)=>{const h=k==='fast'?R.hitF:R.hitD;return h.length?Math.max(...h.map(i=>spots[i].d[t])):0};
 
 /* ---------- state ---------- */
-let lang='en',T=0,mode=0,view='explore',cat=-1,cur=null,sel='dry',R=null,navP=0,follow=true,saved={},alertsOn={},lay={flood:true,radar:true,bld:true},showLay=false;
+let lang='en',T=0,mode=0,view='explore',cat=-1,cur=null,sel='dry',R=null,navP=0,follow=true,saved={},alertsOn={},lay={flood:true,radar:true,bld:true},showLay=false,sheetPx=0;
 const $=id=>document.getElementById(id);
 const t=()=>L[lang];
 const nm=o=>lang==='km'?o.k:o.n;
@@ -397,7 +397,10 @@ function initMap(){
   const dyn=new THREE.Group();sc.add(dyn);
   TH={r,sc,cam,ctl,W3,M,hemi,dyn,inst,radar,me,halo,dot,arrow,pulses:[],lbls:[],fly:null,navPath:null,picks:[]};
   ctl.addEventListener('start',()=>{TH.fly=null;if(view==='nav'&&follow){follow=false;$('recenter').hidden=false}});
-  const rs=()=>{r.setSize(w(),h());cam.aspect=w()/h();cam.updateProjectionMatrix()};
+  const rs=()=>{r.setSize(w(),h());cam.aspect=w()/h();cam.updateProjectionMatrix();
+    /* App height changes (rotation, browser chrome, split view) re-bound the sheet too,
+       otherwise a stored height can push the drag handle above the viewport. */
+    if(sheetPx)setSheet(sheetPx)};
   window.ResizeObserver?new ResizeObserver(rs).observe(el):addEventListener('resize',rs);
   // tap to pick
   let down=null;const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
@@ -470,11 +473,11 @@ function drawMap(){
   const addL=(p,html,cls='lbl')=>{const e=document.createElement(cls==='bub'?'button':'div');e.className=cls;e.innerHTML=html;$('labels').appendChild(e);TH.lbls.push({p,el:e});return e};
   if(cur&&view!=='nav'&&view!=='explore'){const o=objOf(cur);addL(W3(o.p,cur.kind==='s'?14:24),nm(o))}
   if(view==='explore'&&cat===3)spots.forEach(s=>addL(W3(s.p,12),`${s.d[T]} cm`));
-  lbls.forEach(({p,k})=>{const e=addL(p,`${etaOf(R,k,T)} ${t().min}<small>${k==='dry'?t().safe:t()[lvl(maxW(R,k,T))]}</small>`,'bub'+(k===sel?' on':''));e.style.setProperty('--c',k==='dry'?'var(--brand)':'#7F8FAA');e.dataset.r=k});
+  lbls.forEach(({p,k})=>{const e=addL(p,`${etaOf(R,k,T)} ${t().min}<small>${t()[lvl(maxW(R,k,T))]}</small>`,'bub'+(k===sel?' on':''));e.style.setProperty('--c',k==='dry'?'var(--brand)':'#7F8FAA');e.dataset.r=k});
 }
 
 /* ---------- UI ---------- */
-function setSheet(px){const H=$('app').clientHeight;px=Math.max(96,Math.min(H*.9,px));$('app').style.setProperty('--sheetH',px+'px');$('fabBot').style.opacity=px>H*.62?0:1;$('fabBot').style.pointerEvents=px>H*.62?'none':'';$('storm').classList.toggle('stow',px>H*.56)}
+function setSheet(px){const H=$('app').clientHeight;px=Math.max(96,Math.min(H*.9,px));sheetPx=px;$('app').style.setProperty('--sheetH',px+'px');$('fabBot').style.opacity=px>H*.62?0:1;$('fabBot').style.pointerEvents=px>H*.62?'none':'';$('storm').classList.toggle('stow',px>H*.56)}
 const snaps=()=>{const H=$('app').clientHeight;return view==='explore'?[150,H*.46,H*.88]:view==='dir'?[H*.4,H*.72]:[H*.44,H*.8]};
 function openPlace(c){cur=c;view='place';showLay=false;render();setSheet(snaps()[0]);flyTo(objOf(c).p,c.kind==='s'?.8:1)}
 function openDir(c){if(c)cur=c;if(!cur){cur={kind:'p',i:1}}const o=objOf(cur);R=buildRoute(o.p,cur.kind==='p'?cur.i:null);sel='dry';view='dir';showLay=false;render();setSheet(snaps()[0]);flyRoute()}
@@ -482,6 +485,7 @@ function startNav(){view='nav';navP=0;follow=true;TH&&(TH.arrived=false);render(
 function exitNav(){view='dir';if(TH){TH.me.position.copy(TH.W3(HOME));TH.navPath=null}render();setSheet(snaps()[0]);flyRoute()}
 function back(){if(view==='nav')return exitNav();if(view==='dir'&&cur&&cur.kind!=='p'){view='place';render();setSheet(snaps()[0]);return}view='explore';cur=null;R=null;$('q').value='';render();setSheet(snaps()[1]);camHome()}
 
+let navEls=null;
 function navUI(){
   const s=t(),pp=TH&&TH.navPath;if(!pp)return;
   const remKm=(sel==='fast'?R.fk:R.dk)*(1-navP);const rem=Math.max(0,Math.round(etaOf(R,sel,T)*(1-navP)));
@@ -490,11 +494,26 @@ function navUI(){
   const distTo=(th[k]-navP)*(sel==='fast'?R.fk:R.dk)*1000;
   const destName=nm(objOf(cur));
   const label=i=>i===4?`${s.steps[4]} ${destName}`:s.steps[i];
-  if(navP>=1){$('navTop').innerHTML=`<div class="nt">${ico('flag')}<div><div class="dist">${s.arrived}</div><div class="st">${destName}</div></div></div>`;
-    $('navBot').innerHTML=`<div><div class="big">0 ${s.min}</div><div class="m">${clock(0)}</div></div><button class="exit" id="exitNav">${s.exit}</button>`;return}
+  /* Build the navigation DOM once and only update values. Re-rendering innerHTML
+     from the animation loop would detach the Exit button mid-press and swallow
+     the click. */
+  if(!navEls||!$('navBot').contains(navEls.exit)){
+    $('navTop').innerHTML=`<div class="nt"><span class="ni"></span><div><div class="dist"></div><div class="st"></div></div></div><div class="then" hidden></div>`;
+    $('navBot').innerHTML=`<div><div class="big"></div><div class="m"></div></div><button class="exit" id="exitNav"></button>`;
+    navEls={ico:$('navTop').querySelector('.ni'),dist:$('navTop').querySelector('.dist'),st:$('navTop').querySelector('.st'),then:$('navTop').querySelector('.then'),big:$('navBot').querySelector('.big'),m:$('navBot').querySelector('.m'),exit:$('navBot').querySelector('.exit')};
+  }
+  const el=navEls;
+  el.exit.textContent=s.exit;
+  if(navP>=1){
+    el.ico.innerHTML=ico('flag');el.dist.textContent=s.arrived;el.st.textContent=destName;
+    el.then.hidden=true;
+    el.big.textContent=`0 ${s.min}`;el.m.textContent=clock(0);
+    return;
+  }
   const nextI=Math.min(4,step+1);
-  $('navTop').innerHTML=`<div class="nt">${ico(icons[nextI])}<div><div class="dist">${fmtD(distTo)}</div><div class="st">${label(nextI)}</div></div></div>${nextI<4?`<div class="then">${s.then} ${ico(icons[nextI+1])}</div>`:''}`;
-  $('navBot').innerHTML=`<div><div class="big">${rem} ${s.min}</div><div class="m">${remKm.toFixed(1)} ${s.km} · ${clock(rem)} ${s.arr}</div></div><button class="exit" id="exitNav">${s.exit}</button>`;
+  el.ico.innerHTML=ico(icons[nextI]);el.dist.textContent=fmtD(distTo);el.st.textContent=label(nextI);
+  el.then.hidden=nextI>=4;if(nextI<4)el.then.innerHTML=`${s.then} ${ico(icons[nextI+1])}`;
+  el.big.textContent=`${rem} ${s.min}`;el.m.textContent=`${remKm.toFixed(1)} ${s.km} · ${clock(rem)} ${s.arr}`;
 }
 
 function seg(){const s=t();return `<div class="seg" role="group" aria-label="${s.leave}"><span class="lab">${s.leave}</span>${[0,1,2,3].map(i=>`<button aria-pressed="${i===T}" data-t="${i}">${i?'+'+i*15:s.now}</button>`).join('')}</div>`}
@@ -539,7 +558,9 @@ function render(){
   $('dirTop').hidden=view!=='dir';
   if(view==='dir'){const o=objOf(cur);
     $('dirTop').innerHTML=`<div class="dir-row"><button class="ibtn" id="dBack" aria-label="Back">${ico('back')}</button><div class="fields"><div class="field"><span class="d" style="background:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)"></span>${s.yourLoc}</div><button class="field" id="dTo"><span class="d" style="background:#EA4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg)"></span>${nm(o)}</button></div><button class="ibtn" id="dSwap" aria-label="Swap">${ico('swap')}</button></div>
-    <div class="modes">${['moto','car','tuk','walk'].map((m,i)=>`<button class="mode" data-mode="${i}" aria-pressed="${mode===i}">${ico(m)}${(()=>{const sv=mode;mode=i;const e=etaOf(R,'dry',T);mode=sv;return e})()} ${s.min}</button>`).join('')}</div>`}
+    <div class="modes">${['moto','car','tuk','walk'].map((m,i)=>{
+      const prev=mode;mode=i;const e=etaOf(R,'dry',T);mode=prev;
+      return `<button class="mode" data-mode="${i}" aria-pressed="${mode===i}" aria-label="${s.modes[i]}, ${e} ${s.min}">${ico(m)}${e} ${s.min}</button>`}).join('')}</div>`}
   // search panel
   if(inSearch){const q=$('q').value.trim().toLowerCase();
     const all=[...places.map((o,i)=>({kind:'p',i})).filter(c=>c.i>0),...shelters.map((o,i)=>({kind:'h',i})),...spots.map((o,i)=>({kind:'s',i}))];
@@ -574,8 +595,8 @@ function render(){
     h+=`<button class="go" id="go">${ico('nav')}${s.start}</button><div class="note">${s.demo}</div>`;
   }
   $('pane').innerHTML=h;
-  if(view==='nav')navUI();
   drawMap();
+  if(view==='nav')navUI();
 }
 
 /* ---------- events ---------- */
@@ -606,7 +627,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   render();});
 const s0=()=>t();
 $('q').addEventListener('focus',()=>{if(view!=='search'){view='search';if(!$('q').value||cur)$('q').value='';render()}});
-$('q').addEventListener('input',render);
+$('q').addEventListener('input',()=>{if(view!=='search')view='search';render()});
 $('q').addEventListener('keydown',e=>{if(e.key==='Escape'){$('q').blur();back()}if(e.key==='Enter'){const f=$('spanel').querySelector('[data-open]');f&&f.click()}});
 // sheet drag
 (()=>{let y0,h0,on=false;const hd=$('handle'),sh=$('sheet');
