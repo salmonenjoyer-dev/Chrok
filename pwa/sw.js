@@ -1,18 +1,46 @@
 /* Chrok — service worker
-   Offline shell for the Phnom Penh rain-route demo: cache-first, network fallback. */
+   Offline shell for the Phnom Penh 3D rain-route demo. The local shell is
+   cache-first; MapLibre GL JS and OpenFreeMap styles, glyphs, sprites and
+   vector tiles are runtime cached, so a map you have already viewed still
+   paints when the network drops. */
 
-const VERSION = 'v5';
+const VERSION = 'v8';
 const CACHE = `chrok-${VERSION}`;
 
-/* The complete app shell. Everything here must work with the network off. */
+/* The complete local app shell. These MUST cache or the install is rejected. */
 const PRECACHE = [
   './',
   './index.html',
-  './three.min.js',
-  './OrbitControls.js',
   './icon.svg',
   './manifest.webmanifest',
 ];
+
+/* Map dependencies are optional: a transient CDN failure must not block the
+   shell install. If they are cached, the map boots offline too. Pinned to the
+   same MapLibre build index.html loads; the two OpenFreeMap styles are tiny. */
+const OPTIONAL = [
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js',
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
+  'https://tiles.openfreemap.org/styles/liberty',
+  'https://tiles.openfreemap.org/styles/dark',
+];
+
+/* Only these hosts are handled at runtime. Google Fonts and anything else are
+   left to the browser so unrelated responses never land in our cache. */
+const isMapLibre = (url) =>
+  url.hostname === 'unpkg.com' && /^\/maplibre-gl(?:@|\/|$)/.test(url.pathname);
+
+const isOpenFreeMap = (url) =>
+  url.hostname === 'tiles.openfreemap.org' ||
+  url.hostname.endsWith('.tiles.openfreemap.org');
+
+/* OpenFreeMap mixes immutable assets (versioned vector tiles, glyphs, Natural
+   Earth rasters) with files it edits in place (style JSON, sprites, TileJSON).
+   The immutable ones are cache-first; the rest is stale-while-revalidate. */
+const isImmutableMapAsset = (url) =>
+  url.pathname.startsWith('/planet/') ||
+  url.pathname.startsWith('/fonts/') ||
+  url.pathname.startsWith('/natural_earth/');
 
 /* install — pre-cache the shell, then activate immediately instead of waiting
    for every old tab to close. Every shell asset is mandatory: if any of them
@@ -25,6 +53,11 @@ self.addEventListener('install', (event) => {
       const cache = await caches.open(CACHE);
       await Promise.all(
         PRECACHE.map((url) => cache.add(new Request(url, { cache: 'reload' }))),
+      );
+      await Promise.all(
+        OPTIONAL.map((url) =>
+          cache.add(new Request(url, { cache: 'reload' })).catch(() => null),
+        ),
       );
       await self.skipWaiting();
     })(),
@@ -43,43 +76,103 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-/* fetch — cache-first for same-origin GETs, falling back to the network and
-   caching whatever comes back. Cross-origin requests (Google Fonts) are left
-   to the browser so we never poison the cache with opaque or error responses. */
+/* A response may enter the cache only if it is a complete 200. Error pages,
+   redirects and opaque responses (status 0) are never stored, and range
+   requests are skipped because a 206 body is only part of the file. */
+const isCacheable = (request, response) =>
+  response.status === 200 && !request.headers.has('range');
+
+const putIfCacheable = async (cache, request, response) => {
+  if (!isCacheable(request, response)) return;
+  try {
+    await cache.put(request, response.clone());
+  } catch (error) {
+    /* quota full or storage read-only — the network response is still usable */
+  }
+};
+
+/* Cross-origin <script> and <link> tags send no-cors requests, whose replies
+   are opaque (status 0) and therefore never cacheable. Re-ask the map hosts
+   for a CORS response so a 200 can be stored; if CORS is unavailable, fall
+   back to the original request (it still renders, it just is not cached). */
+async function fetchMapAsset(request) {
+  if (request.mode === 'no-cors') {
+    try {
+      return await fetch(request.url, { mode: 'cors', credentials: 'omit' });
+    } catch (error) {
+      /* fall through to the plain request below */
+    }
+  }
+  return fetch(request);
+}
+
+/* Versioned libraries and tiles never change under the same URL: serve from
+   the cache when present, otherwise fetch and keep a copy. */
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+
+  const response = await fetchMapAsset(request);
+  await putIfCacheable(cache, request, response);
+  return response;
+}
+
+/* Style JSON, sprites and TileJSON change in place: answer from the cache at
+   once and refresh it in the background so the next visit is current. The
+   network work starts before the first await so waitUntil can be attached
+   synchronously, while the event is still being dispatched. */
+function staleWhileRevalidate(request, event) {
+  const network = fetchMapAsset(request).then(async (response) => {
+    const cache = await caches.open(CACHE);
+    await putIfCacheable(cache, request, response);
+    return response;
+  });
+
+  /* waitUntil keeps the worker alive until the background write lands. */
+  event.waitUntil(network.catch(() => null));
+
+  return caches.match(request).then((cached) => cached || network);
+}
+
+/* Same-origin: cached shell first, network second, and the cached index.html
+   as the last resort for navigations so an offline reload still boots. */
+async function shellResponse(request) {
+  const cached = await caches.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+
+  try {
+    const response = await fetch(request);
+    await putIfCacheable(await caches.open(CACHE), request, response);
+    return response;
+  } catch (error) {
+    if (request.mode === 'navigate') {
+      const shell = await caches.match('./index.html', { ignoreSearch: true });
+      if (shell) return shell;
+    }
+    throw error;
+  }
+}
+
+/* fetch — local shell via shellResponse; MapLibre CDN and OpenFreeMap assets
+   via the runtime rules above; every other request stays with the browser. */
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    (async () => {
-      /* ignoreSearch lets ./index.html?v=2 still hit the cached ./index.html. */
-      const cached = await caches.match(request, { ignoreSearch: true });
-      if (cached) return cached;
+  if (url.origin === self.location.origin) {
+    event.respondWith(shellResponse(request));
+    return;
+  }
 
-      try {
-        const response = await fetch(request);
-        if (response.ok && response.type === 'basic') {
-          /* A cache-write failure must never throw away a good response: the
-             network answered, so hand it to the page regardless. */
-          try {
-            const cache = await caches.open(CACHE);
-            await cache.put(request, response.clone());
-          } catch (error) {
-            /* storage full or read-only — the response is still usable */
-          }
-        }
-        return response;
-      } catch (error) {
-        /* Navigation while offline: serve the shell so the app still boots. */
-        if (request.mode === 'navigate') {
-          const shell = await caches.match('./index.html');
-          if (shell) return shell;
-        }
-        throw error;
-      }
-    })(),
-  );
+  if (!isMapLibre(url) && !isOpenFreeMap(url)) return;
+
+  if (isMapLibre(url) || isImmutableMapAsset(url)) {
+    event.respondWith(cacheFirst(request));
+    return;
+  }
+
+  event.respondWith(staleWhileRevalidate(request, event));
 });
