@@ -6,7 +6,7 @@
 
 **Live PWA:** [https://salmonenjoyer-dev.github.io/Chrok/pwa/](https://salmonenjoyer-dev.github.io/Chrok/pwa/)
 
-![Chrok dashboard showing the Phnom Penh flood-risk map, storm scrubber at T+30, and the Plov Chrok dry-corridor route comparison](docs/screenshot.png)
+![Chrok 3D PWA showing the Phnom Penh flood-risk map, predicted traffic arteries, and nearby covered shelters](docs/pwa-screenshot.png)
 
 *The Chrok prototype: live risk map, T+30 forecast scrubber, and a side-by-side comparison of the shortest route versus the *plov chrok* dry corridor.*
 
