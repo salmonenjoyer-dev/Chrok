@@ -4,7 +4,7 @@
    vector tiles are runtime cached, so a map you have already viewed still
    paints when the network drops. */
 
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = `chrok-${VERSION}`;
 
 /* The complete local app shell. These MUST cache or the install is rejected. */
@@ -33,14 +33,6 @@ const isMapLibre = (url) =>
 const isOpenFreeMap = (url) =>
   url.hostname === 'tiles.openfreemap.org' ||
   url.hostname.endsWith('.tiles.openfreemap.org');
-
-/* Live traffic flow tiles. Unlike map geometry, these describe the road for a
-   few minutes at most: a cached tile is not stale data, it is wrong data, and
-   drawing it offline looks the same as drawing today's congestion. They are
-   therefore never read from or written to the cache. */
-const isLiveTraffic = (url) =>
-  url.hostname === 'api.tomtom.com' ||
-  url.hostname.endsWith('.api.tomtom.com');
 
 /* OpenFreeMap mixes immutable assets (versioned vector tiles, glyphs, Natural
    Earth rasters) with files it edits in place (style JSON, sprites, TileJSON).
@@ -163,21 +155,12 @@ async function shellResponse(request) {
 }
 
 /* fetch — local shell via shellResponse; MapLibre CDN and OpenFreeMap assets
-   via the runtime rules above; live traffic is network-only; every other
-   request stays with the browser. */
+   via the runtime rules above; every other request stays with the browser. */
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-
-  /* Live traffic is network-only, and this check sits before every cache rule
-     on purpose. Caching a traffic tile would freeze one moment of congestion
-     and replay it as current, so a cache hit could route the user around a jam
-     that cleared an hour ago. Without a cache the worst case offline is simply
-     no traffic overlay, which is honest; a stale overlay is a confident wrong
-     answer. */
-  if (isLiveTraffic(url)) return;
 
   if (url.origin === self.location.origin) {
     event.respondWith(shellResponse(request));

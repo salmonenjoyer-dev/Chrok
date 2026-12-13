@@ -126,14 +126,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .lay{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;font-size:10.5px;font-weight:600;text-align:center;padding-bottom:1px}
 .lay span.sq{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;background:var(--chip);border:2px solid transparent;transition:border-color .2s,color .2s}
 .lay[aria-pressed=true] span.sq{border-color:var(--brand);color:var(--brand);background:color-mix(in srgb,var(--brand) 14%,var(--chip))}
-.lay-traffic{grid-column:1/-1;flex-direction:row;align-items:center;gap:10px;padding:6px 8px;min-height:46px;border-radius:14px;background:var(--chip);text-align:left;font-size:12.5px}
-.lay-traffic span.sq{width:34px;height:34px;border-radius:10px;border-width:1.5px;background:transparent}
-.lay-traffic .tl{display:flex;flex-direction:column;line-height:1.25;min-width:0}
-.lay-traffic .tl small{font-weight:500;font-size:10px;color:var(--mute);letter-spacing:.02em;text-transform:none}
-.lay-traffic .tgl{margin-left:auto;width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}
-.lay-traffic .tgl::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--mute);transition:transform .2s,background .2s}
-.lay-traffic[aria-pressed=true] .tgl{background:var(--brand)}
-.lay-traffic[aria-pressed=true] .tgl::after{transform:translateX(16px);background:#fff}
 .attr{position:absolute;z-index:3;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(var(--sheetH) + 12px);font-size:10px;color:var(--mute);transition:bottom .3s;pointer-events:none;max-width:calc(100% - 150px);line-height:1.4}
 .attr a{color:inherit;text-decoration:none;pointer-events:auto}
 
@@ -370,22 +362,9 @@ const IC={
  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
  moon:'<path d="M20.5 14.3A8.5 8.5 0 019.7 3.5a8.5 8.5 0 1010.8 10.8z"/>',
- traffic:'<rect x="8" y="2.5" width="8" height="15" rx="3"/><circle cx="12" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="9.7" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="13.4" r="1.1" fill="currentColor" stroke="none"/><path d="M12 17.5V21"/>',
 };
 const ico=(n,s='')=>`<svg class="i" viewBox="0 0 24 24" ${s} aria-hidden="true">${IC[n]}</svg>`;
 const compassSVG='<svg class="i" viewBox="0 0 24 24" id="cmpS" style="stroke:none;width:26px;height:26px"><path d="M12 2.5l3.6 9.5H8.4z" fill="#EA4335"/><path d="M12 21.5L8.4 12h7.2z" fill="currentColor" opacity=".45"/></svg>';
-
-/* ---------- live traffic config · TomTom Traffic Flow ---------- */
-/* Pass a key as ?tomtom_key=... and it is remembered for later visits, or
-   replace the placeholder below. Without a key the traffic overlay stays off
-   and every other part of the app behaves exactly as before. */
-const TOMTOM_API_KEY = (new URLSearchParams(location.search).get('tomtom_key') || (()=>{try{return localStorage.getItem('chrok-tomtom-key')}catch(_){return ''}})() || '4dO0MJusUW4QjnthFWYVur2UEF16Hoec').trim();
-try{
-  const k=new URLSearchParams(location.search).get('tomtom_key');
-  if(k&&k.trim())localStorage.setItem('chrok-tomtom-key',k.trim());
-}catch(_){}
-function hasTomTomKey(){return !!TOMTOM_API_KEY&&TOMTOM_API_KEY!=='YOUR_TOMTOM_API_KEY'}
-const TOMTOM_TRAFFIC_TILES=['a','b','c','d'].map(s=>'https://'+s+'.api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.png?key='+encodeURIComponent(TOMTOM_API_KEY));
 
 /* ---------- copy ---------- */
 const L10N={
@@ -395,7 +374,7 @@ const L10N={
   dir:'Directions',start:'Start',save:'Save',saved:'Saved',share:'Share',copied:'Name copied',alertMe:'Alert me',alertOn:'Alert on',
   yourLoc:'Your location',best:'Best route · Plov Chrok',avoids:n=>n?`Avoids ${n} flooded street${n==1?'':'s'}`:'Stays on high ground',fastest:'Fastest',fastSub:n=>n?`Crosses ${n} flood zone${n==1?'':'s'}`:'No flooding expected',
   min:'min',water:'Max water',safe:'Dry',watch:'Watch',avoid:'Flooded',recents:'Recent',results:'Results',none:'No places match',
-  layers:'Map layers',lFlood:'Flood risk',lRadar:'Rain radar',lPlaces:'Landmarks',lShelters:'Shelters',l3d:'3D buildings',lTraffic:'Live traffic',trafficNoKey:'Set a TomTom API key (?tomtom_key=...) to enable live traffic',trafficFail:'Live traffic unavailable · check your connection or TomTom key',recenter:'Re-center',north:'Reset north and 3D tilt',exit:'Exit',arr:'arrival',then:'Then',collapse:'Collapse panel',expand:'Expand panel',
+  layers:'Map layers',lFlood:'Flood risk',lRadar:'Rain radar',lPlaces:'Landmarks',lShelters:'Shelters',l3d:'3D buildings',recenter:'Re-center',north:'Reset north and 3D tilt',exit:'Exit',arr:'arrival',then:'Then',collapse:'Collapse panel',expand:'Expand panel',
   themeToLight:'Switch to light mode',themeToDark:'Switch to dark mode',mapTheme:'Map theme',
   open:'Open 24h',type:{M:'Mall · covered parking',P:'Petrol station · canopy',K:'Market · covered arcade',p:'Place',s:'Flood hotspot'},
   forecast:'Water depth forecast (cm)',nearRisk:'Nearby streets',demo:'Demo · simulated forecasts and places',install:'Install Chrok on this phone',
@@ -408,7 +387,7 @@ const L10N={
   dir:'ទិសដៅ',start:'ចាប់ផ្តើម',save:'រក្សាទុក',saved:'បានរក្សាទុក',share:'ចែករំលែក',copied:'បានចម្លងឈ្មោះ',alertMe:'ជូនដំណឹងខ្ញុំ',alertOn:'បើកការជូនដំណឹង',
   yourLoc:'ទីតាំងរបស់អ្នក',best:'ផ្លូវល្អបំផុត · ផ្លូវជ្រក',avoids:n=>n?`ជៀសផ្លូវលិចទឹក ${n}`:'នៅលើដីខ្ពស់',fastest:'លឿនបំផុត',fastSub:n=>n?`ឆ្លងកាត់តំបន់លិចទឹក ${n}`:'មិនរំពឹងថាលិចទឹក',
   min:'នាទី',water:'ទឹកខ្ពស់បំផុត',safe:'ស្ងួត',watch:'ប្រុងប្រយ័ត្ន',avoid:'លិចទឹក',recents:'ថ្មីៗ',results:'លទ្ធផល',none:'រកមិនឃើញ',
-  layers:'ស្រទាប់ផែនទី',lFlood:'ហានិភ័យទឹកលិច',lRadar:'រ៉ាដាភ្លៀង',lPlaces:'ចំណុចសំគាល់',lShelters:'ទីជម្រក',l3d:'អាគារ 3D',lTraffic:'ចរាចរណ៍ផ្ទាល់',trafficNoKey:'កំណត់សោ TomTom (?tomtom_key=...) ដើម្បីបើកចរាចរណ៍ផ្ទាល់',trafficFail:'ចរាចរណ៍ផ្ទាល់មិនអាចប្រើបាន · សូមពិនិត្យការតភ្ជាប់ ឬសោ TomTom',recenter:'ត្រឡប់មកកណ្តាល',north:'តម្រង់ជើងមេឃ និងផ្អៀង 3D',exit:'ចេញ',arr:'ដល់',then:'បន្ទាប់',collapse:'បិទផ្ទាំង',expand:'បើកផ្ទាំង',
+  layers:'ស្រទាប់ផែនទី',lFlood:'ហានិភ័យទឹកលិច',lRadar:'រ៉ាដាភ្លៀង',lPlaces:'ចំណុចសំគាល់',lShelters:'ទីជម្រក',l3d:'អាគារ 3D',recenter:'ត្រឡប់មកកណ្តាល',north:'តម្រង់ជើងមេឃ និងផ្អៀង 3D',exit:'ចេញ',arr:'ដល់',then:'បន្ទាប់',collapse:'បិទផ្ទាំង',expand:'បើកផ្ទាំង',
   themeToLight:'ប្តូរទៅរបៀបភ្លឺ',themeToDark:'ប្តូរទៅរបៀបងងឹត',mapTheme:'ពណ៌ផែនទី',
   open:'បើក ២៤ម៉ោង',type:{M:'ផ្សារទំនើប · ចំណតមានដំបូល',P:'ស្ថានីយ៍ប្រេង',K:'ផ្សារ · មានដំបូល',p:'ទីកន្លែង',s:'ចំណុចលិចទឹក'},
   forecast:'ការព្យាករណ៍កម្ពស់ទឹក (cm)',nearRisk:'ផ្លូវជិតៗ',demo:'សាកល្បង · ទិន្នន័យក្លែងធ្វើ',install:'ដំឡើង Chrok លើទូរស័ព្ទនេះ',
@@ -477,7 +456,7 @@ const etaOf=(R,k,t)=>{const fl=k==='fast'?R.hitF.reduce((s,i)=>s+spots[i].d[t],0
 const maxW=(R,k,t)=>{const h=k==='fast'?R.hitF:R.hitD;return h.length?Math.max(...h.map(i=>spots[i].d[t])):0};
 
 /* ---------- state ---------- */
-let lang='en',T=0,mode=0,view='explore',cat=-1,cur=null,sel='dry',R=null,navP=0,follow=true,saved={},alertsOn={},lay={flood:true,radar:true,places:true,shelters:true,b3d:true,traffic:hasTomTomKey()},showLay=false,sheetPx=0,drawerOpen=true;
+let lang='en',T=0,mode=0,view='explore',cat=-1,cur=null,sel='dry',R=null,navP=0,follow=true,saved={},alertsOn={},lay={flood:true,radar:true,places:true,shelters:true,b3d:true},showLay=false,sheetPx=0,drawerOpen=true;
 const $=id=>document.getElementById(id);
 const t=()=>L10N[lang];
 const isWide=()=>innerWidth>=768;
@@ -604,10 +583,7 @@ function initMap(){
     return false;
   }
   map.on('style.load',onStyleLoad);
-  map.on('error',e=>{
-    if(e&&e.sourceId==='tomtom-traffic'){trafficTileFailure(e);return}
-    if(e&&e.error)console.warn('[Chrok] MapLibre:',e.error.message||e.error);
-  });
+  map.on('error',e=>{if(e&&e.error)console.warn('[Chrok] MapLibre:',e.error.message||e.error)});
   /* OpenFreeMap Dark references a wood-pattern sprite that its generated sprite
      sheet omits. A transparent 1x1 fallback keeps the style warning-free. */
   map.on('styleimagemissing',e=>{
@@ -652,7 +628,6 @@ function onStyleLoad(){
   ensureRadarLayer();
   ensureFloodLayers();
   ensureRouteLayers();
-  ensureTrafficLayer();
   mapReady=true;
   applyBuildingVisibility();
   drawMap();
@@ -803,64 +778,6 @@ function ensureRouteLayers(){
     layout:{'line-cap':'round','line-join':'round'},
     paint:{'line-color':['get','color'],'line-width':['get','width'],'line-opacity':['get','opacity']},
   });
-}
-
-/* ---------- live traffic · TomTom Traffic Flow raster ---------- */
-/* The overlay is added above the basemap but below the route halo/line, so the
-   directions always paint on top and stay readable. It is keyed off the user's
-   toggle, and every failure path is swallowed (with one toast) so a bad key or a
-   flaky tile request can never take the map or routing down with it. */
-let trafficWarned=false,trafficLayerWarned=false;
-function ensureTrafficLayer(){
-  if(!map||!hasTomTomKey())return;
-  try{
-    if(!map.getSource('tomtom-traffic')){
-      map.addSource('tomtom-traffic',{
-        type:'raster',tiles:TOMTOM_TRAFFIC_TILES,tileSize:256,
-        attribution:'&copy; <a href="https://www.tomtom.com" target="_blank" rel="noopener">TomTom</a>',
-      });
-    }
-    if(!map.getLayer('tomtom-traffic-layer')){
-      /* Place directly below Chrok's route halo/line so traffic flow lines paint
-         clearly on top of all basemap roads and 3D buildings while directions stay on top. */
-      const before=map.getLayer('chrok-route-halo')?'chrok-route-halo':map.getLayer('chrok-route-line')?'chrok-route-line':undefined;
-      map.addLayer({
-        id:'tomtom-traffic-layer',type:'raster',source:'tomtom-traffic',
-        paint:{'raster-opacity':.9,'raster-contrast':.2,'raster-saturation':.35},
-      },before);
-    }
-    map.setLayoutProperty('tomtom-traffic-layer','visibility',lay.traffic?'visible':'none');
-  }catch(err){
-    if(!trafficLayerWarned){trafficLayerWarned=true;console.warn('[Chrok] live traffic layer:',err&&err.message||err)}
-  }
-}
-function syncTraffic(){
-  if(!mapReady||!map)return;
-  if(lay.traffic&&hasTomTomKey()){
-    ensureTrafficLayer();
-    return;
-  }
-  try{if(map.getLayer('tomtom-traffic-layer'))map.setLayoutProperty('tomtom-traffic-layer','visibility','none')}catch(_){}
-}
-function trafficTileFailure(e){
-  /* 401/403 = rejected key; 0 or no status = blocked/offline network. Anything
-     else is a transient tile error that MapLibre may still recover from. */
-  const status=e&&e.error&&typeof e.error.status==='number'?e.error.status:0;
-  if(status&&status!==401&&status!==403){
-    if(!trafficLayerWarned){trafficLayerWarned=true;console.warn('[Chrok] live traffic tile:',status)}
-    return;
-  }
-  if(trafficWarned)return;
-  trafficWarned=true;
-  lay.traffic=false;
-  try{if(map&&map.getLayer('tomtom-traffic-layer'))map.setLayoutProperty('tomtom-traffic-layer','visibility','none')}catch(_){}
-  try{const b=$('layers').querySelector('[data-lay="traffic"]');if(b)b.setAttribute('aria-pressed','false')}catch(_){}
-  toast(t().trafficFail);
-}
-function toggleTraffic(){
-  if(!hasTomTomKey()){lay.traffic=false;toast(t().trafficNoKey);return}
-  lay.traffic=!lay.traffic;
-  syncTraffic();
 }
 
 function syncMapTheme(){
@@ -1043,7 +960,6 @@ function drawMap(){
   const showFlood=lay.flood&&!(view==='explore'&&cat>=0&&cat!==3);
   updateFlood(showFlood,colv);
   applyBuildingVisibility();
-  syncTraffic();
 
   if(showFlood&&view!=='nav'&&view!=='dir'){
     spots.forEach((sp,i)=>{
@@ -1236,7 +1152,7 @@ function render(){
   $('themeBtn').setAttribute('aria-pressed',String(dark));
   $('themeBtn').title=dark?s.themeToLight:s.themeToDark;
   document.querySelector('meta[name="theme-color"]').setAttribute('content',dark?'#0A1322':'#EEF2F8');
-  $('attr').innerHTML=MAP_ATTR+(lay.traffic&&hasTomTomKey()?' · &copy; <a href="https://www.tomtom.com" target="_blank" rel="noopener">TomTom</a>':'');$('attr').hidden=view==='nav'||mapFailed;
+  $('attr').innerHTML=MAP_ATTR;$('attr').hidden=view==='nav'||mapFailed;
   if(mapFailed){const fb=$('map').querySelector('.map-fallback b');if(fb)fb.textContent=s.mapUnavailable}
   // storm forecast scrubber
   $('app').dataset.view=view;
@@ -1250,8 +1166,7 @@ function render(){
   $('navTop').hidden=$('navBot').hidden=view!=='nav';$('recenter').hidden=view!=='nav'||follow;$('recenter').innerHTML=ico('nav')+s.recenter;
   // layers
   $('layers').hidden=!showLay;
-  $('layers').innerHTML=`<h3>${s.layers}</h3>`+[['flood','drop',s.lFlood],['shelters','shelter',s.lShelters],['places','pin',s.lPlaces],['b3d','cube',s.l3d],['radar','cloud',s.lRadar]].map(([k,i,l])=>`<button class="lay" data-lay="${k}" aria-pressed="${lay[k]}" aria-label="${l}"><span class="sq">${ico(i)}</span>${l}</button>`).join('')
-    +`<button class="lay lay-traffic" data-lay="traffic" aria-pressed="${!!(lay.traffic&&hasTomTomKey())}" aria-label="${s.lTraffic}"><span class="sq">${ico('traffic')}</span><span class="tl">${s.lTraffic}<small>TomTom</small></span><span class="tgl" aria-hidden="true"></span></button>`;
+  $('layers').innerHTML=`<h3>${s.layers}</h3>`+[['flood','drop',s.lFlood],['shelters','shelter',s.lShelters],['places','pin',s.lPlaces],['b3d','cube',s.l3d],['radar','cloud',s.lRadar]].map(([k,i,l])=>`<button class="lay" data-lay="${k}" aria-pressed="${lay[k]}" aria-label="${l}"><span class="sq">${ico(i)}</span>${l}</button>`).join('');
   // directions top
   $('dirTop').hidden=view!=='dir';
   if(view==='dir'){const o=objOf(cur);
@@ -1325,7 +1240,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.open){openPlace({kind:d.open[0],i:+d.open.slice(1)});return}
   else if(d.r)sel=d.r;
   else if(d.mode!==undefined)mode=+d.mode;
-  else if(d.lay==='traffic'){toggleTraffic()}
   else if(d.lay){lay[d.lay]=!lay[d.lay];if(d.lay==='b3d')applyBuildingVisibility()}
   else if(b.id==='drawerTog'){setDrawer(!drawerOpen);reframeView();return}
   else if(b.id==='layBtn')showLay=!showLay;
