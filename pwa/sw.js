@@ -4,7 +4,7 @@
    vector tiles are runtime cached, so a map you have already viewed still
    paints when the network drops. */
 
-const VERSION = 'v11';
+const VERSION = 'v12';
 const CACHE = `chrok-${VERSION}`;
 
 /* The complete local app shell. These MUST cache or the install is rejected. */
