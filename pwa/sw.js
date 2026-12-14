@@ -5,7 +5,7 @@
    OpenFreeMap styles, glyphs, sprites and vector tiles are runtime cached, so
    a map you have already viewed still paints when the network drops. */
 
-const VERSION = 'v13';
+const VERSION = 'v14';
 
 /* Cache Storage is shared by every app on this origin (all GitHub Pages
    projects of the account), so every cache this worker owns starts with
@@ -26,7 +26,15 @@ const PRECACHE = [
   './',
   './index.html',
   './icon.svg',
+  './icon-180.png',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png',
   './manifest.webmanifest',
+  './fonts/inter-latin.woff2',
+  './fonts/space-grotesk-latin.woff2',
+  './fonts/kantumruy-pro-khmer.woff2',
+  './fonts/kantumruy-pro-latin.woff2',
 ];
 
 /* Map dependencies are optional: a transient CDN failure must not block the
@@ -41,8 +49,8 @@ const OPTIONAL_MAP = [
   'https://tiles.openfreemap.org/styles/dark',
 ];
 
-/* Only these hosts are handled at runtime. Google Fonts and anything else are
-   left to the browser so unrelated responses never land in our cache. */
+/* Only these hosts are handled at runtime. Fonts are self-hosted and anything
+   else is left to the browser so unrelated responses never land in our cache. */
 const isMapLibre = (url) =>
   url.hostname === 'unpkg.com' && /^\/maplibre-gl(?:@|\/|$)/.test(url.pathname);
 
