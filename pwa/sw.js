@@ -1,11 +1,25 @@
 /* Chrok — service worker
-   Offline shell for the Phnom Penh 3D rain-route demo. The local shell is
-   cache-first; MapLibre GL JS and OpenFreeMap styles, glyphs, sprites and
-   vector tiles are runtime cached, so a map you have already viewed still
-   paints when the network drops. */
+   Offline shell for the Phnom Penh 3D rain-route demo. Page loads are
+   network-first with a short timeout, so a deploy reaches users without a
+   cache bump; the rest of the shell is cache-first. MapLibre GL JS and
+   OpenFreeMap styles, glyphs, sprites and vector tiles are runtime cached, so
+   a map you have already viewed still paints when the network drops. */
 
-const VERSION = 'v12';
-const CACHE = `chrok-${VERSION}`;
+const VERSION = 'v13';
+
+/* Cache Storage is shared by every app on this origin (all GitHub Pages
+   projects of the account), so every cache this worker owns starts with
+   `chrok-` and nothing else is ever read or deleted.
+   - SHELL holds the app shell and the pinned MapLibre build; it is replaced
+     on every release.
+   - MAP holds runtime OpenFreeMap styles, sprites, glyphs and tiles. It
+     survives releases so offline map coverage is not wiped by a deploy, and
+     is trimmed to MAP_MAX_ENTRIES, oldest first. */
+const PREFIX = 'chrok-';
+const SHELL = `${PREFIX}shell-${VERSION}`;
+const MAP = `${PREFIX}map-v1`;
+const MAP_MAX_ENTRIES = 2000;
+const NAV_TIMEOUT_MS = 3000;
 
 /* The complete local app shell. These MUST cache or the install is rejected. */
 const PRECACHE = [
@@ -18,9 +32,11 @@ const PRECACHE = [
 /* Map dependencies are optional: a transient CDN failure must not block the
    shell install. If they are cached, the map boots offline too. Pinned to the
    same MapLibre build index.html loads; the two OpenFreeMap styles are tiny. */
-const OPTIONAL = [
+const OPTIONAL_SHELL = [
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
+];
+const OPTIONAL_MAP = [
   'https://tiles.openfreemap.org/styles/liberty',
   'https://tiles.openfreemap.org/styles/dark',
 ];
@@ -50,27 +66,34 @@ const isImmutableMapAsset = (url) =>
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(CACHE);
+      const shell = await caches.open(SHELL);
       await Promise.all(
-        PRECACHE.map((url) => cache.add(new Request(url, { cache: 'reload' }))),
+        PRECACHE.map((url) => shell.add(new Request(url, { cache: 'reload' }))),
       );
-      await Promise.all(
-        OPTIONAL.map((url) =>
-          cache.add(new Request(url, { cache: 'reload' })).catch(() => null),
-        ),
-      );
+      const map = await caches.open(MAP);
+      const optional = (cache, url) =>
+        cache.add(new Request(url, { cache: 'reload' })).catch(() => null);
+      await Promise.all([
+        ...OPTIONAL_SHELL.map((url) => optional(shell, url)),
+        ...OPTIONAL_MAP.map((url) => optional(map, url)),
+      ]);
       await self.skipWaiting();
     })(),
   );
 });
 
-/* activate — delete caches from previous versions, then control open pages
-   so the first navigation after an update is already offline-capable. */
+/* activate — delete Chrok's own caches from previous versions (never another
+   app's), then control open pages so the first navigation after an update is
+   already offline-capable. */
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith(PREFIX) && key !== SHELL && key !== MAP)
+          .map((key) => caches.delete(key)),
+      );
       await self.clients.claim();
     })(),
   );
@@ -82,14 +105,33 @@ self.addEventListener('activate', (event) => {
 const isCacheable = (request, response) =>
   response.status === 200 && !request.headers.has('range');
 
-const putIfCacheable = async (cache, request, response) => {
+const putIfCacheable = async (cacheName, request, response) => {
   if (!isCacheable(request, response)) return;
   try {
+    const cache = await caches.open(cacheName);
     await cache.put(request, response.clone());
   } catch (error) {
     /* quota full or storage read-only — the network response is still usable */
   }
 };
+
+const matchIn = async (cacheName, request, options) =>
+  (await caches.open(cacheName)).match(request, options);
+
+/* Keep the map cache under MAP_MAX_ENTRIES. Cache keys come back in insertion
+   order, so the oldest entries go first. Listing keys is not free, so a trim
+   runs at most once every TRIM_INTERVAL_MS. */
+const TRIM_INTERVAL_MS = 30000;
+let lastTrim = 0;
+async function trimMapCache() {
+  const now = Date.now();
+  if (now - lastTrim < TRIM_INTERVAL_MS) return;
+  lastTrim = now;
+  const cache = await caches.open(MAP);
+  const keys = await cache.keys();
+  const excess = keys.length - MAP_MAX_ENTRIES;
+  for (let i = 0; i < excess; i++) await cache.delete(keys[i]);
+}
 
 /* Cross-origin <script> and <link> tags send no-cors requests, whose replies
    are opaque (status 0) and therefore never cacheable. Re-ask the map hosts
@@ -108,13 +150,13 @@ async function fetchMapAsset(request) {
 
 /* Versioned libraries and tiles never change under the same URL: serve from
    the cache when present, otherwise fetch and keep a copy. */
-async function cacheFirst(request) {
-  const cache = await caches.open(CACHE);
-  const cached = await cache.match(request);
+async function cacheFirst(request, cacheName, event) {
+  const cached = await matchIn(cacheName, request);
   if (cached) return cached;
 
   const response = await fetchMapAsset(request);
-  await putIfCacheable(cache, request, response);
+  await putIfCacheable(cacheName, request, response);
+  if (cacheName === MAP) event.waitUntil(trimMapCache().catch(() => null));
   return response;
 }
 
@@ -124,38 +166,77 @@ async function cacheFirst(request) {
    synchronously, while the event is still being dispatched. */
 function staleWhileRevalidate(request, event) {
   const network = fetchMapAsset(request).then(async (response) => {
-    const cache = await caches.open(CACHE);
-    await putIfCacheable(cache, request, response);
+    await putIfCacheable(MAP, request, response);
     return response;
   });
 
   /* waitUntil keeps the worker alive until the background write lands. */
   event.waitUntil(network.catch(() => null));
 
-  return caches.match(request).then((cached) => cached || network);
+  return matchIn(MAP, request).then((cached) => cached || network);
 }
 
-/* Same-origin: cached shell first, network second, and the cached index.html
-   as the last resort for navigations so an offline reload still boots. */
-async function shellResponse(request) {
-  const cached = await caches.match(request, { ignoreSearch: true });
-  if (cached) return cached;
+/* The cached page for a navigation: the exact URL first, then the shell. */
+const cachedPage = async (request) =>
+  (await matchIn(SHELL, request, { ignoreSearch: true })) ||
+  (await matchIn(SHELL, './index.html')) ||
+  (await matchIn(SHELL, './'));
 
-  try {
-    const response = await fetch(request);
-    await putIfCacheable(await caches.open(CACHE), request, response);
+/* Navigations are network-first so a deploy that only changes index.html
+   reaches users on their next load. If the network has not answered within
+   NAV_TIMEOUT_MS (or fails), the cached page is served; a late network answer
+   still refreshes the cache for next time. */
+function navigationResponse(request, event) {
+  const network = fetch(request).then(async (response) => {
+    await putIfCacheable(SHELL, request, response);
     return response;
-  } catch (error) {
-    if (request.mode === 'navigate') {
-      const shell = await caches.match('./index.html', { ignoreSearch: true });
-      if (shell) return shell;
-    }
-    throw error;
-  }
+  });
+  event.waitUntil(network.catch(() => null));
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const fallback = async () => {
+      if (settled) return;
+      const cached = await cachedPage(request);
+      if (settled) return;
+      if (cached) {
+        settled = true;
+        resolve(cached);
+      }
+    };
+    const timer = setTimeout(fallback, NAV_TIMEOUT_MS);
+    network.then(
+      (response) => {
+        clearTimeout(timer);
+        if (!settled) {
+          settled = true;
+          resolve(response);
+        }
+      },
+      async (error) => {
+        clearTimeout(timer);
+        await fallback();
+        if (!settled) {
+          settled = true;
+          reject(error);
+        }
+      },
+    );
+  });
 }
 
-/* fetch — local shell via shellResponse; MapLibre CDN and OpenFreeMap assets
-   via the runtime rules above; every other request stays with the browser. */
+/* Other same-origin files (icon, manifest): cached copy first, network second. */
+async function shellAsset(request) {
+  const cached = await matchIn(SHELL, request, { ignoreSearch: true });
+  if (cached) return cached;
+  const response = await fetch(request);
+  await putIfCacheable(SHELL, request, response);
+  return response;
+}
+
+/* fetch — navigations network-first, other local files cache-first; MapLibre
+   CDN and OpenFreeMap assets via the runtime rules above; every other request
+   stays with the browser. */
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -163,14 +244,21 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   if (url.origin === self.location.origin) {
-    event.respondWith(shellResponse(request));
+    event.respondWith(
+      request.mode === 'navigate' ? navigationResponse(request, event) : shellAsset(request),
+    );
     return;
   }
 
-  if (!isMapLibre(url) && !isOpenFreeMap(url)) return;
+  if (isMapLibre(url)) {
+    event.respondWith(cacheFirst(request, SHELL, event));
+    return;
+  }
 
-  if (isMapLibre(url) || isImmutableMapAsset(url)) {
-    event.respondWith(cacheFirst(request));
+  if (!isOpenFreeMap(url)) return;
+
+  if (isImmutableMapAsset(url)) {
+    event.respondWith(cacheFirst(request, MAP, event));
     return;
   }
 

@@ -388,7 +388,7 @@ const L10N={
   forecast:'Water depth forecast (cm)',nearRisk:'Nearby streets',demo:'Demo · simulated forecasts and places',install:'Install Chrok on this phone',
   arrived:'You have arrived',modes:['Motorbike','Car','Tuk-tuk','Walk'],away:'from you',home:'Home · Toul Kork',
   steps:['Head north on St. 289','Turn right onto Russian Blvd','Keep left past Phsar Thmei','Turn right onto Norodom Blvd','Arrive at'],m:'m',km:'km',
-  rerouted:'Flooding ahead · staying on dry route',storm:'Storm forecast',stormNow:'Raining now · flooding still rising',mapUnavailable:'Map unavailable'},
+  rerouted:'Flooding ahead · staying on dry route',storm:'Storm forecast',stormNow:'Raining now · flooding still rising',mapUnavailable:'Map unavailable',styleOffline:'Map style unavailable · kept the current theme'},
  km:{search:'ស្វែងរកក្នុងភ្នំពេញ',chips:['ទីជម្រក','ស្ថានីយ៍ប្រេង','ផ្សារ','ការជូនដំណឹងទឹកលិច'],
   rainSoon:'ភ្លៀងខ្លាំងក្នុង ១៨ នាទី',rainNow:t=>`កំពុងភ្លៀង · ព្យាករណ៍ +${t*15} នាទី`,rainSub:'ពពកភ្លៀងកំពុងរំកិលពីសែនសុខ',
   leave:'ចេញ',now:'ឥឡូវ',alerts:'ទឹកលិចជិតអ្នក',shelters:'ទីជម្រកមានដំបូលជិតៗ',
@@ -401,7 +401,7 @@ const L10N={
   forecast:'ការព្យាករណ៍កម្ពស់ទឹក (cm)',nearRisk:'ផ្លូវជិតៗ',demo:'សាកល្បង · ទិន្នន័យក្លែងធ្វើ',install:'ដំឡើង Chrok លើទូរស័ព្ទនេះ',
   arrived:'អ្នកបានមកដល់',modes:['ម៉ូតូ','ឡាន','តុកតុក','ដើរ'],away:'ពីអ្នក',home:'ផ្ទះ · ទួលគោក',
   steps:['ទៅខាងជើងតាមផ្លូវ ២៨៩','បត់ស្តាំចូលមហាវិថីសហព័ន្ធរុស្ស៊ី','ទៅឆ្វេងហួសផ្សារធំថ្មី','បត់ស្តាំចូលមហាវិថីនរោត្តម','ដល់'],m:'ម',km:'គម',
-  rerouted:'មានទឹកលិចខាងមុខ · បន្តផ្លូវស្ងួត',storm:'ការព្យាករណ៍ភ្លៀង',stormNow:'កំពុងភ្លៀង · ទឹកនៅតែឡើង',mapUnavailable:'ផែនទីមិនអាចប្រើបាន'}};
+  rerouted:'មានទឹកលិចខាងមុខ · បន្តផ្លូវស្ងួត',storm:'ការព្យាករណ៍ភ្លៀង',stormNow:'កំពុងភ្លៀង · ទឹកនៅតែឡើង',mapUnavailable:'ផែនទីមិនអាចប្រើបាន',styleOffline:'មិនអាចផ្ទុកផែនទីបាន · រក្សារចនាប័ទ្មបច្ចុប្បន្ន'}};
 
 /* ---------- data (demo) ---------- */
 const HOME=[11.5720,104.8970];
@@ -897,15 +897,53 @@ function applyTrafficVisibility(){
   try{map.setLayoutProperty('chrok-traffic-line','visibility',lay.traffic?'visible':'none')}catch(_){}
 }
 
-function syncMapTheme(){
+/* Theme swaps commit only once the new basemap style is reachable. The style
+   JSON is fetched first (through the service worker, so a cached copy works
+   offline); if it cannot be fetched, or style.load does not follow within 10 s,
+   the page and the map go back to the previous theme and say so. */
+let styleSwap=0;
+async function syncMapTheme(){
   if(!map)return;
   const want=effectiveTheme();
   if(want===baseTheme)return;
+  const prev=baseTheme,token=++styleSwap;
   baseTheme=want;
+  let style;
+  try{
+    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
+    const r=await fetch(MAP_STYLES[want],{signal:ctl.signal});
+    clearTimeout(to);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    style=await r.json();
+  }catch(err){
+    if(token===styleSwap)revertTheme(prev,false,err);
+    return;
+  }
+  if(token!==styleSwap||!map)return;
   mapReady=false;
   radarStep=-1;
-  try{map.setStyle(MAP_STYLES[want],{diff:false})}
-  catch(err){console.warn('[Chrok] style swap failed:',err&&err.message||err)}
+  try{map.setStyle(style,{diff:false})}
+  catch(err){revertTheme(prev,true,err);return}
+  clearTimeout(mapWatchdog);
+  mapWatchdog=setTimeout(()=>{
+    if(token===styleSwap&&!mapReady&&map&&!mapFailed)revertTheme(prev,true,new Error('style.load timed out'));
+  },10000);
+}
+function revertTheme(prev,applied,err){
+  console.warn('[Chrok] style swap failed:',err&&err.message||err);
+  styleSwap++;
+  let saved=null;
+  try{saved=localStorage.getItem('chrok-theme')}catch(_){}
+  document.documentElement.dataset.theme=prev;
+  if(saved)try{localStorage.setItem('chrok-theme',prev)}catch(_){}
+  baseTheme=prev;
+  if(applied&&map){
+    mapReady=false;
+    radarStep=-1;
+    try{map.setStyle(MAP_STYLES[prev],{diff:false})}catch(_){}
+  }
+  render();
+  toast(t().styleOffline);
 }
 /* MapLibre applies padding after the target zoom, so the same left/bottom
    padding keeps pins centered in the visible area at every zoom level. */
@@ -1068,6 +1106,9 @@ function updateRoutes(routesOn,colv,brand,halo,alt){
 }
 function drawMap(){
   if(!map&&!initMap())return;
+  /* Overlays need a loaded style: addSource/addLayer throw before style.load.
+     onStyleLoad() sets mapReady and calls drawMap() again. */
+  if(!mapReady)return;
   clearMarkers();
   meMarker=null;
   const brand=css('--brand'),halo=css('--route-halo'),alt=css('--mute');
@@ -1438,11 +1479,12 @@ syncViewport();
 syncDrawerWidth();
 setDrawer(true);
 setSheet(snaps()[1]);
+/* PWA wiring first, so a render or map failure can never disable offline or install. */
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._dp=e;render()});
 render();
 camHome(true);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layoutRail();if(map)map.resize()}).catch(()=>{});
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._dp=e;render()});
 </script>
 </body>
 </html>
