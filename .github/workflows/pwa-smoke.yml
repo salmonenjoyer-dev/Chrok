@@ -5,12 +5,14 @@ on:
     paths:
       - 'pwa/**'
       - 'tests/pwa/**'
+      - 'scripts/**'
       - '.github/workflows/pwa-smoke.yml'
   push:
     branches: [main]
     paths:
       - 'pwa/**'
       - 'tests/pwa/**'
+      - 'scripts/**'
       - '.github/workflows/pwa-smoke.yml'
 
 jobs:
@@ -28,6 +30,9 @@ jobs:
           cache-dependency-path: tests/pwa/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Verify inline-script CSP hashes
+        working-directory: ${{ github.workspace }}
+        run: node scripts/csp-hashes.mjs
       - run: npx playwright test
       - uses: actions/upload-artifact@v4
         if: failure()

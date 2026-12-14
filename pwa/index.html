@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com 'sha256-ZqNoMvQ8HcKBznnROIaXJw5pkKOjk8PPj4d9eKp3gz0=' 'sha256-F3lxxvk+ywlO401hiVFs+7dn6RPA1rmtNxijdFsvIBI='; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://unpkg.com data:; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'none'; manifest-src 'self'">
+<!-- CSP is a meta tag because Pages cannot set headers. scripts/csp-hashes.mjs
+     keeps the inline-script hashes in sync; CI runs it before Playwright. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chrok Commuter</title>
 <meta name="claude:search" content="A Google Maps style commuter app demo for Phnom Penh that forecasts street flooding during rain and routes motorbike riders around it. It has a real interactive 3D Phnom Penh map with search, category chips, place cards, directions with travel modes, simulated 3D turn-by-turn navigation, rain radar and flood layers, a light/dark mode toggle, in English or Khmer, with a liquid glass look.">
@@ -65,12 +68,23 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 @media (min-width:768px),(orientation:landscape) and (max-height:500px){.app{max-width:none;margin:0}}
 .glass{position:relative;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);border:1px solid var(--gedge);box-shadow:inset 0 1px 0 var(--ghi),0 1px 2px -1px rgba(0,0,0,.28),0 10px 28px -8px var(--gsh);isolation:isolate}
 .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:linear-gradient(140deg,rgba(255,255,255,.22),rgba(255,255,255,.04) 30%,transparent 60%,rgba(255,255,255,.06))}
+/* Only the big surfaces keep live blur. Small controls (chips, FABs, pills,
+   toast) use the solid fill: at that size the blur is barely visible and every
+   blurred layer over the WebGL map costs a compositor pass. */
+.glass.solid{background:var(--gsolid);-webkit-backdrop-filter:none;backdrop-filter:none}
 @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.glass{background:var(--gsolid)}}
 #map{position:absolute;inset:0;z-index:0;background:var(--bg);touch-action:none}
 .maplibregl-map{font:inherit;color:var(--ink);background:var(--bg)}
 .maplibregl-canvas{outline:none}
+.maplibregl-canvas:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 .maplibregl-ctrl-attrib{display:none!important}
-.maplibregl-marker{will-change:transform}
+/* MapLibre's own stylesheet pins will-change:transform on every marker. Release
+   it: ~20 pins over the WebGL map otherwise claim a compositor layer each. */
+.maplibregl-marker{will-change:auto}
+/* First tab stop: skip the map and land in the search field. Visually hidden
+   until focused, like a conventional skip link. */
+.skip{position:absolute;z-index:20;left:max(12px,env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));transform:translateY(-180%);border-radius:12px;border:1px solid var(--gedge);background:var(--gsolid);color:var(--ink);padding:10px 14px;font-weight:600;text-decoration:none;box-shadow:0 8px 22px -10px var(--gsh)}
+.skip:focus{transform:none;outline:2px solid var(--brand);outline-offset:2px}
 .chk-marker{line-height:0;pointer-events:auto}
 .chk-marker[role="button"]{cursor:pointer}
 .chk-marker:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:14px}
@@ -95,7 +109,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .dest-pin{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#EA4335;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.45)}
 .dest-pin svg.i{width:16px;height:16px}
 .me-mark{position:relative;width:30px;height:30px;display:grid;place-items:center}
-.me-halo{position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,var(--brand) 32%,transparent);animation:mePulse 2s ease-out infinite}
+.me-halo{position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,var(--brand) 32%,transparent);animation:mePulse 2s ease-out 3}
 .me-dot{position:relative;width:14px;height:14px;border-radius:50%;background:var(--brand);border:2.5px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45)}
 .me-arrow-wrap{position:absolute;inset:0;transform-origin:50% 50%}
 .me-arrow{position:absolute;left:50%;top:-7px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:12px solid var(--brand);transform:translateX(-50%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
@@ -111,6 +125,11 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .avatar{width:44px;height:44px;border-radius:50%;background:var(--chip);border:1px solid var(--gedge);font:600 13px "Kantumruy Pro",var(--f-d);display:grid;place-items:center;flex:none}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;overscroll-behavior-x:contain}
 .chips::-webkit-scrollbar{display:none}
+/* Offline / tile-failure banner. It sits at the top of the sheet, under the
+   handle, so it never covers the search bar, the button rails or the map note. */
+.net[hidden]{display:none}
+.net{display:flex;align-items:center;gap:8px;margin:0 16px 8px;border-radius:999px;padding:9px 14px;font-size:12px;font-weight:600;line-height:1.35;background:var(--gsolid);border:1px solid var(--gedge);box-shadow:inset 0 1px 0 var(--ghi),0 6px 18px -8px var(--gsh);color:var(--ink)}
+.net i{width:8px;height:8px;border-radius:50%;background:var(--amber);flex:none}
 .chip{display:flex;align-items:center;gap:6px;white-space:nowrap;border-radius:999px;padding:10px 15px;min-height:44px;font-weight:600;font-size:13px}
 .chip svg.i{width:16px;height:16px}
 .chip[aria-pressed=true]{background:var(--brand-fill);color:#fff;border-color:transparent}
@@ -315,7 +334,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </style>
 
 <div class="app" id="app" data-drawer="open">
-  <div id="map" role="application" aria-label="Interactive 3D map of Phnom Penh with flood hotspots, shelters, landmarks and routes. Drag to pan, right-drag or two-finger drag to tilt and rotate, pinch to zoom, tap a marker to open it."></div>
+  <a class="skip" id="skip" href="#q"></a>
+  <div id="map" role="region" aria-label="Interactive 3D map of Phnom Penh with flood hotspots, shelters, landmarks and routes. Drag to pan, right-drag or two-finger drag to tilt and rotate, pinch to zoom, tap a marker to open it."></div>
   <div id="stormTint" aria-hidden="true"></div>
 
   <div class="top" id="top">
@@ -332,18 +352,18 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="spanel" id="spanel" hidden tabindex="-1"></div>
 
   <div class="fab-r high" id="fabTop">
-    <button class="rb glass" id="themeBtn" aria-label="Switch to light mode" aria-pressed="true"></button>
-    <button class="rb glass" id="layBtn" aria-label="Map layers"></button>
-    <button class="rb glass" id="compass" aria-label="Reset to north"></button>
+    <button class="rb glass solid" id="themeBtn" aria-label="Switch to light mode" aria-pressed="true"></button>
+    <button class="rb glass solid" id="layBtn" aria-label="Map layers"></button>
+    <button class="rb glass solid" id="compass" aria-label="Reset to north"></button>
   </div>
   <div class="layers glass" id="layers" hidden></div>
   <div class="fab-r low" id="fabBot">
-    <button class="rb glass" id="locate" aria-label="Show my location"></button>
-    <button class="rb glass dirb" id="dirFab" aria-label="Directions"></button>
+    <button class="rb glass solid" id="locate" aria-label="Show my location"></button>
+    <button class="rb glass solid dirb" id="dirFab" aria-label="Directions"></button>
   </div>
   <div class="attr" id="attr"></div>
 
-  <div class="storm glass" id="storm" role="group" aria-label="Storm forecast timeline">
+  <div class="storm glass solid" id="storm" role="group" aria-label="Storm forecast timeline">
     <span class="sic" id="stormIco" aria-hidden="true"></span>
     <div class="ss" id="stormSeg"></div>
   </div>
@@ -353,14 +373,15 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <i></i>
       <button class="drawer-tog" id="drawerTog" type="button" aria-controls="pane" aria-expanded="true" aria-label="Collapse panel" title="Collapse panel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
+    <div class="net" id="offline" role="status" hidden><i aria-hidden="true"></i><span id="offlineT"></span></div>
     <div class="pane" id="pane" tabindex="-1"></div>
   </div>
 
   <div class="navtop" id="navTop" hidden tabindex="-1"></div>
-  <button class="recenter glass" id="recenter" hidden></button>
+  <button class="recenter glass solid" id="recenter" hidden></button>
   <div class="navbot glass" id="navBot" hidden></div>
-  <div class="mapnote glass" id="mapNote" role="status" hidden><span id="mapNoteT"></span><button class="act" id="mapNoteB" data-retry>Retry</button></div>
-  <div class="toast glass" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="mapnote glass solid" id="mapNote" role="status" hidden><span id="mapNoteT"></span><button class="act" id="mapNoteB" data-retry>Retry</button></div>
+  <div class="toast glass solid" id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
@@ -419,7 +440,8 @@ const L10N={
   forecast:'Water depth forecast (cm)',nearRisk:'Nearby streets',demo:'Demo · simulated forecasts and places',install:'Install Chrok on this phone',installIos:'Install: tap Share, then Add to Home Screen',dismiss:'Dismiss',
   arrived:'You have arrived',modes:['Motorbike','Car','Tuk-tuk','Walk'],away:'from you',awayDemo:'from Demo start',
   steps:['Head north on St. 289','Turn right onto Russian Blvd','Keep left past Phsar Thmei','Turn right onto Norodom Blvd','Arrive at'],m:'m',km:'km',
-  rerouted:'Flooding ahead · staying on dry route',storm:'Storm forecast',stormNow:'Raining now · flooding still rising',explore:'Explore',navHeading:'Navigation',mapUnavailable:'Map unavailable',mapSlow:'Map is taking longer than usual to load',retry:'Retry',installFailed:"Couldn't open the install prompt",styleOffline:'Map style unavailable · kept the current theme'},
+  rerouted:'Flooding ahead · staying on dry route',storm:'Storm forecast',stormNow:'Raining now · flooding still rising',explore:'Explore',navHeading:'Navigation',mapUnavailable:'Map unavailable',mapSlow:'Map is taking longer than usual to load',retry:'Retry',installFailed:"Couldn't open the install prompt",styleOffline:'Map style unavailable · kept the current theme',
+  offline:"You're offline · showing saved map and demo data",tilesFail:"Some map tiles couldn't load",skip:'Skip to search'},
  km:{search:'ស្វែងរកក្នុងភ្នំពេញ',chips:['ទីជម្រក','ស្ថានីយ៍ប្រេង','ផ្សារ','ការជូនដំណឹងទឹកលិច'],
   rainSoon:'ភ្លៀងខ្លាំងក្នុង ១៨ នាទី',rainNow:t=>`កំពុងភ្លៀង · ព្យាករណ៍ +${t*15} នាទី`,rainSub:'ពពកភ្លៀងកំពុងរំកិលពីសែនសុខ',
   leave:'ចេញ',now:'ឥឡូវ',alerts:'ទឹកលិចជិតអ្នក',shelters:'ទីជម្រកមានដំបូលជិតៗ',
@@ -434,7 +456,8 @@ const L10N={
   forecast:'ការព្យាករណ៍កម្ពស់ទឹក (cm)',nearRisk:'ផ្លូវជិតៗ',demo:'សាកល្បង · ទិន្នន័យក្លែងធ្វើ',install:'ដំឡើង Chrok លើទូរស័ព្ទនេះ',installIos:'ដំឡើង៖ ចុច ចែករំលែក រួច បន្ថែមទៅអេក្រង់ដើម',dismiss:'បិទ',
   arrived:'អ្នកបានមកដល់',modes:['ម៉ូតូ','ឡាន','តុកតុក','ដើរ'],away:'ពីអ្នក',awayDemo:'ពីចំណុចចាប់ផ្តើមសាកល្បង',
   steps:['ទៅខាងជើងតាមផ្លូវ ២៨៩','បត់ស្តាំចូលមហាវិថីសហព័ន្ធរុស្ស៊ី','ទៅឆ្វេងហួសផ្សារធំថ្មី','បត់ស្តាំចូលមហាវិថីនរោត្តម','ដល់'],m:'ម',km:'គម',
-  rerouted:'មានទឹកលិចខាងមុខ · បន្តផ្លូវស្ងួត',storm:'ការព្យាករណ៍ភ្លៀង',stormNow:'កំពុងភ្លៀង · ទឹកនៅតែឡើង',explore:'រុករក',navHeading:'ការណែនាំផ្លូវ',mapUnavailable:'ផែនទីមិនអាចប្រើបាន',mapSlow:'ផែនទីកំពុងផ្ទុកយឺតជាងធម្មតា',retry:'ព្យាយាមម្តងទៀត',installFailed:'មិនអាចបើកប្រអប់ដំឡើងបានទេ',styleOffline:'មិនអាចផ្ទុកផែនទីបាន · រក្សារចនាប័ទ្មបច្ចុប្បន្ន'}};
+  rerouted:'មានទឹកលិចខាងមុខ · បន្តផ្លូវស្ងួត',storm:'ការព្យាករណ៍ភ្លៀង',stormNow:'កំពុងភ្លៀង · ទឹកនៅតែឡើង',explore:'រុករក',navHeading:'ការណែនាំផ្លូវ',mapUnavailable:'ផែនទីមិនអាចប្រើបាន',mapSlow:'ផែនទីកំពុងផ្ទុកយឺតជាងធម្មតា',retry:'ព្យាយាមម្តងទៀត',installFailed:'មិនអាចបើកប្រអប់ដំឡើងបានទេ',styleOffline:'មិនអាចផ្ទុកផែនទីបាន · រក្សារចនាប័ទ្មបច្ចុប្បន្ន',
+  offline:'អ្នកកំពុងក្រៅបណ្តាញ · បង្ហាញផែនទីដែលបានរក្សាទុក និងទិន្នន័យសាកល្បង',tilesFail:'ក្រឡាផែនទីមួយចំនួនផ្ទុកមិនបាន',skip:'រំលងទៅការស្វែងរក'}};
 
 /* ---------- data (demo) ---------- */
 const HOME=[11.5720,104.8970];
@@ -566,6 +589,11 @@ function setDrawer(open){
   requestAnimationFrame(()=>{layoutRail();if(map)map.resize()});
 }
 const nm=o=>lang==='km'?o.k:o.n;
+/* Khmer mode writes numeric time labels in Khmer digits as well. */
+const KM_DIGITS='០១២៣៤៥៦៧៨៩';
+const kmNum=n=>String(n).replace(/\d/g,d=>KM_DIGITS[+d]);
+const num=n=>lang==='km'?kmNum(n):String(n);
+const KM_LOCALE='km-KH-u-nu-khmr';
 const lvl=d=>d>=25?'avoid':d>=10?'watch':'safe';
 const col={safe:'var(--dry)',watch:'var(--amber)',avoid:'var(--crimson)'};
 /* Text-only status colours: the bright map values stay for pins, bars and lines. */
@@ -576,8 +604,45 @@ const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim
 const objOf=c=>c.kind==='p'?places[c.i]:c.kind==='h'?shelters[c.i]:spots[c.i];
 const fmtD=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' '+t().m:(m/1000).toFixed(1)+' '+t().km;
 const nearDepth=p=>{let best=null;spots.forEach(s=>{const d=mx(s.p,p);if(!best||d<best.d)best={d,s}});return best};
-const clock=m=>{const d=new Date(Date.now()+m*60000);return d.toLocaleTimeString(lang==='km'?'km-KH':'en-GB',{hour:'2-digit',minute:'2-digit'})};
+const clock=m=>{
+  const d=new Date(Date.now()+m*60000),opt={hour:'2-digit',minute:'2-digit',hour12:false};
+  if(lang==='km'){
+    /* km-KH-u-nu-khmr is the locale that asks for Khmer numerals. A browser
+       without the numbering extension still formats the time, so map the
+       digits by hand; a browser without Khmer at all falls back to km-KH. */
+    try{const out=d.toLocaleTimeString(KM_LOCALE,opt);return /[០-៩]/.test(out)?out:kmNum(out)}catch(_){}
+    try{return kmNum(d.toLocaleTimeString('km-KH',opt))}catch(_){}
+  }
+  return d.toLocaleTimeString('en-GB',opt);
+};
 function toast(msg){const e=$('toast');e.textContent=msg;e.hidden=false;e.style.opacity=1;clearTimeout(toast._t);clearTimeout(toast._h);toast._t=setTimeout(()=>{e.style.opacity=0;toast._h=setTimeout(()=>e.hidden=true,300)},1800)}
+
+/* ---------- network state · offline banner ---------- */
+/* One banner covers both cases: no connection (stays until online) and map
+   tiles failing (a few seconds, or until the network is back). */
+let netKind=0,netTimer=0,tileErrs=[];
+function netShow(kind){
+  const el=$('offline');
+  if(!el)return;
+  netKind=kind;el.hidden=false;$('offlineT').textContent=kind===2?t().tilesFail:t().offline;
+  layoutRail();
+}
+function netHide(){
+  netKind=0;clearTimeout(netTimer);
+  const el=$('offline');
+  if(el)el.hidden=true;
+  layoutRail();
+}
+function netTileError(){
+  const now=Date.now();
+  tileErrs=tileErrs.filter(x=>now-x<10000);tileErrs.push(now);
+  if(navigator.onLine&&tileErrs.length<3)return;
+  /* The tile message is short-lived; offline falls back to the standing note. */
+  netShow(2);clearTimeout(netTimer);
+  netTimer=setTimeout(()=>{navigator.onLine?netHide():netShow(1)},6000);
+}
+addEventListener('online',()=>{tileErrs=[];netHide()});
+addEventListener('offline',()=>{clearTimeout(netTimer);netShow(1)});
 const stormMsg=()=>{const s=t();if(!T)return s.stormNow;const d=Math.max(...spots.map(x=>x.d[T]));return `${s.rainNow(T)} · ${s.water} ${d} cm`};
 
 /* ---------- real map · MapLibre GL JS 4.7 + OpenFreeMap vector tiles ---------- */
@@ -656,7 +721,13 @@ function initMap(){
     return false;
   }
   map.on('style.load',onStyleLoad);
-  map.on('error',e=>{if(e&&e.error)console.warn('[Chrok] MapLibre:',e.error.message||e.error)});
+  map.on('error',e=>{
+    if(!e||!e.error)return;
+    console.warn('[Chrok] MapLibre:',e.error.message||e.error);
+    /* Every fetch-level error counts; the banner appears when offline or when
+       the same failure keeps repeating (a dead style/tile host). */
+    netTileError();
+  });
   /* OpenFreeMap Dark references a wood-pattern sprite that its generated sprite
      sheet omits. A transparent 1x1 fallback keeps the style warning-free. */
   map.on('styleimagemissing',e=>{
@@ -1144,13 +1215,16 @@ function addMarker(ll,html,opts={}){
   if(opts.k)el.dataset.k=opts.k;
   if(opts.pressed!==undefined)el.setAttribute('aria-pressed',String(opts.pressed));
   if(opts.click){
-    el.tabIndex=0;el.setAttribute('role','button');
+    el.setAttribute('role','button');
     el.addEventListener('click',e=>{e.stopPropagation();opts.click()});
     el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();opts.click()}});
   }
   el.style.zIndex=String(opts.z||0);
   const m=new maplibregl.Marker({element:el,anchor:'center',offset:opts.offset||[0,0],pitchAlignment:'viewport',rotationAlignment:'viewport'})
     .setLngLat([ll[1],ll[0]]).addTo(map);
+  /* Pins stay out of the tab order: the sheet's place rows are the accessible
+     path, and MapLibre can still focus a pin programmatically after a redraw. */
+  el.tabIndex=-1;
   /* Marker.addTo() stamps aria-label="Map marker", so the real pin name goes on last. */
   if(opts.title)el.setAttribute('aria-label',opts.label||opts.title);
   markers.push(m);
@@ -1340,7 +1414,10 @@ const snaps=()=>{const H=$('app').clientHeight;const short=H<520&&!isWide();
    return exactly where they were, route included. */
 let vstack=[];
 const viewSnap=()=>({view,cur,R,sel,sheetPx,q:$('q').value,T,mode});
-function pushView(){vstack.push(viewSnap())}
+/* The system back button walks history, so every forwarded view pushes one
+   entry that mirrors its depth in the in-app stack. */
+const histDepth=()=>{try{return history.state&&history.state.chrok?history.state.chrok:0}catch(_){return 0}};
+function pushView(){vstack.push(viewSnap());try{history.pushState({chrok:vstack.length},'')}catch(_){}}
 function restoreView(s){
   view=s.view;cur=s.cur;R=s.R;sel=s.sel;T=s.T;mode=s.mode;$('q').value=s.q;
   if(isWide())setDrawer(true);
@@ -1377,12 +1454,26 @@ function exitNav(){
   if(s)restoreView(s);else{view='dir';render();setSheet(snaps()[0]);flyRoute()}
 }
 function back(){
+  /* Prefer the matching browser history entry so both stacks stay in sync.
+     A reload drops the old state, so with no entry the in-app stack is the
+     only source of truth. */
+  if(histDepth()&&vstack.length){history.back();return}
+  inAppBack();
+}
+function inAppBack(){
   if(view==='nav')return exitNav();
   const s=vstack.pop();
   if(s)return restoreView(s);
   /* Explore is the root: Back only dismisses the search panel. */
   if(view==='search'){view='explore';cur=null;R=null;$('q').value='';render();setSheet(snaps()[1]);camHome()}
 }
+addEventListener('popstate',()=>{
+  /* System back (or our own history.back) lands here. Pop until the stack
+     depth matches the entry the browser restored. A forward pop cannot
+     recreate a discarded view, so it never grows the stack. */
+  const want=histDepth();
+  while(vstack.length>want)inAppBack();
+});
 
 let navEls=null;
 function navUI(){
@@ -1415,7 +1506,7 @@ function navUI(){
   el.big.textContent=`${rem} ${s.min}`;el.m.textContent=`${remKm.toFixed(1)} ${s.km} · ${clock(rem)} ${s.arr}`;
 }
 
-function seg(){const s=t();return `<div class="seg" role="group" aria-label="${s.leave}"><span class="lab">${s.leave}</span>${[0,1,2,3].map(i=>`<button aria-pressed="${i===T}" data-t="${i}">${i?'+'+i*15:s.now}</button>`).join('')}</div>`}
+function seg(){const s=t();return `<div class="seg" role="group" aria-label="${s.leave}"><span class="lab">${s.leave}</span>${[0,1,2,3].map(i=>`<button aria-pressed="${i===T}" data-t="${i}">${i?'+'+num(i*15):s.now}</button>`).join('')}</div>`}
 function row(c,right=''){const o=objOf(c),s=t();let icn,bg,fg;
   if(c.kind==='h'){icn=SHICON[o.ty];bg=o.ty==='P'?'#1A73E8':o.ty==='K'?'#E37400':'#9334E6';fg='#fff'}
   else if(c.kind==='s'){const lv=lvl(o.d[T]);icn='drop';bg=`color-mix(in srgb,${col[lv]} 22%,transparent)`;fg=col[lv]}
@@ -1460,10 +1551,12 @@ function render(){
   const prevView=lastRenderedView,keep=prevView===view?focusKey():null;
   lastRenderedView=view;
   document.documentElement.lang=lang==='km'?'km':'en';
+  $('skip').textContent=s.skip;
   const dt=$('drawerTog');
   if(dt){dt.setAttribute('aria-expanded',String(drawerOpen));dt.setAttribute('aria-label',drawerOpen?s.collapse:s.expand);dt.title=drawerOpen?s.collapse:s.expand}
   $('lang').textContent=lang==='en'?'ខ':'EN';
   $('q').placeholder=s.search;
+  if(netKind)$('offlineT').textContent=netKind===2?s.tilesFail:s.offline;
   const inSearch=view==='search';
   /* Search and navigation hide the layer button, so an open panel would have no
      way to close; leave the panel closed when either view takes over. */
@@ -1471,7 +1564,7 @@ function render(){
   $('sBack').hidden=!(inSearch||view==='place');$('sBack').innerHTML=ico('back');$('sMark').hidden=inSearch||view==='place';
   $('searchBar').hidden=view==='dir'||view==='nav';
   $('chips').hidden=view!=='explore';
-  $('chips').innerHTML=s.chips.map((c,i)=>`<button class="chip glass" data-cat="${i}" aria-pressed="${cat===i}">${ico(['shelter','fuel','market','drop'][i])}${c}</button>`).join('');
+  $('chips').innerHTML=s.chips.map((c,i)=>`<button class="chip glass solid" data-cat="${i}" aria-pressed="${cat===i}">${ico(['shelter','fuel','market','drop'][i])}${c}</button>`).join('');
   if(view==='place'&&document.activeElement!==$('q'))$('q').value=nm(objOf(cur));
   $('spanel').hidden=!inSearch;
   $('fabTop').hidden=inSearch;$('fabBot').hidden=inSearch||view==='nav';
@@ -1501,7 +1594,7 @@ function render(){
   $('storm').setAttribute('aria-label',s.storm);
   $('storm').style.setProperty('--sc',STORM_COL[T]);
   $('stormIco').innerHTML=ico('cloud');
-  $('stormSeg').innerHTML=[0,1,2,3].map(i=>`<button data-t="${i}" aria-pressed="${i===T}" aria-label="${i?'+'+i*15+' '+s.min:s.now}">${i?'+'+i*15+'m':s.now}</button>`).join('');
+  $('stormSeg').innerHTML=[0,1,2,3].map(i=>`<button data-t="${i}" aria-pressed="${i===T}" aria-label="${i?'+'+num(i*15)+' '+s.min:s.now}">${i?'+'+num(i*15)+(lang==='km'?' '+s.min:'m'):s.now}</button>`).join('');
   $('stormTint').style.opacity=STORM_TINT[T];
   $('sheet').hidden=inSearch||view==='nav';
   $('navTop').hidden=$('navBot').hidden=view!=='nav';$('recenter').hidden=view!=='nav'||follow;$('recenter').innerHTML=ico('nav')+s.recenter;
@@ -1542,7 +1635,7 @@ function render(){
     h+=`<span class="status" style="color:${ink[lv]}"><i></i>${k==='s'?`${o.d[T]} cm · ${s[lv]}`:`${s.nearRisk}: ${s[lv]}`}</span>`;
     h+=`<div class="acts">${k!=='s'?`<button class="act pri" id="pDir">${ico('dir','style="color:#fff"')}${s.dir}</button><button class="act" id="pStart">${ico('nav')}${T?s.startNow:s.start}</button>`:`<button class="act" id="pAlert">${ico('bell')}${s.alertMe}<span class="pv">${s.alertPreview}</span></button>`}<button class="act" id="pSave">${ico('star',saved[k+cur.i]?'style="fill:currentColor"':'')}${saved[k+cur.i]?s.saved:s.save}</button><button class="act" id="pShare">${ico('share')}${s.share}</button></div>`;
     const sp=nd.s,mxd=Math.max(45,...sp.d);
-    h+=`<div class="sec">${s.forecast} · ${nm(sp)}</div><div class="bars">${sp.d.map((d,i)=>`<div class="bar"><b>${d}</b><span style="height:${Math.max(4,d/mxd*60)}px;background:${col[lvl(d)]};opacity:${i===T?1:.45}"></span>${i?'+'+i*15:s.now}</div>`).join('')}</div>${seg()}`;
+    h+=`<div class="sec">${s.forecast} · ${nm(sp)}</div><div class="bars">${sp.d.map((d,i)=>`<div class="bar"><b>${d}</b><span style="height:${Math.max(4,d/mxd*60)}px;background:${col[lvl(d)]};opacity:${i===T?1:.45}"></span>${i?'+'+num(i*15):s.now}</div>`).join('')}</div>${seg()}`;
   }else if(view==='dir'){
     const card=k=>{const n=k==='dry'?R.hitF.filter(i=>!R.hitD.includes(i)).length:R.hitF.length;const w=maxW(R,k,T),lv=lvl(w);const e=etaOf(R,k,T);
       return `<button class="route" data-r="${k}" aria-pressed="${sel===k}" style="--c:${k==='dry'?'var(--brand)':'var(--mute)'}"><span class="rn">${k==='dry'?s.best:s.fastest}</span><span class="eta">${e}<small>${s.min}</small></span><span class="m">${(k==='dry'?R.dk:R.fk).toFixed(1)} ${s.km} · ${clock(e+T*15)} ${s.arr}</span><span class="m" style="color:${ink[lv]};font-weight:600">${k==='dry'?s.avoids(n):s.fastSub(R.hitF.filter(i=>spots[i].d[T]>=10).length)} · ${s.water} ${w} cm</span></button>`};
@@ -1619,12 +1712,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='pAlert'){toast(t().alertPilot);return}
   else if(b.id==='pShare'){const txt=`${nm(objOf(cur))} · Chrok`;try{navigator.clipboard.writeText(txt).then(()=>toast(s0().copied),()=>toast(txt))}catch(_){toast(txt)};return}
   else if(b.id==='go'){startNav();return}
-  else if(b.id==='exitNav'){exitNav();return}
+  else if(b.id==='exitNav'){back();return}
   else if(b.id==='recenter'){follow=true}
   else if(b.id==='install'&&window._dp){const dp=window._dp;(async()=>{try{await dp.prompt();await dp.userChoice}catch(_){toast(t().installFailed)}window._dp=null;render()})()}
   else if(b.id==='iosDismiss'){iosHint=false;try{localStorage.setItem('chrok-ios-hint','1')}catch(_){}}
   render();});
 const s0=()=>t();
+$('skip').addEventListener('click',e=>{e.preventDefault();$('q').focus()});
 $('q').addEventListener('focus',()=>{if(view!=='search')openSearch()});
 $('q').addEventListener('input',()=>{if(view!=='search'){pushView();view='search'}render()});
 $('q').addEventListener('keydown',e=>{
@@ -1681,6 +1775,9 @@ if(window.visualViewport){
 }
 
 try{lang=localStorage.getItem('chrok-lang')||'en'}catch(_){}
+/* A reload restores the entry state from the previous page, but the view stack
+   starts empty: drop it so Back falls back to the normal app behaviour. */
+if(histDepth())try{history.replaceState(null,'')}catch(_){}
 syncViewport();
 syncDrawerWidth();
 setDrawer(true);
@@ -1690,6 +1787,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 loadTrafficRoads();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._dp=e;render()});
 render();
+if(!navigator.onLine)netShow(1);
 camHome(true);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layoutRail();if(map)map.resize()}).catch(()=>{});
 </script>
