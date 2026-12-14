@@ -10,11 +10,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Kantumruy+Pro:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
 <script>
 /* Apply the saved theme before first paint. No saved choice means the OS decides. */
 (function () {
@@ -30,17 +29,27 @@
 })();
 </script>
 <style>
+/* Fonts are self-hosted in pwa/fonts/ — no Google Fonts CDN. Each face is a
+   variable woff2, so one file covers every weight the UI asks for. Only the
+   subsets the UI can render are shipped: latin for Inter and Space Grotesk,
+   khmer + latin for Kantumruy Pro. The unicode-ranges match Google's, so the
+   Khmer files download only when Khmer text is actually painted. */
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("fonts/inter-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:500 700;font-display:swap;src:url("fonts/space-grotesk-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Kantumruy Pro";font-style:normal;font-weight:400 600;font-display:swap;src:url("fonts/kantumruy-pro-khmer.woff2") format("woff2");unicode-range:U+1780-17FF,U+19E0-19FF,U+200C-200D,U+25CC}
+@font-face{font-family:"Kantumruy Pro";font-style:normal;font-weight:400 600;font-display:swap;src:url("fonts/kantumruy-pro-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* Layout: full-bleed MapLibre 3D map; floating glass search, chips and buttons; draggable bottom sheet (Google Maps pattern) */
 :root{
+  --tflow:#22C55E; --tslow:#F59E0B; --tjam:#EF4444;
   --bg:#0A1322; --ink:#E8EEF9; --mute:#8DA0BD; --line:rgba(255,255,255,.1);
-  --brand:#4D8DFF; --dry:#34D399; --amber:#FBBF24; --crimson:#F87171; --river:#13294A; --road:#2A3A57; --bld:#24344F;
+  --brand:#4D8DFF; --brand-fill:#2563EB; --dry:#34D399; --dry-ink:#34D399; --amber:#FBBF24; --amber-ink:#FBBF24; --crimson:#F87171; --river:#13294A; --road:#2A3A57; --bld:#24344F;
   --glass:rgba(16,28,48,.52); --gsolid:rgba(14,24,42,.86); --gedge:rgba(255,255,255,.2); --ghi:rgba(255,255,255,.32); --gsh:rgba(0,0,0,.5); --chip:rgba(127,140,170,.16); --route-halo:#050B14;
   --f-d:"Space Grotesk","Kantumruy Pro",system-ui,sans-serif; --f-b:"Inter","Kantumruy Pro",system-ui,sans-serif;
   color-scheme:dark;
 }
-@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#EEF2F8;--ink:#0F172A;--mute:#5B6B85;--line:rgba(15,23,42,.08);--brand:#0B6BFF;--dry:#0E9F6E;--amber:#D97706;--crimson:#DC2626;--river:#BFD6F5;--road:#FFFFFF;--bld:#DDE4EE;--glass:rgba(255,255,255,.6);--gsolid:rgba(255,255,255,.9);--gedge:rgba(255,255,255,.75);--ghi:rgba(255,255,255,.95);--gsh:rgba(30,50,90,.2);--chip:rgba(15,23,42,.06);--route-halo:#C7D3E3;color-scheme:light}}
-:root[data-theme="dark"]{--bg:#0A1322;--ink:#E8EEF9;--mute:#8DA0BD;--line:rgba(255,255,255,.1);--brand:#4D8DFF;--dry:#34D399;--amber:#FBBF24;--crimson:#F87171;--river:#13294A;--road:#2A3A57;--bld:#24344F;--glass:rgba(16,28,48,.52);--gsolid:rgba(14,24,42,.86);--gedge:rgba(255,255,255,.2);--ghi:rgba(255,255,255,.32);--gsh:rgba(0,0,0,.5);--chip:rgba(127,140,170,.16);--route-halo:#050B14;color-scheme:dark}
-:root[data-theme="light"]{--bg:#EEF2F8;--ink:#0F172A;--mute:#5B6B85;--line:rgba(15,23,42,.08);--brand:#0B6BFF;--dry:#0E9F6E;--amber:#D97706;--crimson:#DC2626;--river:#BFD6F5;--road:#FFFFFF;--bld:#DDE4EE;--glass:rgba(255,255,255,.6);--gsolid:rgba(255,255,255,.9);--gedge:rgba(255,255,255,.75);--ghi:rgba(255,255,255,.95);--gsh:rgba(30,50,90,.2);--chip:rgba(15,23,42,.06);--route-halo:#C7D3E3;color-scheme:light}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--tflow:#0E9F6E;--tslow:#D97706;--tjam:#DC2626;--bg:#EEF2F8;--ink:#0F172A;--mute:#5B6B85;--line:rgba(15,23,42,.08);--brand:#0B6BFF;--brand-fill:#2563EB;--dry:#0E9F6E;--dry-ink:#047857;--amber:#D97706;--amber-ink:#92400E;--crimson:#DC2626;--river:#BFD6F5;--road:#FFFFFF;--bld:#DDE4EE;--glass:rgba(255,255,255,.6);--gsolid:rgba(255,255,255,.9);--gedge:rgba(255,255,255,.75);--ghi:rgba(255,255,255,.95);--gsh:rgba(30,50,90,.2);--chip:rgba(15,23,42,.06);--route-halo:#C7D3E3;color-scheme:light}}
+:root[data-theme="dark"]{--tflow:#22C55E;--tslow:#F59E0B;--tjam:#EF4444;--bg:#0A1322;--ink:#E8EEF9;--mute:#8DA0BD;--line:rgba(255,255,255,.1);--brand:#4D8DFF;--brand-fill:#2563EB;--dry:#34D399;--dry-ink:#34D399;--amber:#FBBF24;--amber-ink:#FBBF24;--crimson:#F87171;--river:#13294A;--road:#2A3A57;--bld:#24344F;--glass:rgba(16,28,48,.52);--gsolid:rgba(14,24,42,.86);--gedge:rgba(255,255,255,.2);--ghi:rgba(255,255,255,.32);--gsh:rgba(0,0,0,.5);--chip:rgba(127,140,170,.16);--route-halo:#050B14;color-scheme:dark}
+:root[data-theme="light"]{--tflow:#0E9F6E;--tslow:#D97706;--tjam:#DC2626;--bg:#EEF2F8;--ink:#0F172A;--mute:#5B6B85;--line:rgba(15,23,42,.08);--brand:#0B6BFF;--brand-fill:#2563EB;--dry:#0E9F6E;--dry-ink:#047857;--amber:#D97706;--amber-ink:#92400E;--crimson:#DC2626;--river:#BFD6F5;--road:#FFFFFF;--bld:#DDE4EE;--glass:rgba(255,255,255,.6);--gsolid:rgba(255,255,255,.9);--gedge:rgba(255,255,255,.75);--ghi:rgba(255,255,255,.95);--gsh:rgba(30,50,90,.2);--chip:rgba(15,23,42,.06);--route-halo:#C7D3E3;color-scheme:light}
 [hidden]{display:none!important}
 html,body{height:100%;height:100dvh}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-b);margin:0;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;transition:background-color .3s ease,color .3s ease}
@@ -63,6 +72,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .maplibregl-ctrl-attrib{display:none!important}
 .maplibregl-marker{will-change:transform}
 .chk-marker{line-height:0;pointer-events:auto}
+.chk-marker[role="button"]{cursor:pointer}
+.chk-marker:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:14px}
 #stormTint{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(115% 85% at 50% -8%,color-mix(in srgb,var(--crimson) 62%,transparent),transparent 62%);transition:opacity .55s ease}
 .map-fallback{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:32px;text-align:center;font-weight:600;color:var(--mute);pointer-events:none;background:radial-gradient(80% 70% at 50% 38%,color-mix(in srgb,var(--brand) 12%,transparent),transparent 70%)}
 .map-fallback svg.i{width:46px;height:46px;stroke-width:1.5;color:var(--brand)}
@@ -77,9 +88,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .map-pin.home{background:var(--brand)}
 .flood-lbl{display:inline-flex;align-items:center;gap:3px;font:700 10px/1.2 var(--f-b);background:var(--gsolid);border:1px solid color-mix(in srgb,var(--c) 60%,transparent);color:var(--c);border-radius:999px;padding:3px 7px;white-space:nowrap;box-shadow:0 2px 8px -2px var(--gsh)}
 .flood-lbl b{font-weight:700}
-.route-bub{pointer-events:auto;display:block;font:700 12px/1.2 var(--f-b);border-radius:10px;padding:4px 8px;border:2px solid var(--c);background:var(--gsolid);color:var(--ink);white-space:nowrap;box-shadow:0 4px 12px -4px var(--gsh)}
-.route-bub.on{background:var(--c);color:#fff}
+.route-bub{pointer-events:auto;display:block;font:700 12px/1.2 var(--f-b);border-radius:10px;padding:4px 8px;border:2px solid var(--c);background:var(--gsolid);color:var(--ink);white-space:nowrap;text-align:center;box-shadow:0 4px 12px -4px var(--gsh)}
+.route-bub.on{background:var(--brand-fill);border-color:var(--brand-fill);color:#fff}
 .route-bub small{display:block;font-weight:500;font-size:10px;opacity:.85;margin-top:1px}
+.route-bub.on small{opacity:.92}
 .dest-pin{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#EA4335;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.45)}
 .dest-pin svg.i{width:16px;height:16px}
 .me-mark{position:relative;width:30px;height:30px;display:grid;place-items:center}
@@ -101,7 +113,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .chips::-webkit-scrollbar{display:none}
 .chip{display:flex;align-items:center;gap:6px;white-space:nowrap;border-radius:999px;padding:10px 15px;min-height:44px;font-weight:600;font-size:13px}
 .chip svg.i{width:16px;height:16px}
-.chip[aria-pressed=true]{background:var(--brand);color:#fff;border-color:transparent}
+.chip[aria-pressed=true]{background:var(--brand-fill);color:#fff;border-color:transparent}
 .dir-top{border-radius:22px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px}
 .dir-row{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px}
 .fields{display:flex;flex-direction:column;gap:6px}
@@ -118,7 +130,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .fab-r.high{top:128px}
 .rb{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
 #themeBtn svg.i{width:22px;height:22px}
-.rb.dirb{width:56px;height:56px;border-radius:18px;background:var(--brand);color:#fff;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 24px -6px color-mix(in srgb,var(--brand) 70%,transparent)}
+.rb.dirb{width:56px;height:56px;border-radius:18px;background:var(--brand-fill);color:#fff;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 24px -6px color-mix(in srgb,var(--brand) 70%,transparent)}
 .rb.dirb svg.i{width:26px;height:26px}
 .rb.on{color:var(--brand)}
 .layers{position:absolute;z-index:6;right:max(12px,env(safe-area-inset-right,0px));top:128px;margin-right:56px;border-radius:20px;padding:10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:min(356px,calc(100% - 76px));box-sizing:border-box}
@@ -134,6 +146,12 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .layers .lay.trow .sw::after{content:'';position:absolute;top:2.5px;left:2.5px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(4,12,26,.35);transition:transform .2s}
 .layers .lay.trow[aria-pressed=true] .sw{background:var(--brand)}
 .layers .lay.trow[aria-pressed=true] .sw::after{transform:translateX(15px)}
+/* Traffic legend: swatch + words, using the same per-theme tokens as the map
+   lines, so colour never carries the meaning on its own. */
+.layers .tleg{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 10px 4px;font-size:10.5px;font-weight:600;color:var(--mute)}
+.layers .tleg span{display:inline-flex;align-items:center;gap:5px}
+.layers .tleg i{display:block;width:18px;height:4px;border-radius:2px;background:var(--c)}
+.layers .tleg span.j i{height:6px}
 .attr{position:absolute;z-index:3;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(var(--sheetH) + 12px);font-size:10px;color:var(--mute);transition:bottom .3s;pointer-events:none;max-width:calc(100% - 150px);line-height:1.4}
 .attr a{color:inherit;text-decoration:none;pointer-events:auto}
 
@@ -147,6 +165,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .app[data-drawer="closed"] .drawer-tog svg.i{transform:rotate(180deg)}
 .pane{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
 .h1{font:700 22px/1.2 var(--f-d);margin:0;text-wrap:balance}
+.h1:not(.sr):focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 .sub{color:var(--mute);font-size:13px}
 .rain{display:flex;gap:10px;align-items:center;font-size:13px}
 .rain .ico{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--amber);flex:none}
@@ -154,7 +174,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .seg{display:flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px;align-items:center}
 .seg .lab{font-size:12px;font-weight:600;color:var(--mute);padding:0 8px 0 10px}
 .seg button{flex:1;padding:9px 0;border-radius:999px;font:600 13px var(--f-d);color:var(--mute);min-height:36px;transition:background .25s,color .25s}
-.seg button[aria-pressed=true]{background:var(--brand);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.seg button[aria-pressed=true]{background:var(--brand-fill);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
 .sec{font:600 12px var(--f-b);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-top:4px}
 .list{display:flex;flex-direction:column}
 .row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);text-align:left;width:100%;border-radius:10px}
@@ -164,10 +184,14 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .row .t{font-weight:600;display:block}
 .row .m{font-size:12px;color:var(--mute)}
 .row .r{margin-left:auto;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
-.acts{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.acts{display:flex;gap:8px;flex:none;min-height:44px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 .act{display:flex;align-items:center;gap:6px;border-radius:999px;padding:10px 16px;min-height:40px;font-weight:600;font-size:13px;white-space:nowrap;border:1px solid var(--gedge);background:var(--chip);transition:background .2s,color .2s}
-.act.pri{background:var(--brand);color:#fff;border-color:transparent}
+.act.pri{background:var(--brand-fill);color:#fff;border-color:transparent}
 .act svg.i{width:17px;height:17px}
+.act .pv{font:700 9px/1.7 var(--f-b);letter-spacing:.06em;text-transform:uppercase;padding:0 6px;border:1px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:999px;opacity:.8}
+.act.ios{white-space:normal;text-align:left;line-height:1.35;gap:10px;padding:8px 8px 8px 14px;border-radius:18px}
+.act.ios .dismiss{flex:none;width:32px;height:32px;margin-left:auto;border-radius:50%;display:grid;place-items:center;background:var(--chip)}
+.act.ios .dismiss svg.i{width:16px;height:16px}
 .status{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
 .status i{width:8px;height:8px;border-radius:50%;background:currentColor}
 .bars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:end;height:84px}
@@ -180,7 +204,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .route .eta small{display:block;font:500 11px var(--f-b);color:var(--mute)}
 .route .rn{font-weight:700}
 .route .m{font-size:12px;color:var(--mute)}
-.go{display:flex;justify-content:center;align-items:center;gap:8px;border-radius:999px;padding:15px;min-height:52px;font:700 15px var(--f-d);background:var(--brand);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 22px -8px color-mix(in srgb,var(--brand) 80%,transparent)}
+.go{display:flex;justify-content:center;align-items:center;gap:8px;border-radius:999px;padding:15px;min-height:52px;font:700 15px var(--f-d);background:var(--brand-fill);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 22px -8px color-mix(in srgb,var(--brand) 80%,transparent)}
 .note{font-size:11px;color:var(--mute);text-align:center}
 
 /* search panel */
@@ -195,9 +219,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .then{align-self:flex-start;display:flex;gap:6px;align-items:center;border-radius:0 0 14px 14px;margin:-8px 0 0 14px;padding:10px 12px 6px;background:color-mix(in srgb,#0A5C3E 88%,transparent);color:#fff;font-size:13px;font-weight:600}
 .then svg.i{width:16px;height:16px}
 .navbot{position:absolute;z-index:6;left:6px;right:6px;bottom:0;border-radius:26px 26px 0 0;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:14px;border-bottom:0}
-.navbot .big{font:700 26px var(--f-d);color:var(--dry);font-variant-numeric:tabular-nums}
+.navbot .big{font:700 26px var(--f-d);color:var(--dry-ink);font-variant-numeric:tabular-nums}
 .navbot .m{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.exit{margin-left:auto;background:var(--crimson);color:#fff;border-radius:999px;padding:12px 20px;min-height:44px;font-weight:700}
+.exit{margin-left:auto;background:#DC2626;color:#fff;border-radius:999px;padding:12px 20px;min-height:44px;font-weight:700}
 .recenter{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(110px + env(safe-area-inset-bottom,0px));border-radius:999px;padding:12px 18px;min-height:44px;font-weight:600;display:flex;gap:6px;align-items:center}
 .toast{position:absolute;z-index:9;left:max(12px,env(safe-area-inset-left,0px));right:calc(84px + env(safe-area-inset-right,0px));bottom:calc(var(--sheetH) + 116px + var(--kb,0px));transform:none;margin-inline:auto;width:max-content;border-radius:18px;padding:11px max(16px,env(safe-area-inset-right,0px)) 11px max(16px,env(safe-area-inset-left,0px));font-weight:600;font-size:13px;line-height:1.35;text-align:center;max-width:calc(100% - 100px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));box-sizing:border-box;pointer-events:none;transition:opacity .3s}
 
@@ -208,7 +232,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .storm .sic svg.i{width:18px;height:18px}
 .storm .ss{display:flex;gap:2px}
 .storm button{min-width:46px;min-height:44px;padding:0 7px;border-radius:999px;display:grid;place-items:center;font:600 12px var(--f-d);color:var(--mute);font-variant-numeric:tabular-nums;transition:background .22s,color .22s}
-.storm button[aria-pressed=true]{background:var(--sc,var(--brand));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.storm button[aria-pressed=true]{background:var(--brand-fill);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 @media (hover:hover){.storm button:not([aria-pressed=true]):hover{background:var(--chip);color:var(--ink)}}
 .storm.stow,#layers:not([hidden])~.storm{opacity:0;pointer-events:none}
 @media (max-width:380px){.storm .sic{width:28px;height:28px}.storm button{padding:0 4px;font-size:11.5px}.storm{gap:3px}}
@@ -225,18 +249,19 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 }
 @media (hover:hover) and (pointer:fine){
   .chip:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--gedge));background:color-mix(in srgb,var(--brand) 12%,var(--chip))}
-  .chip[aria-pressed=true]:hover{background:color-mix(in srgb,var(--brand) 86%,#fff)}
+  .chip[aria-pressed=true]:hover{background:color-mix(in srgb,var(--brand-fill) 90%,#000)}
   .row:hover{background:var(--chip)}
   .route:hover{border-color:color-mix(in srgb,var(--c,var(--brand)) 55%,transparent);background:color-mix(in srgb,var(--c,var(--brand)) 9%,var(--chip))}
   .rb:hover{background:color-mix(in srgb,var(--brand) 14%,var(--glass));border-color:color-mix(in srgb,var(--brand) 40%,var(--gedge))}
+  .rb.dirb:hover{background:color-mix(in srgb,var(--brand-fill) 90%,#000)}
   .act:hover{background:color-mix(in srgb,var(--brand) 12%,var(--chip))}
-  .act.pri:hover{background:color-mix(in srgb,var(--brand) 86%,#fff)}
+  .act.pri:hover{background:color-mix(in srgb,var(--brand-fill) 90%,#000)}
   .seg button:hover:not([aria-pressed=true]){background:var(--chip);color:var(--ink)}
   .mode:hover{background:var(--chip);color:var(--ink)}
   .mode[aria-pressed=true]:hover{background:color-mix(in srgb,var(--brand) 30%,transparent)}
   .lay:hover span.sq{border-color:color-mix(in srgb,var(--brand) 55%,transparent)}
   .ibtn:hover,.avatar:hover,.drawer-tog:hover{background:var(--chip)}
-  .go:hover,.exit:hover{filter:brightness(1.08)}
+  .go:hover,.exit:hover{filter:brightness(.94)}
   .search:hover{border-color:color-mix(in srgb,var(--brand) 32%,var(--gedge))}
 }
 
@@ -300,7 +325,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <div class="dir-top glass" id="dirTop" hidden></div>
   </div>
 
-  <div class="spanel" id="spanel" hidden></div>
+  <div class="spanel" id="spanel" hidden tabindex="-1"></div>
 
   <div class="fab-r high" id="fabTop">
     <button class="rb glass" id="themeBtn" aria-label="Switch to light mode" aria-pressed="true"></button>
@@ -324,16 +349,16 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <i></i>
       <button class="drawer-tog" id="drawerTog" type="button" aria-controls="pane" aria-expanded="true" aria-label="Collapse panel" title="Collapse panel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
-    <div class="pane" id="pane"></div>
+    <div class="pane" id="pane" tabindex="-1"></div>
   </div>
 
-  <div class="navtop" id="navTop" hidden></div>
+  <div class="navtop" id="navTop" hidden tabindex="-1"></div>
   <button class="recenter glass" id="recenter" hidden></button>
   <div class="navbot glass" id="navBot" hidden></div>
   <div class="toast glass" id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
 <script>
 /* ---------- icons ---------- */
 const IC={
@@ -379,32 +404,38 @@ const L10N={
  en:{search:'Search Phnom Penh',chips:['Shelters','Petrol','Markets','Flood alerts'],
   rainSoon:'Heavy rain in 18 min',rainNow:t=>`Raining · forecast for +${t*15} min`,rainSub:'Storm cell moving east from Sen Sok',
   leave:'Leave',now:'Now',alerts:'Flood alerts near you',shelters:'Covered shelters nearby',
-  dir:'Directions',start:'Start',save:'Save',saved:'Saved',share:'Share',copied:'Name copied',alertMe:'Alert me',alertOn:'Alert on',
-  yourLoc:'Your location',best:'Best route · Plov Chrok',avoids:n=>n?`Avoids ${n} flooded street${n==1?'':'s'}`:'Stays on high ground',fastest:'Fastest',fastSub:n=>n?`Crosses ${n} flood zone${n==1?'':'s'}`:'No flooding expected',
+  dir:'Directions',start:'Start',startNow:'Start now',save:'Save',saved:'Saved',share:'Share',copied:'Name copied',alertMe:'Alert me',alertPreview:'Preview',alertPilot:'Flood alerts arrive with the pilot',
+  yourLoc:'Your location',demoStart:'Demo start · Toul Kork',fromDemo:'From: Demo start · Toul Kork',atDemoStart:'Already at Demo start · Toul Kork',
+  locOff:'Location off · showing Demo start · Toul Kork',locTimeout:'Location timed out · showing Demo start · Toul Kork',locUnavailable:'Location unavailable · showing Demo start · Toul Kork',locUnsupported:'Location not supported · showing Demo start · Toul Kork',locOutside:'Outside Phnom Penh · showing Demo start',
+  best:'Best route · Plov Chrok',avoids:n=>n?`Avoids ${n} flooded street${n==1?'':'s'}`:'Stays on high ground',fastest:'Fastest',fastSub:n=>n?`Crosses ${n} flood zone${n==1?'':'s'}`:'No flooding expected',
   min:'min',water:'Max water',safe:'Dry',watch:'Watch',avoid:'Flooded',recents:'Recent',results:'Results',none:'No places match',
-  layers:'Map layers',lFlood:'Flood risk',lRadar:'Rain radar',lPlaces:'Landmarks',lShelters:'Shelters',l3d:'3D buildings',lTraffic:'Predicted traffic',lTrafficSub:'Flood-cascade demo',recenter:'Re-center',north:'Reset north and 3D tilt',exit:'Exit',arr:'arrival',then:'Then',collapse:'Collapse panel',expand:'Expand panel',
+  layers:'Map layers',lFlood:'Flood risk',lRadar:'Rain radar',lPlaces:'Landmarks',lShelters:'Shelters',l3d:'3D buildings',lTraffic:'Predicted traffic',lTrafficSub:'Flood-cascade demo',tFlow:'Flowing',tSlow:'Slow',tJam:'Jammed',recenter:'Re-center',north:'Reset north and 3D tilt',exit:'Exit',arr:'arrival',then:'Then',collapse:'Collapse panel',expand:'Expand panel',
   themeToLight:'Switch to light mode',themeToDark:'Switch to dark mode',mapTheme:'Map theme',
   open:'Open 24h',type:{M:'Mall · covered parking',P:'Petrol station · canopy',K:'Market · covered arcade',p:'Place',s:'Flood hotspot'},
-  forecast:'Water depth forecast (cm)',nearRisk:'Nearby streets',demo:'Demo · simulated forecasts and places',install:'Install Chrok on this phone',
-  arrived:'You have arrived',modes:['Motorbike','Car','Tuk-tuk','Walk'],away:'from you',home:'Home · Toul Kork',
+  forecast:'Water depth forecast (cm)',nearRisk:'Nearby streets',demo:'Demo · simulated forecasts and places',install:'Install Chrok on this phone',installIos:'Install: tap Share, then Add to Home Screen',dismiss:'Dismiss',
+  arrived:'You have arrived',modes:['Motorbike','Car','Tuk-tuk','Walk'],away:'from you',awayDemo:'from Demo start',
   steps:['Head north on St. 289','Turn right onto Russian Blvd','Keep left past Phsar Thmei','Turn right onto Norodom Blvd','Arrive at'],m:'m',km:'km',
-  rerouted:'Flooding ahead · staying on dry route',storm:'Storm forecast',stormNow:'Raining now · flooding still rising',mapUnavailable:'Map unavailable'},
+  rerouted:'Flooding ahead · staying on dry route',storm:'Storm forecast',stormNow:'Raining now · flooding still rising',explore:'Explore',navHeading:'Navigation',mapUnavailable:'Map unavailable',styleOffline:'Map style unavailable · kept the current theme'},
  km:{search:'ស្វែងរកក្នុងភ្នំពេញ',chips:['ទីជម្រក','ស្ថានីយ៍ប្រេង','ផ្សារ','ការជូនដំណឹងទឹកលិច'],
   rainSoon:'ភ្លៀងខ្លាំងក្នុង ១៨ នាទី',rainNow:t=>`កំពុងភ្លៀង · ព្យាករណ៍ +${t*15} នាទី`,rainSub:'ពពកភ្លៀងកំពុងរំកិលពីសែនសុខ',
   leave:'ចេញ',now:'ឥឡូវ',alerts:'ទឹកលិចជិតអ្នក',shelters:'ទីជម្រកមានដំបូលជិតៗ',
-  dir:'ទិសដៅ',start:'ចាប់ផ្តើម',save:'រក្សាទុក',saved:'បានរក្សាទុក',share:'ចែករំលែក',copied:'បានចម្លងឈ្មោះ',alertMe:'ជូនដំណឹងខ្ញុំ',alertOn:'បើកការជូនដំណឹង',
-  yourLoc:'ទីតាំងរបស់អ្នក',best:'ផ្លូវល្អបំផុត · ផ្លូវជ្រក',avoids:n=>n?`ជៀសផ្លូវលិចទឹក ${n}`:'នៅលើដីខ្ពស់',fastest:'លឿនបំផុត',fastSub:n=>n?`ឆ្លងកាត់តំបន់លិចទឹក ${n}`:'មិនរំពឹងថាលិចទឹក',
+  dir:'ទិសដៅ',start:'ចាប់ផ្តើម',startNow:'ចាប់ផ្តើមឥឡូវ',save:'រក្សាទុក',saved:'បានរក្សាទុក',share:'ចែករំលែក',copied:'បានចម្លងឈ្មោះ',alertMe:'ជូនដំណឹងខ្ញុំ',alertPreview:'មើលជាមុន',alertPilot:'ការជូនដំណឹងទឹកលិចនឹងមានក្នុងដំណាក់កាលសាកល្បង',
+  yourLoc:'ទីតាំងរបស់អ្នក',demoStart:'ចំណុចចាប់ផ្តើមសាកល្បង · ទួលគោក',fromDemo:'ពី៖ ចំណុចចាប់ផ្តើមសាកល្បង · ទួលគោក',atDemoStart:'នៅចំណុចចាប់ផ្តើមសាកល្បងរួចហើយ · ទួលគោក',
+  locOff:'បិទទីតាំង · បង្ហាញចំណុចចាប់ផ្តើមសាកល្បង · ទួលគោក',locTimeout:'ទីតាំងហួសពេល · បង្ហាញចំណុចចាប់ផ្តើមសាកល្បង · ទួលគោក',locUnavailable:'រកទីតាំងមិនបាន · បង្ហាញចំណុចចាប់ផ្តើមសាកល្បង · ទួលគោក',locUnsupported:'ឧបករណ៍មិនគាំទ្រទីតាំង · បង្ហាញចំណុចចាប់ផ្តើមសាកល្បង · ទួលគោក',locOutside:'ក្រៅភ្នំពេញ · បង្ហាញចំណុចចាប់ផ្តើមសាកល្បង',
+  best:'ផ្លូវល្អបំផុត · ផ្លូវជ្រក',avoids:n=>n?`ជៀសផ្លូវលិចទឹក ${n}`:'នៅលើដីខ្ពស់',fastest:'លឿនបំផុត',fastSub:n=>n?`ឆ្លងកាត់តំបន់លិចទឹក ${n}`:'មិនរំពឹងថាលិចទឹក',
   min:'នាទី',water:'ទឹកខ្ពស់បំផុត',safe:'ស្ងួត',watch:'ប្រុងប្រយ័ត្ន',avoid:'លិចទឹក',recents:'ថ្មីៗ',results:'លទ្ធផល',none:'រកមិនឃើញ',
-  layers:'ស្រទាប់ផែនទី',lFlood:'ហានិភ័យទឹកលិច',lRadar:'រ៉ាដាភ្លៀង',lPlaces:'ចំណុចសំគាល់',lShelters:'ទីជម្រក',l3d:'អាគារ 3D',lTraffic:'ចរាចរណ៍ព្យាករណ៍',lTrafficSub:'គំរូទឹកលិចរាលដាល',recenter:'ត្រឡប់មកកណ្តាល',north:'តម្រង់ជើងមេឃ និងផ្អៀង 3D',exit:'ចេញ',arr:'ដល់',then:'បន្ទាប់',collapse:'បិទផ្ទាំង',expand:'បើកផ្ទាំង',
+  layers:'ស្រទាប់ផែនទី',lFlood:'ហានិភ័យទឹកលិច',lRadar:'រ៉ាដាភ្លៀង',lPlaces:'ចំណុចសំគាល់',lShelters:'ទីជម្រក',l3d:'អាគារ 3D',lTraffic:'ចរាចរណ៍ព្យាករណ៍',lTrafficSub:'គំរូទឹកលិចរាលដាល',tFlow:'រលូន',tSlow:'យឺត',tJam:'កកស្ទះ',recenter:'ត្រឡប់មកកណ្តាល',north:'តម្រង់ជើងមេឃ និងផ្អៀង 3D',exit:'ចេញ',arr:'ដល់',then:'បន្ទាប់',collapse:'បិទផ្ទាំង',expand:'បើកផ្ទាំង',
   themeToLight:'ប្តូរទៅរបៀបភ្លឺ',themeToDark:'ប្តូរទៅរបៀបងងឹត',mapTheme:'ពណ៌ផែនទី',
   open:'បើក ២៤ម៉ោង',type:{M:'ផ្សារទំនើប · ចំណតមានដំបូល',P:'ស្ថានីយ៍ប្រេង',K:'ផ្សារ · មានដំបូល',p:'ទីកន្លែង',s:'ចំណុចលិចទឹក'},
-  forecast:'ការព្យាករណ៍កម្ពស់ទឹក (cm)',nearRisk:'ផ្លូវជិតៗ',demo:'សាកល្បង · ទិន្នន័យក្លែងធ្វើ',install:'ដំឡើង Chrok លើទូរស័ព្ទនេះ',
-  arrived:'អ្នកបានមកដល់',modes:['ម៉ូតូ','ឡាន','តុកតុក','ដើរ'],away:'ពីអ្នក',home:'ផ្ទះ · ទួលគោក',
+  forecast:'ការព្យាករណ៍កម្ពស់ទឹក (cm)',nearRisk:'ផ្លូវជិតៗ',demo:'សាកល្បង · ទិន្នន័យក្លែងធ្វើ',install:'ដំឡើង Chrok លើទូរស័ព្ទនេះ',installIos:'ដំឡើង៖ ចុច ចែករំលែក រួច បន្ថែមទៅអេក្រង់ដើម',dismiss:'បិទ',
+  arrived:'អ្នកបានមកដល់',modes:['ម៉ូតូ','ឡាន','តុកតុក','ដើរ'],away:'ពីអ្នក',awayDemo:'ពីចំណុចចាប់ផ្តើមសាកល្បង',
   steps:['ទៅខាងជើងតាមផ្លូវ ២៨៩','បត់ស្តាំចូលមហាវិថីសហព័ន្ធរុស្ស៊ី','ទៅឆ្វេងហួសផ្សារធំថ្មី','បត់ស្តាំចូលមហាវិថីនរោត្តម','ដល់'],m:'ម',km:'គម',
-  rerouted:'មានទឹកលិចខាងមុខ · បន្តផ្លូវស្ងួត',storm:'ការព្យាករណ៍ភ្លៀង',stormNow:'កំពុងភ្លៀង · ទឹកនៅតែឡើង',mapUnavailable:'ផែនទីមិនអាចប្រើបាន'}};
+  rerouted:'មានទឹកលិចខាងមុខ · បន្តផ្លូវស្ងួត',storm:'ការព្យាករណ៍ភ្លៀង',stormNow:'កំពុងភ្លៀង · ទឹកនៅតែឡើង',explore:'រុករក',navHeading:'ការណែនាំផ្លូវ',mapUnavailable:'ផែនទីមិនអាចប្រើបាន',styleOffline:'មិនអាចផ្ទុកផែនទីបាន · រក្សារចនាប័ទ្មបច្ចុប្បន្ន'}};
 
 /* ---------- data (demo) ---------- */
 const HOME=[11.5720,104.8970];
+/* Phnom Penh, roughly: a GPS fix outside this box is not a city location. */
+const PP_BOUNDS={s:11.45,n:11.68,w:104.78,e:105.02};
 const places=[
  {n:'Toul Kork',k:'ទួលគោក',p:HOME},
  {n:'BKK1',k:'បឹងកេងកង១',p:[11.5500,104.9240],sub:'Chamkar Mon'},
@@ -414,44 +445,12 @@ const places=[
  {n:'Independence Monument',k:'វិមានឯករាជ្យ',p:[11.5564,104.9282],sub:'Norodom × Sihanouk'},
  {n:'Russian Market',k:'ផ្សារទួលទំពូង',p:[11.5404,104.9165],sub:'Tuol Tompoung'},
 ];
-/** Arterial network shared with the main Chrok map, GeoJSON order [lng, lat].
-    e = ground elevation (m), dr = drainage capacity (0-100), s = flood sensitivity. */
-const TRAFFIC_ROADS=[
-  {id:'st289',n:'St 289',e:8.8,dr:62,s:0.95,p:[[104.8875,11.582],[104.8955,11.582],[104.9025,11.582],[104.91,11.5818],[104.9148,11.582]]},
-  {id:'st315',n:'St 315',e:8.5,dr:55,s:0.96,p:[[104.897,11.5829],[104.901,11.5782],[104.9042,11.5732]]},
-  {id:'rupp',n:'RUPP frontage road',e:8.7,dr:70,s:0.92,p:[[104.8862,11.5702],[104.8898,11.573],[104.896,11.5745]]},
-  {id:'russianW',n:'Russian Blvd — West',e:7.9,dr:48,s:1.02,p:[[104.8842,11.566],[104.895,11.566],[104.906,11.5662],[104.9148,11.5663]]},
-  {id:'st271n',n:'St 271 — North',e:7.7,dr:44,s:1,p:[[104.9148,11.5818],[104.915,11.578],[104.9152,11.5742]]},
-  {id:'monivongN',n:'Monivong Blvd — North',e:7.5,dr:40,s:1.03,p:[[104.9148,11.578],[104.9148,11.572],[104.9148,11.566],[104.9148,11.56]]},
-  {id:'monivongC',n:'Monivong Blvd — Central',e:7.2,dr:36,s:1.06,p:[[104.9148,11.56],[104.9148,11.556],[104.9148,11.552]]},
-  {id:'norodom',n:'Norodom Blvd',e:7.8,dr:60,s:1,p:[[104.9197,11.5782],[104.9195,11.568],[104.9197,11.556],[104.92,11.545]]},
-  {id:'sisowath',n:'Sisowath Quay',e:6.6,dr:34,s:1.08,p:[[104.9272,11.583],[104.9265,11.575],[104.927,11.568],[104.9276,11.56],[104.9285,11.552]]},
-  {id:'kkromW',n:'Kampuchea Krom — West',e:7.4,dr:45,s:1,p:[[104.8998,11.56],[104.907,11.56],[104.9148,11.56]]},
-  {id:'kkromE',n:'Kampuchea Krom — East',e:7,dr:34,s:1.06,p:[[104.9148,11.56],[104.921,11.56],[104.9272,11.56]]},
-  {id:'st13',n:'St 13',e:6.9,dr:28,s:1.1,p:[[104.916,11.5702],[104.917,11.562],[104.918,11.5532]]},
-  {id:'sihanouk',n:'Preah Sihanouk Blvd',e:7,dr:46,s:1.02,p:[[104.9098,11.556],[104.9197,11.556],[104.9272,11.5565]]},
-  {id:'st240',n:'St 240',e:6.8,dr:30,s:1.08,p:[[104.916,11.568],[104.924,11.568],[104.927,11.568]]},
-  {id:'st51',n:'St 51 · Pasteur',e:7.4,dr:50,s:1,p:[[104.9168,11.5742],[104.9172,11.562],[104.9175,11.552],[104.9178,11.544]]},
-  {id:'maoTW',n:'Mao Tse Toung — West',e:7,dr:42,s:1.04,p:[[104.8982,11.548],[104.907,11.548],[104.9148,11.548]]},
-  {id:'maoTE',n:'Mao Tse Toung — East',e:6.9,dr:36,s:1.07,p:[[104.9148,11.548],[104.922,11.549],[104.93,11.55]]},
-  {id:'st63',n:'St 63',e:7.6,dr:58,s:0.96,p:[[104.92,11.5572],[104.921,11.55],[104.922,11.544]]},
-  {id:'st278',n:'St 278',e:7.8,dr:58,s:1.03,p:[[104.915,11.5442],[104.922,11.544],[104.9292,11.5435]]},
-  {id:'monivongS',n:'Monivong Blvd — South',e:6.7,dr:26,s:1.12,p:[[104.9148,11.552],[104.9148,11.542],[104.915,11.532]]},
-  {id:'st105',n:'St 105',e:6.3,dr:22,s:1.16,p:[[104.906,11.556],[104.906,11.548],[104.9062,11.54],[104.9065,11.532]]},
-  {id:'trabekCanal',n:'Boeung Trabek canal road',e:5.9,dr:18,s:1.22,p:[[104.902,11.55],[104.904,11.543],[104.9055,11.536],[104.907,11.529]]},
-  {id:'st163',n:'St 163',e:6.3,dr:25,s:1.15,p:[[104.908,11.546],[104.91,11.54],[104.913,11.535]]},
-  {id:'norodomS',n:'Norodom Blvd — South',e:6.5,dr:30,s:1.1,p:[[104.92,11.545],[104.9205,11.538],[104.921,11.531]]},
-  {id:'st271',n:'St 271',e:6.1,dr:24,s:1.18,p:[[104.93,11.552],[104.929,11.543],[104.93,11.534],[104.931,11.527]]},
-  {id:'vengSreng',n:'Veng Sreng Blvd',e:5.8,dr:19,s:1.24,p:[[104.948,11.556],[104.947,11.548],[104.9465,11.538],[104.9475,11.526]]},
-  {id:'st217',n:'St 217',e:5.7,dr:17,s:1.26,p:[[104.934,11.535],[104.943,11.535],[104.952,11.535],[104.96,11.535]]},
-  {id:'st217link',n:'St 217 link',e:5.9,dr:21,s:1.2,p:[[104.938,11.543],[104.94,11.539],[104.943,11.535]]},
-  {id:'russianE',n:'Russian Blvd — East',e:7.8,dr:62,s:1.07,p:[[104.9148,11.5663],[104.925,11.566],[104.935,11.5655],[104.944,11.565]]},
-  {id:'nr1',n:'National Road 1',e:6,dr:26,s:1.17,p:[[104.928,11.53],[104.933,11.524],[104.938,11.52]]},
-  {id:'st217n',n:'St 217 — North',e:6.1,dr:25,s:1.16,p:[[104.938,11.55],[104.938,11.543],[104.934,11.535]]},
-  {id:'aeonAcc',n:'Aeon Mall access',e:7.8,dr:60,s:1.06,p:[[104.93,11.55],[104.935,11.5505],[104.94,11.551]]}
-];
-/* Six storm-water sinks that drive the cascade. */
-const TRAFFIC_HOTSPOTS=[[11.5362,104.9048],[11.5330,104.9468],[11.5608,104.9245],[11.5798,104.9020],[11.5300,104.9320],[11.5462,104.9292]];
+/** Predicted-traffic road geometry generated from OpenStreetMap by
+    osm-nasa-bridge (traffic_roads.py). Per road: n = street name, e = ground
+    elevation (m), dr = drainage capacity (0-100), s = flood sensitivity and
+    p = the street polyline in GeoJSON order [lng, lat]. Fetched at startup,
+    independently of the map; until it arrives the traffic layer does not exist. */
+let TRAFFIC_ROADS=null;
 const RAIN_CELLS=[{"lat":11.588,"lon":104.898,"r":1.7,"ph":0.0},{"lat":11.568,"lon":104.912,"r":1.1,"ph":1.7},{"lat":11.548,"lon":104.939,"r":1.5,"ph":3.1},{"lat":11.532,"lon":104.959,"r":1.3,"ph":4.6},{"lat":11.576,"lon":104.932,"r":0.9,"ph":5.4}];
 /* Street-following route geometry from the OpenStreetMap road network (precomputed, demo).
    fast = shortest driving path, dry = the cleanest detour found for the same trip. */
@@ -502,7 +501,17 @@ const etaOf=(R,k,t)=>{const fl=k==='fast'?R.hitF.reduce((s,i)=>s+spots[i].d[t],0
 const maxW=(R,k,t)=>{const h=k==='fast'?R.hitF:R.hitD;return h.length?Math.max(...h.map(i=>spots[i].d[t])):0};
 
 /* ---------- state ---------- */
-let lang='en',T=0,mode=0,view='explore',cat=-1,cur=null,sel='dry',R=null,navP=0,follow=true,saved={},alertsOn={},lay={flood:true,radar:true,places:true,shelters:true,b3d:true,traffic:true},showLay=false,sheetPx=0,drawerOpen=true;
+let lang='en',T=0,mode=0,view='explore',cat=-1,cur=null,sel='dry',R=null,navP=0,follow=true,saved={},lay={flood:true,radar:true,places:true,shelters:true,b3d:true,traffic:false},showLay=false,sheetPx=0,drawerOpen=true;
+/* Last one-shot GPS fix for this page view only: never stored, never sent.
+   Directions still start from HOME, so posNow() only drives "away" distances. */
+let userPos=null;
+const posNow=()=>userPos||HOME;
+const awayLbl=()=>userPos?t().away:t().awayDemo;
+/* iOS Safari has no beforeinstallprompt, so show a manual Add to Home Screen
+   hint until dismissed. iPadOS reports a Mac UA with touch points. */
+const isIOS=navigator.standalone===false&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
+let iosHint=isIOS;
+try{if(localStorage.getItem('chrok-ios-hint')==='1')iosHint=false}catch(_){}
 const $=id=>document.getElementById(id);
 const t=()=>L10N[lang];
 const isWide=()=>innerWidth>=768;
@@ -555,6 +564,8 @@ function setDrawer(open){
 const nm=o=>lang==='km'?o.k:o.n;
 const lvl=d=>d>=25?'avoid':d>=10?'watch':'safe';
 const col={safe:'var(--dry)',watch:'var(--amber)',avoid:'var(--crimson)'};
+/* Text-only status colours: the bright map values stay for pins, bars and lines. */
+const ink={safe:'var(--dry-ink)',watch:'var(--amber-ink)',avoid:'var(--crimson)'};
 const STORM_COL=['var(--brand)','var(--amber)','color-mix(in srgb,var(--amber) 55%,var(--crimson))','var(--crimson)'];
 const STORM_TINT=[0,.04,.08,.12];
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#888';
@@ -581,7 +592,7 @@ const RADAR_BOUNDS=[[11.48,104.85],[11.64,105.00]];
 const RADAR_COORDS=[[104.85,11.64],[105.00,11.64],[105.00,11.48],[104.85,11.48]];
 const RADAR_OPACITY=[.24,.34,.45,.58];
 const emptyFC=()=>({type:'FeatureCollection',features:[]});
-let map=null,mapReady=false,mapFailed=false,baseTheme=null,meMarker=null,meLatLng=null,navPath=null,navArrived=false,lastPan=0,lastNavUI=0,lastFrame=0,mapWatchdog=0;
+let map=null,mapReady=false,mapFailed=false,baseTheme=null,meMarker=null,meLatLng=null,navPath=null,navArrived=false,lastPan=0,lastNavUI=0,lastFrame=0,mapWatchdog=0,rafId=0;
 let markers=[],radarStep=-1,radarCache={};
 const themeMq=matchMedia('(prefers-color-scheme: dark)');
 const effectiveTheme=()=>{const v=document.documentElement.dataset.theme;return v==='light'||v==='dark'?v:(themeMq.matches?'dark':'light')};
@@ -622,6 +633,7 @@ function initMap(){
       pitchWithRotate:true,
       renderWorldCopies:false,
       fadeDuration:200,
+      pixelRatio:Math.min(window.devicePixelRatio||1,2),
     });
   }catch(err){
     console.warn('[Chrok] MapLibre failed to start:',err&&err.message||err);
@@ -644,7 +656,6 @@ function initMap(){
   else addEventListener('resize',()=>{if(map)map.resize()});
   mapWatchdog=setTimeout(()=>{if(!mapReady&&map&&!mapFailed)mapFallback()},25000);
   window._chrokMap=map;
-  requestAnimationFrame(loop);
   return true;
 }
 
@@ -670,10 +681,12 @@ function onStyleLoad(){
   if(!map)return;
   clearTimeout(mapWatchdog);
   radarStep=-1;
+  /* Traffic colours come from the theme's CSS tokens, so rebuild on every style swap. */
+  trafficCache.clear();
+  lastTrafficT=-1;
   ensure3D();
   ensureRadarLayer();
   ensureFloodLayers();
-  ensureTrafficLayer();
   ensureRouteLayers();
   mapReady=true;
   applyBuildingVisibility();
@@ -828,11 +841,20 @@ function ensureRouteLayers(){
 }
 
 /* ── predicted traffic · the storm cascade ─────────────────────────────
-   Every vertex pair gets its own segment, so congestion creeps toward low
-   ground and the six sinks instead of flipping whole streets at once.
-   Colour is a pure function of the timeline step T plus the road's drainage,
-   elevation and distance to a sink, so scrubbing never flickers. */
+   Geometry is the real OSM network from traffic-roads.json. Every street is
+   cut into ~150 m chunks (the leftover tail of a street may be shorter) and
+   each chunk is coloured from the load sampled at its own midpoint, so a jam
+   creeps along a street instead of flipping the whole street at once. Load is
+   a pure function of the timeline step T, the road's drainage/elevation/
+   sensitivity, and how deep the flood forecast is around that midpoint, so
+   scrubbing never flickers and jams stay around the flooded spots. */
 const TSTEP=[0,.24,.62,.98];
+/* Built collections per timeline step, plus the step currently in the source. */
+const trafficCache=new Map();
+let lastTrafficT=-1;
+/* Amber starts at .22 and red at .88: T=0 is almost entirely green, while at
+   T=3 (+45 min) red stays on the chunks nearest the flooded spots. */
+const TRAFFIC_SLOW=.22,TRAFFIC_JAM=.88;
 const TR=6371000,TD2R=Math.PI/180;
 function clamp01(v){return v<0?0:v>1?1:v}
 function trafficDist(a,b){
@@ -845,30 +867,72 @@ function trafficNoise(str){
   for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}
   return ((h>>>0)%1000)/1000;
 }
+/* Depth is normalised by the deepest flooded spot at the worst step, then
+   faded with distance from the spot, so the traffic model follows exactly the
+   water the forecast panel shows. */
+const TRAFFIC_MAXD=Math.max(...spots.map(s=>Math.max(...s.d)));
+function trafficWet(lat,lng,t){
+  let wet=0;
+  for(let i=0;i<spots.length;i++){
+    const p=spots[i].d[t]/TRAFFIC_MAXD;
+    if(p<=0)continue;
+    wet=Math.max(wet,p*clamp01(1-trafficDist([lat,lng],spots[i].p)/1500));
+  }
+  return wet;
+}
 function trafficLoad(r,lat,lng,t){
   const p=TSTEP[t];
   const vuln=.62*clamp01((62-r.dr)/46)+.38*clamp01((8.8-r.e)/2.9);
-  let wet=0;
-  for(let i=0;i<TRAFFIC_HOTSPOTS.length;i++)wet=Math.max(wet,clamp01(1-trafficDist([lat,lng],TRAFFIC_HOTSPOTS[i])/1500));
-  const jitter=(trafficNoise(r.id+'|'+lat.toFixed(4)+'|'+lng.toFixed(4))-.5)*.09;
-  return .10+vuln*(.26+p*.92)+wet*(.20+p*.70)+(r.s-1)*(.45+p*.55)+jitter;
+  const wet=trafficWet(lat,lng,t);
+  const jitter=(trafficNoise(r.id+'|'+lat.toFixed(4)+'|'+lng.toFixed(4))-.5)*.08;
+  return clamp01(.06+vuln*(.10+p*.14)+wet*(.40+p*.70)+(r.s-1)*(.14+p*.18)+jitter);
+}
+/* Midpoint by distance along the chunk, not by vertex index: OSM vertices are
+   denser on curves, so the middle vertex is usually not the middle of the
+   block. Returns [lng, lat] like the road data. */
+function trafficMid(coords){
+  let total=0,walk=0;
+  for(let i=1;i<coords.length;i++)total+=trafficDist([coords[i-1][1],coords[i-1][0]],[coords[i][1],coords[i][0]]);
+  for(let i=1;i<coords.length;i++){
+    const a=coords[i-1],b=coords[i],d=trafficDist([a[1],a[0]],[b[1],b[0]]);
+    if(walk+d>=total/2){
+      const f=d?clamp01((total/2-walk)/d):0;
+      return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+    }
+    walk+=d;
+  }
+  return coords[0];
 }
 function trafficGeoJSON(t){
   const step=Math.max(0,Math.min(3,Math.round(t||0)));
+  /* The road network is static for the page's lifetime, so each timeline step
+     is built once and reused by every render()/keystroke. */
+  if(trafficCache.has(step))return trafficCache.get(step);
   const features=[];
+  if(!TRAFFIC_ROADS)return {type:'FeatureCollection',features};
+  const tone={flow:css('--tflow'),slow:css('--tslow'),jam:css('--tjam')};
   TRAFFIC_ROADS.forEach(r=>{
+    let start=0,acc=0;
     for(let i=1;i<r.p.length;i++){
-      const a=r.p[i-1],b=r.p[i];
-      const lat=(a[1]+b[1])/2,lng=(a[0]+b[0])/2,load=trafficLoad(r,lat,lng,step);
-      const color=load>.72?'#EF4444':load>.49?'#F59E0B':'#22C55E';
-      features.push({type:'Feature',properties:{road:r.id,name:r.n,color,load:+load.toFixed(3)},geometry:{type:'LineString',coordinates:[a,b]}});
+      acc+=trafficDist([r.p[i-1][1],r.p[i-1][0]],[r.p[i][1],r.p[i][0]]);
+      if(acc<150&&i<r.p.length-1)continue;
+      const coords=r.p.slice(start,i+1),m=trafficMid(coords);
+      const load=trafficLoad(r,m[1],m[0],step);
+      const state=load>=TRAFFIC_JAM?'jam':load>=TRAFFIC_SLOW?'slow':'flow';
+      features.push({type:'Feature',properties:{road:r.id,name:r.n,color:tone[state],state,w:state==='jam'?1.25:1,load:+load.toFixed(3)},geometry:{type:'LineString',coordinates:coords}});
+      start=i;acc=0;
     }
   });
-  return {type:'FeatureCollection',features};
+  const fc={type:'FeatureCollection',features};
+  trafficCache.set(step,fc);
+  return fc;
 }
 function ensureTrafficLayer(){
-  if(!map)return;
-  if(!map.getSource('chrok-traffic'))map.addSource('chrok-traffic',{type:'geojson',data:trafficGeoJSON(T)});
+  if(!map||!mapReady||!TRAFFIC_ROADS)return;
+  if(!map.getSource('chrok-traffic')){
+    lastTrafficT=-1;
+    map.addSource('chrok-traffic',{type:'geojson',data:trafficGeoJSON(T)});
+  }
   if(!map.getLayer('chrok-traffic-line')){
     /* Below the route halo/line so directions always win, above the basemap's
        own road and building paint so the cascade reads as a real traffic map. */
@@ -878,7 +942,7 @@ function ensureTrafficLayer(){
       layout:{'line-cap':'round','line-join':'round','visibility':lay.traffic?'visible':'none'},
       paint:{
         'line-color':['get','color'],
-        'line-width':['interpolate',['linear'],['zoom'],12,2.5,15,5.5],
+        'line-width':['interpolate',['exponential',1.6],['zoom'],12,['*',2,['get','w']],15,['*',5,['get','w']],18,['*',14,['get','w']]],
         'line-opacity':.88,
       },
     },before);
@@ -886,26 +950,80 @@ function ensureTrafficLayer(){
   updateTraffic();
 }
 function updateTraffic(){
-  if(!map)return;
+  if(!map||!mapReady||!TRAFFIC_ROADS)return;
   const src=map.getSource('chrok-traffic');
   if(!src)return;
-  try{src.setData(trafficGeoJSON(T))}catch(_){}
+  /* setData re-parses the whole collection; skip it while T is unchanged. */
+  if(lastTrafficT!==T)try{src.setData(trafficGeoJSON(T));lastTrafficT=T}catch(_){}
   applyTrafficVisibility();
+}
+/* The road network is fetched once, independently of the map, so a slow or
+   offline basemap never blocks the traffic data and vice versa. If the fetch
+   fails the traffic layer simply stays absent; the rest of the app is intact. */
+function loadTrafficRoads(){
+  fetch('./traffic-roads.json',{cache:'no-cache'}).then(r=>{
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(roads=>{
+    if(!Array.isArray(roads)||!roads.length)throw new Error('no roads');
+    TRAFFIC_ROADS=roads;
+    if(mapReady)drawMap();
+  }).catch(err=>{
+    console.warn('[Chrok] traffic roads unavailable:',err&&err.message||err);
+  });
 }
 function applyTrafficVisibility(){
   if(!map||!map.getLayer('chrok-traffic-line'))return;
   try{map.setLayoutProperty('chrok-traffic-line','visibility',lay.traffic?'visible':'none')}catch(_){}
 }
 
-function syncMapTheme(){
+/* Theme swaps commit only once the new basemap style is reachable. The style
+   JSON is fetched first (through the service worker, so a cached copy works
+   offline); if it cannot be fetched, or style.load does not follow within 10 s,
+   the page and the map go back to the previous theme and say so. */
+let styleSwap=0;
+async function syncMapTheme(){
   if(!map)return;
   const want=effectiveTheme();
   if(want===baseTheme)return;
+  const prev=baseTheme,token=++styleSwap;
   baseTheme=want;
+  let style;
+  try{
+    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
+    const r=await fetch(MAP_STYLES[want],{signal:ctl.signal});
+    clearTimeout(to);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    style=await r.json();
+  }catch(err){
+    if(token===styleSwap)revertTheme(prev,false,err);
+    return;
+  }
+  if(token!==styleSwap||!map)return;
   mapReady=false;
   radarStep=-1;
-  try{map.setStyle(MAP_STYLES[want],{diff:false})}
-  catch(err){console.warn('[Chrok] style swap failed:',err&&err.message||err)}
+  try{map.setStyle(style,{diff:false})}
+  catch(err){revertTheme(prev,true,err);return}
+  clearTimeout(mapWatchdog);
+  mapWatchdog=setTimeout(()=>{
+    if(token===styleSwap&&!mapReady&&map&&!mapFailed)revertTheme(prev,true,new Error('style.load timed out'));
+  },10000);
+}
+function revertTheme(prev,applied,err){
+  console.warn('[Chrok] style swap failed:',err&&err.message||err);
+  styleSwap++;
+  let saved=null;
+  try{saved=localStorage.getItem('chrok-theme')}catch(_){}
+  document.documentElement.dataset.theme=prev;
+  if(saved)try{localStorage.setItem('chrok-theme',prev)}catch(_){}
+  baseTheme=prev;
+  if(applied&&map){
+    mapReady=false;
+    radarStep=-1;
+    try{map.setStyle(MAP_STYLES[prev],{diff:false})}catch(_){}
+  }
+  render();
+  toast(t().styleOffline);
 }
 /* MapLibre applies padding after the target zoom, so the same left/bottom
    padding keeps pins centered in the visible area at every zoom level. */
@@ -1006,7 +1124,9 @@ function addMarker(ll,html,opts={}){
   const el=document.createElement('div');
   el.className='chk-marker';
   el.innerHTML=html;
-  if(opts.title){el.title=opts.title;el.setAttribute('aria-label',opts.title)}
+  if(opts.title)el.title=opts.title;
+  if(opts.k)el.dataset.k=opts.k;
+  if(opts.pressed!==undefined)el.setAttribute('aria-pressed',String(opts.pressed));
   if(opts.click){
     el.tabIndex=0;el.setAttribute('role','button');
     el.addEventListener('click',e=>{e.stopPropagation();opts.click()});
@@ -1015,6 +1135,8 @@ function addMarker(ll,html,opts={}){
   el.style.zIndex=String(opts.z||0);
   const m=new maplibregl.Marker({element:el,anchor:'center',offset:opts.offset||[0,0],pitchAlignment:'viewport',rotationAlignment:'viewport'})
     .setLngLat([ll[1],ll[0]]).addTo(map);
+  /* Marker.addTo() stamps aria-label="Map marker", so the real pin name goes on last. */
+  if(opts.title)el.setAttribute('aria-label',opts.label||opts.title);
   markers.push(m);
   return m;
 }
@@ -1068,6 +1190,10 @@ function updateRoutes(routesOn,colv,brand,halo,alt){
 }
 function drawMap(){
   if(!map&&!initMap())return;
+  /* Overlays need a loaded style: addSource/addLayer throw before style.load.
+     onStyleLoad() sets mapReady and calls drawMap() again. */
+  if(!mapReady)return;
+  const pinEl=document.activeElement,pinKey=pinEl&&pinEl.classList&&pinEl.classList.contains('chk-marker')?pinEl.dataset.k:null;
   clearMarkers();
   meMarker=null;
   const brand=css('--brand'),halo=css('--route-halo'),alt=css('--mute');
@@ -1083,7 +1209,7 @@ function drawMap(){
     spots.forEach((sp,i)=>{
       const d=sp.d[T],c=colv[lvl(d)],on=cur&&cur.kind==='s'&&cur.i===i;
       addMarker(sp.p,`<span class="flood-lbl" style="--c:${c};${on?'box-shadow:0 0 0 4px color-mix(in srgb,'+c+' 30%,transparent)':''}">${d} cm</span>`,{
-        click:()=>openPlace({kind:'s',i}),title:`${nm(sp)} · ${d} cm`,z:200+i,
+        click:()=>openPlace({kind:'s',i}),title:`${nm(sp)} · ${d} cm`,k:'sp'+i,z:200+i,
       });
     });
   }
@@ -1093,7 +1219,7 @@ function drawMap(){
       if(i===0||(view==='explore'&&cat>=0))return;
       const on=cur&&cur.kind==='p'&&cur.i===i;
       addMarker(o.p,`<span class="map-pin place${on?' on':''}">${ico('pin')}</span>`,{
-        click:()=>openPlace({kind:'p',i}),title:nm(o),z:320+i,
+        click:()=>openPlace({kind:'p',i}),title:nm(o),k:'pl'+i,z:320+i,
       });
     });
   }
@@ -1104,7 +1230,7 @@ function drawMap(){
       if(!show)return;
       const on=cur&&cur.kind==='h'&&cur.i===i,bg=h.ty==='P'?'#1A73E8':h.ty==='K'?'#E37400':'#9334E6';
       addMarker(h.p,`<span class="map-pin${on?' on':''}" style="--c:${bg}">${ico(SHICON[h.ty])}</span>`,{
-        click:()=>openPlace({kind:'h',i}),title:nm(h),z:340+i,
+        click:()=>openPlace({kind:'h',i}),title:nm(h),k:'sh'+i,z:340+i,
       });
     });
   }
@@ -1116,8 +1242,8 @@ function drawMap(){
       ['dry','fast'].forEach(k=>{
         const w=maxW(R,k,T),c=k==='dry'?brand:(w>=25?colv.avoid:w>=10?colv.watch:alt);
         const mid=routeMid(R[k]);
-        addMarker(mid,`<button class="route-bub${k===sel?' on':''}" style="--c:${c}" aria-pressed="${k===sel}" aria-label="${k==='dry'?t().best:t().fastest}, ${etaOf(R,k,T)} ${t().min}"><b>${etaOf(R,k,T)} ${t().min}</b><small>${t()[lvl(w)]}</small></button>`,{
-          click:()=>{if(sel!==k){sel=k;render()}},title:k==='dry'?t().best:t().fastest,offset:[0,-12],z:520,
+        addMarker(mid,`<span class="route-bub${k===sel?' on':''}" style="--c:${c}"><b>${etaOf(R,k,T)} ${t().min}</b><small>${t()[lvl(w)]}</small></span>`,{
+          click:()=>{if(sel!==k){sel=k;render()}},title:k==='dry'?t().best:t().fastest,label:`${k==='dry'?t().best:t().fastest}, ${etaOf(R,k,T)} ${t().min}`,pressed:k===sel,k:'rb-'+k,offset:[0,-12],z:520,
         });
       });
     }else{
@@ -1129,25 +1255,41 @@ function drawMap(){
     addMarker(objOf(cur).p,`<span class="dest-pin">${ico(cur.kind==='p'?'pin':'shelter')}</span>`,{title:nm(objOf(cur)),z:1200});
   }
 
-  const inNav=view==='nav'&&navPath,a=inNav?alongPath(navPath,navP):null,ll=a?[a.lat,a.lng]:HOME;
+  const inNav=view==='nav'&&navPath,a=inNav?alongPath(navPath,navP):null,ll=a?[a.lat,a.lng]:posNow();
   meLatLng=ll;
-  meMarker=addMarker(ll,`<div class="me-mark"><span class="me-halo"></span>${inNav?'<span class="me-arrow-wrap"><i class="me-arrow"></i></span>':''}<span class="me-dot"></span></div>`,{title:t().yourLoc,z:1000});
+  meMarker=addMarker(ll,`<div class="me-mark"><span class="me-halo"></span>${inNav?'<span class="me-arrow-wrap"><i class="me-arrow"></i></span>':''}<span class="me-dot"></span></div>`,{title:(!inNav&&userPos)?t().yourLoc:t().demoStart,z:1000});
   if(a&&meMarker){const w=meMarker.getElement()?.querySelector('.me-arrow-wrap');if(w)w.style.transform=`rotate(${a.bear}deg)`}
+  if(pinKey){const el=document.querySelector(`.chk-marker[data-k="${pinKey}"]`);if(el)try{el.focus({preventScroll:true})}catch(_){el.focus()}}
+  syncNavLoop();
+}
+function syncNavLoop(){
+  if(map&&view==='nav'&&navPath&&!navArrived)startLoop();
+  else stopLoop();
 }
 function loop(ts){
-  requestAnimationFrame(loop);
-  const dt=Math.min(.05,(ts-lastFrame)/1000||0);lastFrame=ts;
-  if(view==='nav'&&navPath&&map){
-    if(navP<1)navP=Math.min(1,navP+dt/52);
-    const a=alongPath(navPath,navP);meLatLng=[a.lat,a.lng];
-    if(meMarker){meMarker.setLngLat([a.lng,a.lat]);const w=meMarker.getElement()?.querySelector('.me-arrow-wrap');if(w)w.style.transform=`rotate(${a.bear}deg)`}
-    if(follow&&ts-lastPan>320){
-      map.easeTo({center:[a.lng,a.lat],zoom:Math.max(map.getZoom(),NAV_ZOOM),pitch:60,bearing:a.bear,duration:340,essential:true});
-      lastPan=ts;
-    }
-    if(ts-lastNavUI>160){navUI();lastNavUI=ts}
-    if(navP>=1&&!navArrived){navArrived=true;navUI()}
+  if(view!=='nav'||!navPath||!map){stopLoop();return}
+  const dt=Math.min(.05,lastFrame?(ts-lastFrame)/1000:0);lastFrame=ts;
+  if(navP<1)navP=Math.min(1,navP+dt/52);
+  const a=alongPath(navPath,navP);meLatLng=[a.lat,a.lng];
+  if(meMarker){meMarker.setLngLat([a.lng,a.lat]);const w=meMarker.getElement()?.querySelector('.me-arrow-wrap');if(w)w.style.transform=`rotate(${a.bear}deg)`}
+  /* Arrival is the end of the loop: one last UI update, no more easing or
+     throttled repaints while the rider is parked at the destination. */
+  if(navP>=1){navArrived=true;navUI();stopLoop();return}
+  if(follow&&ts-lastPan>320){
+    map.easeTo({center:[a.lng,a.lat],zoom:Math.max(map.getZoom(),NAV_ZOOM),pitch:60,bearing:a.bear,duration:340,essential:true});
+    lastPan=ts;
   }
+  if(ts-lastNavUI>160){navUI();lastNavUI=ts}
+  rafId=requestAnimationFrame(loop);
+}
+function startLoop(){
+  if(rafId||!map||view!=='nav'||!navPath||navArrived)return;
+  lastFrame=0;
+  rafId=requestAnimationFrame(loop);
+}
+function stopLoop(){
+  if(rafId)cancelAnimationFrame(rafId);
+  rafId=0;lastFrame=0;
 }
 function updateCompass(){
   if(!map)return;
@@ -1177,24 +1319,54 @@ function setSheet(px){
 }
 const snaps=()=>{const H=$('app').clientHeight;const short=H<520&&!isWide();
   return view==='explore'?(short?[96,110,Math.round(H*.82)]:[150,H*.46,H*.88]):view==='dir'?[H*.4,H*.72]:[H*.44,H*.8]};
-function openPlace(c){cur=c;view='place';showLay=false;if(isWide())setDrawer(true);render();setSheet(snaps()[0]);flyTo(objOf(c).p,c.kind==='s'?.8:1)}
-function openDir(c){if(c)cur=c;if(!cur){cur={kind:'p',i:1}}const o=objOf(cur);
-  if(mx(HOME,o.p)<60){toast(t().yourLoc);return}
-  R=buildRoute(cur);sel='dry';view='dir';showLay=false;if(isWide())setDrawer(true);render();setSheet(snaps()[0]);flyRoute()}
+/* Every forward view change stores the state it came from. Back pops one
+   snapshot and restores it, so places, shelters, directions and search all
+   return exactly where they were, route included. */
+let vstack=[];
+const viewSnap=()=>({view,cur,R,sel,sheetPx,q:$('q').value,T,mode});
+function pushView(){vstack.push(viewSnap())}
+function restoreView(s){
+  view=s.view;cur=s.cur;R=s.R;sel=s.sel;T=s.T;mode=s.mode;$('q').value=s.q;
+  if(isWide())setDrawer(true);
+  render();setSheet(s.sheetPx);
+  if(view==='place'&&cur)flyTo(objOf(cur).p,cur.kind==='s'?.8:1);
+  else if(view==='dir')flyRoute();
+  else if(view==='explore')camHome();
+}
+function openPlace(c){pushView();cur=c;view='place';showLay=false;if(isWide())setDrawer(true);render();setSheet(snaps()[0]);flyTo(objOf(c).p,c.kind==='s'?.8:1)}
+function openDir(c){const next=c||cur||{kind:'p',i:1},o=objOf(next);
+  if(mx(HOME,o.p)<60){toast(t().atDemoStart);return}
+  pushView();cur=next;R=buildRoute(cur);sel='dry';view='dir';showLay=false;if(isWide())setDrawer(true);render();setSheet(snaps()[0]);flyRoute()}
 function startNav(){
   /* The navigation view has nothing but the map and its own Exit button, so a
      missing map (MapLibre/WebGL failed to start) would trap the user: refuse
      to start and keep the directions controls on screen. */
   if(!map&&!initMap()){toast(t().mapUnavailable);return}
   if(!R)return;
+  /* Starting navigation means leaving now: the timeline's T is a departure
+     choice, so park it at Now and price the nav ETA against today's water. */
+  pushView();
+  if(T>0){T=0;if(cur)R=buildRoute(cur)}
   navPath=pathOf(R[sel]);navP=0;navArrived=false;follow=true;
   view='nav';render();
   /* 3D rider view: pitch 60, heading-up, zoomed in for the first turn. */
   if(map){const a=alongPath(navPath,0);map.easeTo({center:[a.lng,a.lat],zoom:Math.max(map.getZoom(),NAV_ZOOM),pitch:60,bearing:a.bear,duration:900,essential:true})}
   $('recenter').hidden=true;
+  startLoop();
 }
-function exitNav(){view='dir';navPath=null;navP=0;navArrived=false;follow=true;if(isWide())setDrawer(true);render();setSheet(snaps()[0]);flyRoute()}
-function back(){if(view==='nav')return exitNav();if(isWide())setDrawer(true);if(view==='dir'&&cur&&cur.kind!=='p'){view='place';render();setSheet(snaps()[0]);return}view='explore';cur=null;R=null;$('q').value='';render();setSheet(snaps()[1]);camHome()}
+function exitNav(){
+  stopLoop();
+  navPath=null;navP=0;navArrived=false;follow=true;
+  const s=vstack.pop();
+  if(s)restoreView(s);else{view='dir';render();setSheet(snaps()[0]);flyRoute()}
+}
+function back(){
+  if(view==='nav')return exitNav();
+  const s=vstack.pop();
+  if(s)return restoreView(s);
+  /* Explore is the root: Back only dismisses the search panel. */
+  if(view==='search'){view='explore';cur=null;R=null;$('q').value='';render();setSheet(snaps()[1]);camHome()}
+}
 
 let navEls=null;
 function navUI(){
@@ -1209,7 +1381,7 @@ function navUI(){
      from the animation loop would detach the Exit button mid-press and swallow
      the click. */
   if(!navEls||!$('navBot').contains(navEls.exit)){
-    $('navTop').innerHTML=`<div class="nt"><span class="ni"></span><div><div class="dist"></div><div class="st"></div></div></div><div class="then" hidden></div>`;
+    $('navTop').innerHTML=`<h1 class="h1 sr" tabindex="-1">${s.navHeading}</h1><div class="nt"><span class="ni"></span><div><div class="dist"></div><div class="st"></div></div></div><div class="then" hidden></div>`;
     $('navBot').innerHTML=`<div><div class="big"></div><div class="m"></div></div><button class="exit" id="exitNav"></button>`;
     navEls={ico:$('navTop').querySelector('.ni'),dist:$('navTop').querySelector('.dist'),st:$('navTop').querySelector('.st'),then:$('navTop').querySelector('.then'),big:$('navBot').querySelector('.big'),m:$('navBot').querySelector('.m'),exit:$('navBot').querySelector('.exit')};
   }
@@ -1233,10 +1405,44 @@ function row(c,right=''){const o=objOf(c),s=t();let icn,bg,fg;
   else if(c.kind==='s'){const lv=lvl(o.d[T]);icn='drop';bg=`color-mix(in srgb,${col[lv]} 22%,transparent)`;fg=col[lv]}
   else{icn='pin';bg='var(--chip)';fg='var(--ink)'}
   const sub=c.kind==='h'?s.type[o.ty]:c.kind==='s'?`${o.d[T]} cm · ${s[lvl(o.d[T])]}`:(o.sub||s.type.p);
-  return `<button class="row" data-open="${c.kind}${c.i}"><span class="ic" style="background:${bg};color:${fg}">${ico(icn)}</span><span><span class="t">${nm(o)}</span><span class="m">${sub}</span></span><span class="r">${right||fmtD(mx(HOME,o.p))}</span></button>`}
+  return `<button class="row" data-open="${c.kind}${c.i}"><span class="ic" style="background:${bg};color:${fg}">${ico(icn)}</span><span><span class="t">${nm(o)}</span><span class="m">${sub}</span></span><span class="r">${right||fmtD(mx(posNow(),o.p))}</span></button>`}
+
+/* render() replaces whole panels, which would drop focus to <body>. Remember
+   the focused control (by id, or its data attribute inside a known container)
+   and put it back after the rebuild. A view change moves focus to the new
+   panel's heading instead. */
+let lastRenderedView=null;
+const FOCUS_ATTRS=['data-cat','data-t','data-open','data-mode','data-r','data-lay'];
+function focusKey(){
+  const el=document.activeElement;
+  if(!el||el===document.body||el===document.documentElement)return null;
+  const pin=el.closest&&el.closest('.chk-marker');
+  if(pin&&pin.dataset.k)return {pin:pin.dataset.k};
+  const box=el.closest&&el.closest('#chips,#stormSeg,#pane,#dirTop,#spanel,#layers');
+  if(!box)return null;
+  let sel=el.id&&el.id!==box.id?'#'+el.id:null;
+  if(!sel){const a=FOCUS_ATTRS.find(a=>el.hasAttribute(a));if(a)sel=`[${a}="${el.getAttribute(a)}"]`}
+  return sel?{box:box.id,sel}:null;
+}
+function focusBack(f){
+  if(!f)return;
+  let el=null;
+  if(f.pin)el=document.querySelector(`.chk-marker[data-k="${f.pin}"]`);
+  else if(f.box){const box=$(f.box);if(box)try{el=f.sel?box.querySelector(f.sel):box}catch(_){}}
+  if(el&&el.isConnected)el.focus();
+}
+const activePanel=()=>view==='search'?$('spanel'):view==='nav'?$('navTop'):$('pane');
+function focusHeading(){
+  const p=activePanel();
+  if(!p)return;
+  const tgt=p.querySelector('.h1')||p;
+  try{tgt.focus({preventScroll:false})}catch(_){tgt.focus()}
+}
 
 function render(){
   const s=t();
+  const prevView=lastRenderedView,keep=prevView===view?focusKey():null;
+  lastRenderedView=view;
   document.documentElement.lang=lang==='km'?'km':'en';
   const dt=$('drawerTog');
   if(dt){dt.setAttribute('aria-expanded',String(drawerOpen));dt.setAttribute('aria-label',drawerOpen?s.collapse:s.expand);dt.title=drawerOpen?s.collapse:s.expand}
@@ -1284,11 +1490,11 @@ function render(){
   $('navTop').hidden=$('navBot').hidden=view!=='nav';$('recenter').hidden=view!=='nav'||follow;$('recenter').innerHTML=ico('nav')+s.recenter;
   // layers
   $('layers').hidden=!showLay;
-  $('layers').innerHTML=`<h3>${s.layers}</h3><button class="lay trow" data-lay="traffic" aria-pressed="${lay.traffic}" aria-label="${s.lTraffic}"><span class="sq">${ico('car')}</span><span class="tx">${s.lTraffic}<small>${s.lTrafficSub}</small></span><span class="sw" aria-hidden="true"></span></button>`+[['flood','drop',s.lFlood],['shelters','shelter',s.lShelters],['places','pin',s.lPlaces],['b3d','cube',s.l3d],['radar','cloud',s.lRadar]].map(([k,i,l])=>`<button class="lay" data-lay="${k}" aria-pressed="${lay[k]}" aria-label="${l}"><span class="sq">${ico(i)}</span>${l}</button>`).join('');
+  $('layers').innerHTML=`<h3>${s.layers}</h3><button class="lay trow" data-lay="traffic" aria-pressed="${lay.traffic}" aria-label="${s.lTraffic}"><span class="sq">${ico('car')}</span><span class="tx">${s.lTraffic}<small>${s.lTrafficSub}</small></span><span class="sw" aria-hidden="true"></span></button>`+(lay.traffic&&TRAFFIC_ROADS?`<div class="tleg" role="list" aria-label="${s.lTraffic}"><span role="listitem"><i style="--c:var(--tflow)" aria-hidden="true"></i>${s.tFlow}</span><span role="listitem"><i style="--c:var(--tslow)" aria-hidden="true"></i>${s.tSlow}</span><span role="listitem" class="j"><i style="--c:var(--tjam)" aria-hidden="true"></i>${s.tJam}</span></div>`:'')+[['flood','drop',s.lFlood],['shelters','shelter',s.lShelters],['places','pin',s.lPlaces],['b3d','cube',s.l3d],['radar','cloud',s.lRadar]].map(([k,i,l])=>`<button class="lay" data-lay="${k}" aria-pressed="${lay[k]}" aria-label="${l}"><span class="sq">${ico(i)}</span>${l}</button>`).join('');
   // directions top
   $('dirTop').hidden=view!=='dir';
   if(view==='dir'){const o=objOf(cur);
-    $('dirTop').innerHTML=`<div class="dir-row"><button class="ibtn" id="dBack" aria-label="Back">${ico('back')}</button><div class="fields"><div class="field"><span class="d" style="background:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)"></span>${s.yourLoc}</div><button class="field" id="dTo"><span class="d" style="background:#EA4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg)"></span>${nm(o)}</button></div><button class="ibtn" id="dSwap" aria-label="Swap" disabled>${ico('swap')}</button></div>
+    $('dirTop').innerHTML=`<div class="dir-row"><button class="ibtn" id="dBack" aria-label="Back">${ico('back')}</button><div class="fields"><div class="field"><span class="d" style="background:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)"></span>${s.fromDemo}</div><button class="field" id="dTo"><span class="d" style="background:#EA4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg)"></span>${nm(o)}</button></div><button class="ibtn" id="dSwap" aria-label="Swap" disabled>${ico('swap')}</button></div>
     <div class="modes">${['moto','car','tuk','walk'].map((m,i)=>{
       const prev=mode;mode=i;const e=etaOf(R,'dry',T);mode=prev;
       return `<button class="mode" data-mode="${i}" aria-pressed="${mode===i}" aria-label="${s.modes[i]}, ${e} ${s.min}">${ico(m)}${e} ${s.min}</button>`}).join('')}</div>`}
@@ -1296,39 +1502,61 @@ function render(){
   if(inSearch){const q=$('q').value.trim().toLowerCase();
     const all=[...places.map((o,i)=>({kind:'p',i})).filter(c=>c.i>0),...shelters.map((o,i)=>({kind:'h',i})),...spots.map((o,i)=>({kind:'s',i}))];
     const res=q?all.filter(c=>{const o=objOf(c);return (o.n+' '+o.k+' '+(o.sub||'')+' '+(c.kind==='h'?s.type[o.ty]:'')).toLowerCase().includes(q)}):null;
-    $('spanel').innerHTML=q?`<div class="sec">${s.results}</div><div class="list">${res.length?res.map(c=>row(c)).join(''):`<div class="sub" style="padding:12px 0">${s.none}</div>`}</div>`
-      :`<div class="sec">${s.recents}</div><div class="list">${[1,2,3,4,5,6].map(i=>row({kind:'p',i},ico('clock','style="width:16px;height:16px;color:var(--mute)"'))).join('')}</div>`;}
+    $('spanel').innerHTML=`<h1 class="h1 sr" tabindex="-1">${s.search}</h1>`+(q?`<div class="sec">${s.results}</div><div class="list">${res.length?res.map(c=>row(c)).join(''):`<div class="sub" style="padding:12px 0">${s.none}</div>`}</div>`
+      :`<div class="sec">${s.recents}</div><div class="list">${[1,2,3,4,5,6].map(i=>row({kind:'p',i},ico('clock','style="width:16px;height:16px;color:var(--mute)"'))).join('')}</div>`);}
   // sheet
   let h='';
   if(view==='explore'){
     const list=cat<0?null:cat===3?spots.map((o,i)=>({kind:'s',i})).sort((a,b)=>spots[b.i].d[T]-spots[a.i].d[T]):shelters.map((o,i)=>({kind:'h',i})).filter(c=>cat===0||(cat===1&&shelters[c.i].ty==='P')||(cat===2&&shelters[c.i].ty==='K'));
-    h+=`<div class="rain"><span class="ico">${ico('cloud')}</span><span><b>${T?s.rainNow(T):s.rainSoon}</b><span class="sub">${s.rainSub}</span></span></div>${seg()}`;
+    h+=`<h1 class="h1 sr" tabindex="-1">${s.explore}</h1><div class="rain"><span class="ico">${ico('cloud')}</span><span><b>${T?s.rainNow(T):s.rainSoon}</b><span class="sub">${s.rainSub}</span></span></div>${seg()}`;
     if(list)h+=`<div class="sec">${s.chips[cat]}</div><div class="list">${list.map(c=>row(c)).join('')}</div>`;
     else{const top=spots.map((o,i)=>({kind:'s',i})).sort((a,b)=>spots[b.i].d[T]-spots[a.i].d[T]).slice(0,3);
       h+=`<div class="sec">${s.alerts}</div><div class="list">${top.map(c=>row(c)).join('')}</div>`;
-      const near=shelters.map((o,i)=>({kind:'h',i})).sort((a,b)=>mx(HOME,shelters[a.i].p)-mx(HOME,shelters[b.i].p)).slice(0,4);
+      const near=shelters.map((o,i)=>({kind:'h',i})).sort((a,b)=>mx(posNow(),shelters[a.i].p)-mx(posNow(),shelters[b.i].p)).slice(0,4);
       h+=`<div class="sec">${s.shelters}</div><div class="list">${near.map(c=>row(c)).join('')}</div>`;
       h+=`<div class="list">${row({kind:'p',i:0},'')}</div>`;}
     if(window._dp)h+=`<button class="act" id="install">${ico('download')}${s.install}</button>`;
+    else if(iosHint)h+=`<div class="act ios"><span>${s.installIos}</span><button class="dismiss" id="iosDismiss" aria-label="${s.dismiss}">${ico('close')}</button></div>`;
     h+=`<div class="note">${s.demo}</div>`;
   }else if(view==='place'){
     const o=objOf(cur),k=cur.kind;const nd=k==='s'?{s:o}:nearDepth(o.p);const lv=lvl(nd.s.d[T]);
     const sub=k==='h'?s.type[o.ty]+' · '+s.open:k==='s'?s.type.s:(o.sub||s.type.p);
-    h+=`<div><h1 class="h1">${nm(o)}</h1><div class="sub">${sub} · ${fmtD(mx(HOME,o.p))} ${s.away}</div></div>`;
-    h+=`<span class="status" style="color:${col[lv]}"><i></i>${k==='s'?`${o.d[T]} cm · ${s[lv]}`:`${s.nearRisk}: ${s[lv]}`}</span>`;
-    h+=`<div class="acts">${k!=='s'?`<button class="act pri" id="pDir">${ico('dir','style="color:#fff"')}${s.dir}</button><button class="act" id="pStart">${ico('nav')}${s.start}</button>`:`<button class="act ${alertsOn[cur.i]?'pri':''}" id="pAlert">${ico('bell')}${alertsOn[cur.i]?s.alertOn:s.alertMe}</button>`}<button class="act" id="pSave">${ico('star',saved[k+cur.i]?'style="fill:currentColor"':'')}${saved[k+cur.i]?s.saved:s.save}</button><button class="act" id="pShare">${ico('share')}${s.share}</button></div>`;
+    h+=`<div><h1 class="h1" tabindex="-1">${nm(o)}</h1><div class="sub">${sub} · ${fmtD(mx(posNow(),o.p))} ${awayLbl()}</div></div>`;
+    h+=`<span class="status" style="color:${ink[lv]}"><i></i>${k==='s'?`${o.d[T]} cm · ${s[lv]}`:`${s.nearRisk}: ${s[lv]}`}</span>`;
+    h+=`<div class="acts">${k!=='s'?`<button class="act pri" id="pDir">${ico('dir','style="color:#fff"')}${s.dir}</button><button class="act" id="pStart">${ico('nav')}${T?s.startNow:s.start}</button>`:`<button class="act" id="pAlert">${ico('bell')}${s.alertMe}<span class="pv">${s.alertPreview}</span></button>`}<button class="act" id="pSave">${ico('star',saved[k+cur.i]?'style="fill:currentColor"':'')}${saved[k+cur.i]?s.saved:s.save}</button><button class="act" id="pShare">${ico('share')}${s.share}</button></div>`;
     const sp=nd.s,mxd=Math.max(45,...sp.d);
     h+=`<div class="sec">${s.forecast} · ${nm(sp)}</div><div class="bars">${sp.d.map((d,i)=>`<div class="bar"><b>${d}</b><span style="height:${Math.max(4,d/mxd*60)}px;background:${col[lvl(d)]};opacity:${i===T?1:.45}"></span>${i?'+'+i*15:s.now}</div>`).join('')}</div>${seg()}`;
   }else if(view==='dir'){
     const card=k=>{const n=k==='dry'?R.hitF.filter(i=>!R.hitD.includes(i)).length:R.hitF.length;const w=maxW(R,k,T),lv=lvl(w);const e=etaOf(R,k,T);
-      return `<button class="route" data-r="${k}" aria-pressed="${sel===k}" style="--c:${k==='dry'?'var(--brand)':'var(--mute)'}"><span class="rn">${k==='dry'?s.best:s.fastest}</span><span class="eta">${e}<small>${s.min}</small></span><span class="m">${(k==='dry'?R.dk:R.fk).toFixed(1)} ${s.km} · ${clock(e+T*15)} ${s.arr}</span><span class="m" style="color:${col[lv]};font-weight:600">${k==='dry'?s.avoids(n):s.fastSub(R.hitF.filter(i=>spots[i].d[T]>=10).length)} · ${s.water} ${w} cm</span></button>`};
-    h+=seg()+card('dry')+card('fast');
-    h+=`<button class="go" id="go">${ico('nav')}${s.start}</button><div class="note">${s.demo}</div>`;
+      return `<button class="route" data-r="${k}" aria-pressed="${sel===k}" style="--c:${k==='dry'?'var(--brand)':'var(--mute)'}"><span class="rn">${k==='dry'?s.best:s.fastest}</span><span class="eta">${e}<small>${s.min}</small></span><span class="m">${(k==='dry'?R.dk:R.fk).toFixed(1)} ${s.km} · ${clock(e+T*15)} ${s.arr}</span><span class="m" style="color:${ink[lv]};font-weight:600">${k==='dry'?s.avoids(n):s.fastSub(R.hitF.filter(i=>spots[i].d[T]>=10).length)} · ${s.water} ${w} cm</span></button>`};
+    h+=`<h1 class="h1 sr" tabindex="-1">${s.dir}</h1>${seg()}${card('dry')}${card('fast')}`;
+    h+=`<button class="go" id="go">${ico('nav')}${T?s.startNow:s.start}</button><div class="note">${s.demo}</div>`;
   }
   $('pane').innerHTML=h;
   drawMap();
   if(view==='nav')navUI();
   layoutRail();
+  if(prevView&&prevView!==view)focusHeading();
+  else focusBack(keep);
+}
+
+/* ---------- locate · one fix per tap, held in memory ---------- */
+/* Nothing here is persisted or transmitted. A fix inside Phnom Penh becomes the
+   blue marker and the "away" distances; every failure keeps the Demo start
+   marker at HOME and says why, rather than pretending HOME is the rider. */
+function locateMe(){
+  const fallback=msg=>{userPos=null;render();toast(msg);flyTo(HOME,.8)};
+  if(!navigator.geolocation){fallback(t().locUnsupported);return}
+  try{
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const b=PP_BOUNDS,ll=[pos.coords.latitude,pos.coords.longitude];
+      if(ll[0]<b.s||ll[0]>b.n||ll[1]<b.w||ll[1]>b.e){fallback(t().locOutside);return}
+      userPos=ll;render();toast(t().yourLoc);flyTo(ll,1);
+    },err=>{
+      const c=err&&err.code;
+      fallback(c===1?t().locOff:c===3?t().locTimeout:t().locUnavailable);
+    },{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+  }catch(_){fallback(t().locUnavailable)}
 }
 
 /* ---------- events ---------- */
@@ -1340,7 +1568,7 @@ function toggleTheme(){
 }
 function openSearch(){
   if(view==='nav')return;
-  if(view!=='search'){view='search';$('q').value='';render()}
+  if(view!=='search'){pushView();view='search';$('q').value='';render()}
   $('q').focus();
 }
 function toggleLayers(){
@@ -1363,23 +1591,24 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='layBtn')showLay=!showLay;
   else if(b.id==='themeBtn'){toggleTheme();return}
   else if(b.id==='compass'){compassAction();return}
-  else if(b.id==='locate'){flyTo(HOME,.8);toast(s0().yourLoc+' · '+nm(places[0]));return}
+  else if(b.id==='locate'){locateMe();return}
   else if(b.id==='dirFab'){openDir(cur||{kind:'p',i:1});return}
   else if(b.id==='sBack'||b.id==='dBack'){back();return}
   else if(b.id==='dTo'){openSearch();return}
   else if(b.id==='pDir'){openDir();return}
   else if(b.id==='pStart'){openDir();startNav();return}
   else if(b.id==='pSave'){const k=cur.kind+cur.i;saved[k]=!saved[k];toast(saved[k]?s0().saved:'—')}
-  else if(b.id==='pAlert'){alertsOn[cur.i]=!alertsOn[cur.i]}
+  else if(b.id==='pAlert'){toast(t().alertPilot);return}
   else if(b.id==='pShare'){const txt=`${nm(objOf(cur))} · Chrok`;try{navigator.clipboard.writeText(txt).then(()=>toast(s0().copied),()=>toast(txt))}catch(_){toast(txt)};return}
   else if(b.id==='go'){startNav();return}
   else if(b.id==='exitNav'){exitNav();return}
   else if(b.id==='recenter'){follow=true}
   else if(b.id==='install'&&window._dp){window._dp.prompt();window._dp=null}
+  else if(b.id==='iosDismiss'){iosHint=false;try{localStorage.setItem('chrok-ios-hint','1')}catch(_){}}
   render();});
 const s0=()=>t();
-$('q').addEventListener('focus',()=>{if(view!=='search'){view='search';if(!$('q').value||cur)$('q').value='';render()}});
-$('q').addEventListener('input',()=>{if(view!=='search')view='search';render()});
+$('q').addEventListener('focus',()=>{if(view!=='search')openSearch()});
+$('q').addEventListener('input',()=>{if(view!=='search'){pushView();view='search'}render()});
 $('q').addEventListener('keydown',e=>{
   /* First Escape only leaves the field; the window handler then stages
      close-layers and back. */
@@ -1438,11 +1667,13 @@ syncViewport();
 syncDrawerWidth();
 setDrawer(true);
 setSheet(snaps()[1]);
+/* PWA wiring first, so a render or map failure can never disable offline or install. */
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+loadTrafficRoads();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._dp=e;render()});
 render();
 camHome(true);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layoutRail();if(map)map.resize()}).catch(()=>{});
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._dp=e;render()});
 </script>
 </body>
 </html>
