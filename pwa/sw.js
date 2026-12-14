@@ -5,7 +5,7 @@
    OpenFreeMap styles, glyphs, sprites and vector tiles are runtime cached, so
    a map you have already viewed still paints when the network drops. */
 
-const VERSION = 'v14';
+const VERSION = 'v16';
 
 /* Cache Storage is shared by every app on this origin (all GitHub Pages
    projects of the account), so every cache this worker owns starts with
@@ -25,6 +25,7 @@ const NAV_TIMEOUT_MS = 3000;
 const PRECACHE = [
   './',
   './index.html',
+  './traffic-roads.json',
   './icon.svg',
   './icon-180.png',
   './icon-192.png',
