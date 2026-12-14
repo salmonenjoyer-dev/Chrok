@@ -52,6 +52,28 @@ test('first load has no errors and registers the service worker', async ({ page 
   await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
 });
 
+test('the CSP allows the map and its worker with no violations', async ({ page }) => {
+  /* Collect violations from the first parsed document on: a blocked inline
+     script, worker, glyph, sprite or tile would land here. */
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (event) => {
+      window.__cspViolations.push(
+        `${event.violatedDirective} blocked ${event.blockedURI || 'inline'}`,
+      );
+    });
+  });
+
+  await page.goto('./');
+
+  /* style.load draws the markers, so the same wait as the first-load test also
+     proves the map style, worker and tile fetches passed the policy. */
+  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+
+  const violations = await page.evaluate(() => window.__cspViolations);
+  expect(violations, 'CSP violations').toEqual([]);
+});
+
 test('theme toggle swaps the map style', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
