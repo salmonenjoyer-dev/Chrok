@@ -115,7 +115,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .chip svg.i{width:16px;height:16px}
 .chip[aria-pressed=true]{background:var(--brand-fill);color:#fff;border-color:transparent}
 .dir-top{border-radius:22px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px}
-.dir-row{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px}
+.dir-row{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:6px}
 .fields{display:flex;flex-direction:column;gap:6px}
 .field{display:flex;align-items:center;gap:10px;background:var(--chip);border-radius:12px;padding:10px 12px;min-height:44px;font-weight:500;text-align:left;width:100%}
 .field .d{width:10px;height:10px;border-radius:50%;flex:none}
@@ -223,6 +223,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .navbot .m{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .exit{margin-left:auto;background:#DC2626;color:#fff;border-radius:999px;padding:12px 20px;min-height:44px;font-weight:700}
 .recenter{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(110px + env(safe-area-inset-bottom,0px));border-radius:999px;padding:12px 18px;min-height:44px;font-weight:600;display:flex;gap:6px;align-items:center}
+.mapnote{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;border-radius:18px;padding:10px 12px 10px 16px;font-weight:600;font-size:13px;max-width:calc(100% - 100px);width:max-content}
+.mapnote[hidden]{display:none}
+.map-fallback .mapretry{pointer-events:auto;margin-top:6px}
 .toast{position:absolute;z-index:9;left:max(12px,env(safe-area-inset-left,0px));right:calc(84px + env(safe-area-inset-right,0px));bottom:calc(var(--sheetH) + 116px + var(--kb,0px));transform:none;margin-inline:auto;width:max-content;border-radius:18px;padding:11px max(16px,env(safe-area-inset-right,0px)) 11px max(16px,env(safe-area-inset-left,0px));font-weight:600;font-size:13px;line-height:1.35;text-align:center;max-width:calc(100% - 100px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));box-sizing:border-box;pointer-events:none;transition:opacity .3s}
 
 /* storm forecast scrubber — sits in the gap between the attribution line and
@@ -237,7 +240,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .storm.stow,#layers:not([hidden])~.storm{opacity:0;pointer-events:none}
 @media (max-width:380px){.storm .sic{width:28px;height:28px}.storm button{padding:0 4px;font-size:11.5px}.storm{gap:3px}}
 @media (max-width:767px) and (max-height:520px){.app[data-view="dir"] .storm{display:none}.top{top:calc(4px + env(safe-area-inset-top,0px));gap:6px}.chips{padding:0 2px 2px}.storm{bottom:calc(var(--sheetH) + 48px)}.toast{bottom:calc(var(--sheetH) + 108px);font-size:12px;padding:9px 14px}}
-@media (max-width:767px) and (max-height:720px){.fab-r.high{flex-direction:row;align-items:center}}
+@media (max-width:767px) and (max-height:720px){.fab-r.high{flex-direction:row;align-items:center}.layers{margin-right:0;width:min(356px,calc(100% - 24px));max-height:calc(100% - var(--lt,184px) - var(--sheetH) - 8px);overflow-y:auto;overscroll-behavior:contain}}
+@media (max-width:767px) and (max-height:520px){.app[data-view="dir"] #fabTop{display:none}.fab-r.low{flex-direction:row-reverse;align-items:center}.layers{margin-right:172px;width:calc(100% - 196px)}}
 @media (max-width:360px){.layers{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px;width:calc(100% - 70px)}.lay span.sq{width:42px;height:42px;border-radius:12px}.lay{font-size:9.5px;gap:5px}}
 
 /* Press and hover feedback. Touch gets a small press-in scale, pointers get
@@ -355,6 +359,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="navtop" id="navTop" hidden tabindex="-1"></div>
   <button class="recenter glass" id="recenter" hidden></button>
   <div class="navbot glass" id="navBot" hidden></div>
+  <div class="mapnote glass" id="mapNote" role="status" hidden><span id="mapNoteT"></span><button class="act" id="mapNoteB" data-retry>Retry</button></div>
   <div class="toast glass" id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
@@ -372,7 +377,6 @@ const IC={
  car:'<path d="M4 16v-4l2-5h12l2 5v4z"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/>',
  tuk:'<path d="M4 15V7h9l4 5h3v3z"/><circle cx="6.5" cy="16.5" r="1.8"/><circle cx="17" cy="16.5" r="1.8"/>',
  walk:'<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-7 3 3v4M8 12l3-4 3 1 2 3M12 14l-1-6"/>',
- swap:'<path d="M7 4v16M7 4L4 7M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/>',
  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
  share:'<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
  nav:'<path d="M12 2l7 19-7-4-7 4z" fill="currentColor"/>',
@@ -415,7 +419,7 @@ const L10N={
   forecast:'Water depth forecast (cm)',nearRisk:'Nearby streets',demo:'Demo · simulated forecasts and places',install:'Install Chrok on this phone',installIos:'Install: tap Share, then Add to Home Screen',dismiss:'Dismiss',
   arrived:'You have arrived',modes:['Motorbike','Car','Tuk-tuk','Walk'],away:'from you',awayDemo:'from Demo start',
   steps:['Head north on St. 289','Turn right onto Russian Blvd','Keep left past Phsar Thmei','Turn right onto Norodom Blvd','Arrive at'],m:'m',km:'km',
-  rerouted:'Flooding ahead · staying on dry route',storm:'Storm forecast',stormNow:'Raining now · flooding still rising',explore:'Explore',navHeading:'Navigation',mapUnavailable:'Map unavailable',styleOffline:'Map style unavailable · kept the current theme'},
+  rerouted:'Flooding ahead · staying on dry route',storm:'Storm forecast',stormNow:'Raining now · flooding still rising',explore:'Explore',navHeading:'Navigation',mapUnavailable:'Map unavailable',mapSlow:'Map is taking longer than usual to load',retry:'Retry',installFailed:"Couldn't open the install prompt",styleOffline:'Map style unavailable · kept the current theme'},
  km:{search:'ស្វែងរកក្នុងភ្នំពេញ',chips:['ទីជម្រក','ស្ថានីយ៍ប្រេង','ផ្សារ','ការជូនដំណឹងទឹកលិច'],
   rainSoon:'ភ្លៀងខ្លាំងក្នុង ១៨ នាទី',rainNow:t=>`កំពុងភ្លៀង · ព្យាករណ៍ +${t*15} នាទី`,rainSub:'ពពកភ្លៀងកំពុងរំកិលពីសែនសុខ',
   leave:'ចេញ',now:'ឥឡូវ',alerts:'ទឹកលិចជិតអ្នក',shelters:'ទីជម្រកមានដំបូលជិតៗ',
@@ -430,7 +434,7 @@ const L10N={
   forecast:'ការព្យាករណ៍កម្ពស់ទឹក (cm)',nearRisk:'ផ្លូវជិតៗ',demo:'សាកល្បង · ទិន្នន័យក្លែងធ្វើ',install:'ដំឡើង Chrok លើទូរស័ព្ទនេះ',installIos:'ដំឡើង៖ ចុច ចែករំលែក រួច បន្ថែមទៅអេក្រង់ដើម',dismiss:'បិទ',
   arrived:'អ្នកបានមកដល់',modes:['ម៉ូតូ','ឡាន','តុកតុក','ដើរ'],away:'ពីអ្នក',awayDemo:'ពីចំណុចចាប់ផ្តើមសាកល្បង',
   steps:['ទៅខាងជើងតាមផ្លូវ ២៨៩','បត់ស្តាំចូលមហាវិថីសហព័ន្ធរុស្ស៊ី','ទៅឆ្វេងហួសផ្សារធំថ្មី','បត់ស្តាំចូលមហាវិថីនរោត្តម','ដល់'],m:'ម',km:'គម',
-  rerouted:'មានទឹកលិចខាងមុខ · បន្តផ្លូវស្ងួត',storm:'ការព្យាករណ៍ភ្លៀង',stormNow:'កំពុងភ្លៀង · ទឹកនៅតែឡើង',explore:'រុករក',navHeading:'ការណែនាំផ្លូវ',mapUnavailable:'ផែនទីមិនអាចប្រើបាន',styleOffline:'មិនអាចផ្ទុកផែនទីបាន · រក្សារចនាប័ទ្មបច្ចុប្បន្ន'}};
+  rerouted:'មានទឹកលិចខាងមុខ · បន្តផ្លូវស្ងួត',storm:'ការព្យាករណ៍ភ្លៀង',stormNow:'កំពុងភ្លៀង · ទឹកនៅតែឡើង',explore:'រុករក',navHeading:'ការណែនាំផ្លូវ',mapUnavailable:'ផែនទីមិនអាចប្រើបាន',mapSlow:'ផែនទីកំពុងផ្ទុកយឺតជាងធម្មតា',retry:'ព្យាយាមម្តងទៀត',installFailed:'មិនអាចបើកប្រអប់ដំឡើងបានទេ',styleOffline:'មិនអាចផ្ទុកផែនទីបាន · រក្សារចនាប័ទ្មបច្ចុប្បន្ន'}};
 
 /* ---------- data (demo) ---------- */
 const HOME=[11.5720,104.8970];
@@ -593,27 +597,38 @@ const RADAR_COORDS=[[104.85,11.64],[105.00,11.64],[105.00,11.48],[104.85,11.48]]
 const RADAR_OPACITY=[.24,.34,.45,.58];
 const emptyFC=()=>({type:'FeatureCollection',features:[]});
 let map=null,mapReady=false,mapFailed=false,baseTheme=null,meMarker=null,meLatLng=null,navPath=null,navArrived=false,lastPan=0,lastNavUI=0,lastFrame=0,mapWatchdog=0,rafId=0;
-let markers=[],radarStep=-1,radarCache={};
+let mapSlow=false,markers=[],radarStep=-1,radarCache={};
 const themeMq=matchMedia('(prefers-color-scheme: dark)');
 const effectiveTheme=()=>{const v=document.documentElement.dataset.theme;return v==='light'||v==='dark'?v:(themeMq.matches?'dark':'light')};
+const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isDark=()=>effectiveTheme()==='dark';
 
 function hasWebGL(){
   try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(_){return false}
 }
+const fbHTML=()=>`<div class="map-fallback">${ico('cube')}<b>${t().mapUnavailable}</b>${window.maplibregl&&hasWebGL()?`<button class="act mapretry" id="mapRetry">${t().retry}</button>`:''}</div>`;
 function mapFallback(){
   if(mapFailed)return;
-  mapFailed=true;mapReady=false;
+  mapFailed=true;mapReady=false;mapSlow=false;
   if(map){try{map.remove()}catch(_){}map=null}
   markers=[];meMarker=null;
   const el=$('map');
-  if(el)el.innerHTML=`<div class="map-fallback">${ico('cube')}<b>${t().mapUnavailable}</b></div>`;
+  if(el)el.innerHTML=fbHTML();
+  render();
+}
+function mapRetry(){
+  clearTimeout(mapWatchdog);
+  mapFailed=false;mapReady=false;mapSlow=false;
+  if(map){try{map.remove()}catch(_){}map=null}
+  markers=[];meMarker=null;
+  const el=$('map');if(el)el.innerHTML='';
+  initMap();render();
 }
 function initMap(){
   if(map)return true;
   if(mapFailed)return false;
   const el=$('map');
-  if(!window.maplibregl||!hasWebGL()){mapFailed=true;if(el)el.innerHTML=`<div class="map-fallback">${ico('cube')}<b>${t().mapUnavailable}</b></div>`;return false}
+  if(!window.maplibregl||!hasWebGL()){mapFailed=true;if(el)el.innerHTML=fbHTML();return false}
   baseTheme=effectiveTheme();
   try{
     map=new maplibregl.Map({
@@ -654,7 +669,7 @@ function initMap(){
   map.on('pitch',updateCompass);
   if(window.ResizeObserver)new ResizeObserver(()=>{if(map)map.resize()}).observe(el);
   else addEventListener('resize',()=>{if(map)map.resize()});
-  mapWatchdog=setTimeout(()=>{if(!mapReady&&map&&!mapFailed)mapFallback()},25000);
+  mapWatchdog=setTimeout(()=>{if(!mapReady&&map&&!mapFailed){mapSlow=true;render()}},25000);
   window._chrokMap=map;
   return true;
 }
@@ -680,6 +695,7 @@ function labelAnchorId(){
 function onStyleLoad(){
   if(!map)return;
   clearTimeout(mapWatchdog);
+  if(mapSlow){mapSlow=false;render()}
   radarStep=-1;
   /* Traffic colours come from the theme's CSS tokens, so rebuild on every style swap. */
   trafficCache.clear();
@@ -1035,12 +1051,12 @@ function camHome(instant){
   if(!map)return;
   const cam={...CAMERA_HOME,padding:framePadding()};
   if(instant)map.jumpTo(cam);
-  else map.flyTo({...cam,duration:900,essential:true});
+  else map.flyTo({...cam,duration:reduceMotion()?0:900,essential:true});
 }
 function flyTo(ll,dist=1){
   if(!map)return;
   const z=dist<1?15.8:15.2;
-  map.flyTo({center:[ll[1],ll[0]],zoom:z,padding:framePadding(),duration:750,essential:true});
+  map.flyTo({center:[ll[1],ll[0]],zoom:z,padding:framePadding(),duration:reduceMotion()?0:750,essential:true});
 }
 /* cameraForBounds with large asymmetric padding is unreliable (it can pick a
    wildly zoomed-out camera on tall tablets). Fit the route at padding 0, measure
@@ -1084,7 +1100,7 @@ function flyRoute(){
   const pitch=map.getPitch(),bearing=map.getBearing();
   const fit=fitCamera(b,{top,left,right,bottom},pitch,bearing);
   if(!fit)return;
-  map.flyTo({center:fit.center,zoom:fit.zoom,padding:{top,left,right,bottom},pitch,bearing,duration:850,essential:true});
+  map.flyTo({center:fit.center,zoom:fit.zoom,padding:{top,left,right,bottom},pitch,bearing,duration:reduceMotion()?0:850,essential:true});
 }
 function radarURL(step){
   if(radarCache[step])return radarCache[step];
@@ -1276,7 +1292,7 @@ function loop(ts){
      throttled repaints while the rider is parked at the destination. */
   if(navP>=1){navArrived=true;navUI();stopLoop();return}
   if(follow&&ts-lastPan>320){
-    map.easeTo({center:[a.lng,a.lat],zoom:Math.max(map.getZoom(),NAV_ZOOM),pitch:60,bearing:a.bear,duration:340,essential:true});
+    map.easeTo({center:[a.lng,a.lat],zoom:Math.max(map.getZoom(),NAV_ZOOM),pitch:60,bearing:a.bear,duration:reduceMotion()?0:340,essential:true});
     lastPan=ts;
   }
   if(ts-lastNavUI>160){navUI();lastNavUI=ts}
@@ -1301,7 +1317,7 @@ function updateCompass(){
 function compassAction(){
   if(!map)return;
   const pitch=map.getPitch()>8?0:52;
-  map.easeTo({bearing:0,pitch,duration:650,essential:true});
+  map.easeTo({bearing:0,pitch,duration:reduceMotion()?150:650,essential:true});
 }
 /* ---------- UI ---------- */
 function setSheet(px){
@@ -1350,7 +1366,7 @@ function startNav(){
   navPath=pathOf(R[sel]);navP=0;navArrived=false;follow=true;
   view='nav';render();
   /* 3D rider view: pitch 60, heading-up, zoomed in for the first turn. */
-  if(map){const a=alongPath(navPath,0);map.easeTo({center:[a.lng,a.lat],zoom:Math.max(map.getZoom(),NAV_ZOOM),pitch:60,bearing:a.bear,duration:900,essential:true})}
+  if(map){const a=alongPath(navPath,0);map.easeTo({center:[a.lng,a.lat],zoom:Math.max(map.getZoom(),NAV_ZOOM),pitch:60,bearing:a.bear,duration:reduceMotion()?0:900,essential:true})}
   $('recenter').hidden=true;
   startLoop();
 }
@@ -1461,10 +1477,10 @@ function render(){
   $('fabTop').hidden=inSearch;$('fabBot').hidden=inSearch||view==='nav';
   $('layBtn').hidden=view==='nav';$('compass').hidden=view==='nav';
   if(isWide()){
-    $('fabTop').style.top='';$('layers').style.top='';
+    $('fabTop').style.top='';$('layers').style.top='';$('layers').style.removeProperty('--lt');
   }else{
     const fabTopPx=view==='dir'?214:view==='place'?76:128;
-    $('fabTop').style.top=fabTopPx+'px';$('layers').style.top=(innerHeight<=720?fabTopPx+58:fabTopPx)+'px';
+    $('fabTop').style.top=fabTopPx+'px';const lt=innerHeight<=520?(view==='dir'?fabTopPx:68):innerHeight<=720?fabTopPx+58:fabTopPx;$('layers').style.top=lt+'px';$('layers').style.setProperty('--lt',lt+'px');
   }
   $('dirFab').hidden=view!=='explore';
   $('layBtn').innerHTML=ico('layers');$('compass').innerHTML=compassSVG;$('locate').innerHTML=ico('locate');$('dirFab').innerHTML=ico('dir');
@@ -1477,7 +1493,8 @@ function render(){
   $('themeBtn').title=dark?s.themeToLight:s.themeToDark;
   document.querySelector('meta[name="theme-color"]').setAttribute('content',dark?'#0A1322':'#EEF2F8');
   $('attr').innerHTML=MAP_ATTR;$('attr').hidden=view==='nav'||mapFailed;
-  if(mapFailed){const fb=$('map').querySelector('.map-fallback b');if(fb)fb.textContent=s.mapUnavailable}
+  if(mapFailed){const fb=$('map').querySelector('.map-fallback b');if(fb)fb.textContent=s.mapUnavailable;const rb=$('mapRetry');if(rb)rb.textContent=s.retry}
+  $('mapNote').hidden=!mapSlow||mapFailed;$('mapNoteT').textContent=s.mapSlow;$('mapNoteB').textContent=s.retry;
   // storm forecast scrubber
   $('app').dataset.view=view;
   $('storm').hidden=inSearch||view==='nav'||view==='dir';
@@ -1494,7 +1511,7 @@ function render(){
   // directions top
   $('dirTop').hidden=view!=='dir';
   if(view==='dir'){const o=objOf(cur);
-    $('dirTop').innerHTML=`<div class="dir-row"><button class="ibtn" id="dBack" aria-label="Back">${ico('back')}</button><div class="fields"><div class="field"><span class="d" style="background:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)"></span>${s.fromDemo}</div><button class="field" id="dTo"><span class="d" style="background:#EA4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg)"></span>${nm(o)}</button></div><button class="ibtn" id="dSwap" aria-label="Swap" disabled>${ico('swap')}</button></div>
+    $('dirTop').innerHTML=`<div class="dir-row"><button class="ibtn" id="dBack" aria-label="Back">${ico('back')}</button><div class="fields"><div class="field"><span class="d" style="background:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)"></span>${s.fromDemo}</div><button class="field" id="dTo"><span class="d" style="background:#EA4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg)"></span>${nm(o)}</button></div></div>
     <div class="modes">${['moto','car','tuk','walk'].map((m,i)=>{
       const prev=mode;mode=i;const e=etaOf(R,'dry',T);mode=prev;
       return `<button class="mode" data-mode="${i}" aria-pressed="${mode===i}" aria-label="${s.modes[i]}, ${e} ${s.min}">${ico(m)}${e} ${s.min}</button>`}).join('')}</div>`}
@@ -1580,6 +1597,7 @@ function reframeView(){
   else if(view==='dir'&&R)flyRoute();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id==='mapRetry'||b.id==='mapNoteB'){mapRetry();return}
   if(b.id==='lang'){lang=lang==='en'?'km':'en';try{localStorage.setItem('chrok-lang',lang)}catch(_){}}
   else if(d.t!==undefined){T=+d.t;if(b.closest('#storm'))toast(stormMsg())}
   else if(d.cat!==undefined){cat=cat===+d.cat?-1:+d.cat;if(isWide())setDrawer(true);setSheet(snaps()[1])}
@@ -1603,7 +1621,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='go'){startNav();return}
   else if(b.id==='exitNav'){exitNav();return}
   else if(b.id==='recenter'){follow=true}
-  else if(b.id==='install'&&window._dp){window._dp.prompt();window._dp=null}
+  else if(b.id==='install'&&window._dp){const dp=window._dp;(async()=>{try{await dp.prompt();await dp.userChoice}catch(_){toast(t().installFailed)}window._dp=null;render()})()}
   else if(b.id==='iosDismiss'){iosHint=false;try{localStorage.setItem('chrok-ios-hint','1')}catch(_){}}
   render();});
 const s0=()=>t();
@@ -1620,7 +1638,7 @@ $('q').addEventListener('keydown',e=>{
 (()=>{let y0,h0,on=false;const hd=$('handle'),sh=$('sheet');
   hd.addEventListener('pointerdown',e=>{if(isWide()||e.target.closest('button'))return;on=true;y0=e.clientY;h0=sh.getBoundingClientRect().height;sh.classList.add('drag');hd.setPointerCapture(e.pointerId)});
   hd.addEventListener('pointermove',e=>{if(on)setSheet(h0+(y0-e.clientY))});
-  const up=e=>{if(!on)return;on=false;sh.classList.remove('drag');const hh=sh.getBoundingClientRect().height,sn=snaps();const v=y0-e.clientY;let tgt=sn.reduce((a,b)=>Math.abs(b-hh)<Math.abs(a-hh)?b:a);if(Math.abs(v)<4){const i=sn.indexOf(sn.reduce((a,b)=>Math.abs(b-hh)<Math.abs(a-hh)?b:a));tgt=sn[(i+1)%sn.length]}setSheet(tgt)};
+  const up=e=>{if(!on)return;on=false;sh.classList.remove('drag');const hh=sh.getBoundingClientRect().height,sn=snaps();const v=y0-e.clientY;let tgt=sn.reduce((a,b)=>Math.abs(b-hh)<Math.abs(a-hh)?b:a);if(Math.abs(v)<4){const i=sn.indexOf(sn.reduce((a,b)=>Math.abs(b-hh)<Math.abs(a-hh)?b:a));tgt=sn[(i+1)%sn.length]}setSheet(tgt);if(showLay&&tgt>h0+4){showLay=false;render()}};
   hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
   hd.addEventListener('click',e=>{if(!isWide()||e.target.closest('button'))return;setDrawer(!drawerOpen);reframeView()});
 })();
