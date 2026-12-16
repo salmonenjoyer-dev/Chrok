@@ -231,4 +231,7 @@ export const km: Copy = {search:'ស្វែងរកផ្លូវ និង�
   heroHeadline: 'ដឹងពីកម្ពស់ទឹក មុនពេលអ្នកជិះ',
   heroClearance: (cm: number) => `គម្លាត ${cm} cm`,
   heroWater: (cm: number) => `${cm} cm`,
+  /* LAYERS lane */
+  closeLayers: 'បិទស្រទាប់ផែនទី',
+  floodDepthLegend: 'និមិត្តសញ្ញាជម្រៅទឹកលិច',
 };

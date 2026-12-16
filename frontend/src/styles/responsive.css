@@ -5,7 +5,7 @@
   .chips{left:16px;top:72px;width:min(420px,calc(100% - 76px))}
   .legend{right:16px;top:96px}
   .ctrl-stack{right:16px}
-  .layers{right:72px;top:96px;width:min(340px,calc(100% - 140px))}
+  .layers{right:84px;width:min(340px,calc(100% - 104px))}
 
   .app[data-view="place"] #pane{left:16px;top:96px;width:380px;max-height:calc(100% - 112px)}
   .app[data-view="dir"] #pane{left:16px;width:380px;top:calc(var(--railY,240px) + 10px);max-height:calc(100% - var(--railY,240px) - 26px)}
@@ -45,11 +45,33 @@
   .vchip .vchip-sub{display:none}
   .vchip[aria-pressed="true"] .vchip-name{font-weight:600}
 
-  /* flood-depth legend collapsed to a Depth chip; expands over the map */
-  .legend{right:12px;top:122px}
+  /* flood-depth legend: 48px round button in the right column, popover card below */
+  .legend,
+  .legend.open{right:12px;top:68px;width:48px;height:48px;padding:0;gap:0;border-radius:50%;background:none;border:0;box-shadow:none;overflow:visible}
+  .legend .legend-toggle,
+  .legend.open .legend-toggle{
+    width:48px;height:48px;min-height:48px;padding:0;gap:0;justify-content:center;border-radius:50%;
+    background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow);
+  }
+  .legend .legend-toggle:hover,
+  .legend.open .legend-toggle:hover{background:var(--surface-2);border-color:var(--line-strong)}
+  .legend-toggle .legend-title,.legend-toggle>svg.i{display:none}
+  .legend-toggle .legend-ico{width:auto;height:auto;border:0;border-radius:0;background:none;color:var(--water-ink)}
+  .legend-ico svg{width:22px;height:22px}
+  .legend-rows{
+    position:absolute;top:calc(100% + 8px);right:0;width:200px;padding:10px 12px;border-radius:12px;
+    background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow);
+  }
+  .legend-head{display:block;margin:0 0 2px;font:700 11px/1.2 var(--f-num);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 
   .ctrl-stack{right:12px}
-  .layers{right:12px;top:132px;width:min(300px,calc(100% - 24px));padding:10px;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;border-radius:14px}
+  /* right edge = stack left edge - 8px (12px inset + 60px stack + 8px gap) */
+  .layers{
+    right:80px;width:min(300px,calc(100% - 92px));max-height:calc(100% - 252px);overflow-y:auto;overscroll-behavior:contain;
+    padding:8px;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border-radius:14px;
+  }
+  .layers .lay{gap:5px}
+  .layers .lay .sq{width:42px;height:42px;border-radius:11px}
   .layers .lay.trow,.layers .lay.compass-row{grid-column:1/-1}
   /* Attribution: compact (i) credit above the sheet; expands on hover/focus to show links. */
   .attr{
@@ -67,6 +89,10 @@
   .attr:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .attr a{pointer-events:none}
   .attr.open a,.attr:has(a:focus) a{pointer-events:auto}
+  .layers .lay.trow{padding:5px 8px;gap:8px}
+  .layers .lay.trow .sq{width:36px;height:36px}
+  .layers .lay.compass-row{padding:4px 8px;gap:8px}
+  .layers .lay.compass-row .sq{width:32px;height:32px}
 
   .spanel{left:12px;right:12px;top:84px;width:auto;max-height:calc(100% - 100px);padding:14px;border-radius:14px}
   .navtop{left:8px;right:8px;top:8px;max-width:none}

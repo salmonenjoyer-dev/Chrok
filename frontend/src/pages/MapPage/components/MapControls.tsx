@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { COMPASS_SVG } from '../../../components/icons';
 import type { IconName } from '../../../components/icons';
@@ -31,10 +31,29 @@ export function MapControls(props: MapControlsProps) {
   const { view } = state;
   const searching = view === 'search';
   const navigating = view === 'nav';
-  /* Phones start with the legend collapsed to a Depth chip; wide screens show it open. */
+  /* Phones start with the legend collapsed to a round button; wide screens show it open. */
   const [legendOpen, setLegendOpen] = useState(
     () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 768px)').matches,
   );
+  const legendRef = useRef<HTMLDivElement>(null);
+
+  /* Phone legend is a popover: outside taps (including the map) and Escape dismiss it. */
+  useEffect(() => {
+    if (!legendOpen || searching || navigating) return undefined;
+    if (typeof window.matchMedia !== 'function' || !window.matchMedia('(max-width: 767px)').matches) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!legendRef.current?.contains(event.target as Node)) setLegendOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLegendOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [legendOpen, searching, navigating]);
   const legendRows: { level: 'safe' | 'watch' | 'avoid'; color: string; range: string }[] = [
     { level: 'safe', color: 'var(--depth-dry)', range: '<10 cm' },
     { level: 'watch', color: 'var(--depth-watch)', range: '10–24 cm' },
@@ -46,6 +65,7 @@ export function MapControls(props: MapControlsProps) {
       <div
         className={`legend${legendOpen ? ' open' : ''}`}
         id="legend"
+        ref={legendRef}
         hidden={searching || navigating}
         role="group"
         aria-label={copy.floodDepth}
@@ -54,9 +74,13 @@ export function MapControls(props: MapControlsProps) {
           className="legend-toggle"
           id="legendToggle"
           type="button"
+          aria-label={copy.floodDepthLegend}
           aria-expanded={legendOpen}
           aria-controls="legendRows"
-          onClick={() => setLegendOpen((open) => !open)}
+          onClick={() => {
+            if (!legendOpen && state.showLay) props.onToggleLayerPanel();
+            setLegendOpen((open) => !open);
+          }}
         >
           <span className="legend-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -67,6 +91,7 @@ export function MapControls(props: MapControlsProps) {
           <Icon name="chevron" />
         </button>
         <div className="legend-rows" id="legendRows" hidden={!legendOpen}>
+          <b className="legend-head">{copy.floodDepth}</b>
           {legendRows.map((row) => (
             <div className="legend-row" key={row.level}>
               <i style={{ background: row.color }} />
@@ -126,7 +151,19 @@ export function MapControls(props: MapControlsProps) {
       </div>
 
       <div className="layers" id="layers" hidden={!state.showLay}>
-        <h3>{copy.layers}</h3>
+        <div className="layers-head">
+          <h3>{copy.layers}</h3>
+          <button
+            className="layers-close"
+            id="layersClose"
+            type="button"
+            aria-label={copy.closeLayers}
+            title={copy.closeLayers}
+            onClick={props.onToggleLayerPanel}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
         <button className="lay trow" type="button" aria-pressed={state.lay.traffic} aria-label={copy.lTraffic} onClick={() => props.onToggleLayer('traffic')}>
           <span className="sq">
             <Icon name="car" />

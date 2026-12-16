@@ -229,6 +229,9 @@ export const en = {search:'Search streets, dry shelters…',whereTo:'Where to?',
   heroHeadline: 'Know the water before you ride.',
   heroClearance: (cm: number) => `${cm} cm clearance`,
   heroWater: (cm: number) => `${cm} cm`,
+  /* LAYERS lane */
+  closeLayers: 'Close map layers',
+  floodDepthLegend: 'Flood depth legend',
 };
 
 export type Copy = typeof en;
