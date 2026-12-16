@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { authService } from '../../../services/authService';
-import { Field, PasswordField, PhoneField } from '../components/Field';
+import { Field, MailIcon, PasswordField, PhoneField } from '../components/Field';
 import { Segment } from '../components/Segment';
 import { StatusBanner, type Status } from '../components/StatusBanner';
 import { GoogleButton, PrimaryButton, ScreenHead, ScreenSection } from '../components/ScreenSection';
@@ -68,7 +68,7 @@ export function LoginScreen({ active, onGoogle }: LoginScreenProps) {
             id="loginEmail"
             name="email"
             label="Email address"
-            icon="＠"
+            icon={<MailIcon />}
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
@@ -93,7 +93,6 @@ export function LoginScreen({ active, onGoogle }: LoginScreenProps) {
           id="loginPassword"
           name="password"
           label="Password"
-          icon="✦"
           autoComplete="current-password"
           placeholder="Enter your password"
           value={form.values.password}

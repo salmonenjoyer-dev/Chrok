@@ -6,7 +6,7 @@ import { LEVEL_COLOR, levelOf } from '../../../lib/floodRisk';
 import type { FloodSpot, Place, Ref, Shelter } from '../../../types';
 import { useView } from '../ViewContext';
 
-const SHELTER_BG = { P: '#1A73E8', K: '#E37400', M: '#9334E6' } as const;
+const SHELTER_BG = { P: '#0063fc', K: '#b45309', M: '#7c3aed' } as const;
 
 interface PlaceRowProps {
   target: Ref;

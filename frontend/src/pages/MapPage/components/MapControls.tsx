@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { Icon } from '../../../components/Icon';
 import { COMPASS_SVG } from '../../../components/icons';
 import type { IconName } from '../../../components/icons';
@@ -28,27 +27,31 @@ interface MapControlsProps {
   onDirections: () => void;
 }
 
-/** Right-hand buttons, the layers popover, and the map attribution. */
+/** Right-hand buttons, the layers popover, the depth legend, and the map attribution. */
 export function MapControls(props: MapControlsProps) {
-  const { state, wide, isDark } = props;
+  const { state, isDark } = props;
   const { copy } = useView();
   const { view } = state;
   const searching = view === 'search';
   const navigating = view === 'nav';
-
-  /* Phones push the buttons below the taller search/directions header. */
-  const fabTop = view === 'dir' ? 214 : view === 'place' ? 76 : 128;
-  const fabStyle: CSSProperties | undefined = wide ? undefined : { top: `${fabTop}px` };
-  const layersStyle: CSSProperties | undefined = wide ? undefined : { top: `${innerHeight <= 720 ? fabTop + 58 : fabTop}px` };
   const themeLabel = isDark ? copy.themeToLight : copy.themeToDark;
 
   return (
     <>
-      <div className="fab-r high" id="fabTop" hidden={searching} style={fabStyle}>
-        <button className="rb glass" id="themeBtn" aria-label={themeLabel} aria-pressed={isDark} title={themeLabel} onClick={props.onToggleTheme}>
-          <Icon name={isDark ? 'sun' : 'moon'} />
-        </button>
-        <button className="rb glass" id="layBtn" aria-label="Map layers" hidden={navigating} onClick={props.onToggleLayerPanel}>
+      <button
+        className="rb glass head-theme"
+        id="themeBtn"
+        hidden={searching}
+        aria-label={themeLabel}
+        aria-pressed={isDark}
+        title={themeLabel}
+        onClick={props.onToggleTheme}
+      >
+        <Icon name={isDark ? 'sun' : 'moon'} />
+      </button>
+
+      <div className="fab-r high" id="fabTop" hidden={searching || navigating}>
+        <button className="rb glass" id="layBtn" aria-label="Map layers" onClick={props.onToggleLayerPanel}>
           <Icon name="layers" />
         </button>
         <button
@@ -56,13 +59,12 @@ export function MapControls(props: MapControlsProps) {
           id="compass"
           aria-label={copy.north}
           title={copy.north}
-          hidden={navigating}
           onClick={props.onResetCompass}
           dangerouslySetInnerHTML={{ __html: COMPASS_SVG }}
         />
       </div>
 
-      <div className="layers glass" id="layers" hidden={!state.showLay} style={layersStyle}>
+      <div className="layers glass" id="layers" hidden={!state.showLay}>
         <h3>{copy.layers}</h3>
         <button className="lay trow" aria-pressed={state.lay.traffic} aria-label={copy.lTraffic} onClick={() => props.onToggleLayer('traffic')}>
           <span className="sq">
@@ -82,6 +84,34 @@ export function MapControls(props: MapControlsProps) {
             {copy[label]}
           </button>
         ))}
+      </div>
+
+      <div className="legend" id="legend" hidden={searching || navigating} role="group" aria-label={copy.water}>
+        <div className="legend-head">
+          <span className="legend-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+              <path d="M3 8c2.2 0 2.2-1.6 4.5-1.6S9.7 8 12 8s2.2-1.6 4.5-1.6S18.8 8 21 8M3 12.5c2.2 0 2.2-1.6 4.5-1.6s2.2 1.6 4.5 1.6 2.2-1.6 4.5-1.6 2.3 1.6 4.5 1.6M3 17c2.2 0 2.2-1.6 4.5-1.6s2.2 1.6 4.5 1.6 2.2-1.6 4.5-1.6 2.3 1.6 4.5 1.6" />
+            </svg>
+          </span>
+          <span>{copy.water}</span>
+        </div>
+        <div className="legend-rows">
+          <div className="legend-row">
+            <i style={{ background: 'var(--dry)' }} />
+            <span>{copy.safe}</span>
+            <small>&lt;10 cm</small>
+          </div>
+          <div className="legend-row">
+            <i style={{ background: 'var(--amber)' }} />
+            <span>{copy.watch}</span>
+            <small>10–24 cm</small>
+          </div>
+          <div className="legend-row">
+            <i style={{ background: 'var(--crimson)' }} />
+            <span>{copy.avoid}</span>
+            <small>≥25 cm</small>
+          </div>
+        </div>
       </div>
 
       <div

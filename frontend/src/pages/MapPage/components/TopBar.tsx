@@ -1,4 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
+import logoWordmark from '../../../assets/logo-wordmark.png';
+import logoWordmarkNight from '../../../assets/logo-wordmark-night.png';
+import logoMark from '../../../assets/logo-mark.png';
 import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import type { AppState, Ref, RouteModel } from '../../../types';
@@ -69,42 +72,67 @@ export function TopBar(props: TopBarProps) {
 
   return (
     <div className="top" id="top" ref={props.topRef}>
-      <div className="search glass" id="searchBar" hidden={state.view === 'dir' || state.view === 'nav'}>
-        <button className="ibtn" id="sBack" hidden={!(searching || place)} aria-label="Back" onClick={props.onBack}>
-          <Icon name="back" />
-        </button>
-        <span className="mark" id="sMark" hidden={searching || Boolean(place)}>
-          C
+      <header className="topbar">
+        <span className="brand">
+          <img className="logo-wordmark logo-light" src={logoWordmark} alt="CHROK" width={89} height={44} />
+          <img className="logo-wordmark logo-night" src={logoWordmarkNight} alt="CHROK" width={89} height={44} />
+          <img className="logo-mark logo-light" src={logoMark} alt="CHROK" width={28} height={36} />
+          <img className="logo-mark logo-night" src={logoMark} alt="CHROK" width={28} height={36} />
         </span>
-        <input
-          id="q"
-          ref={props.searchRef}
-          type="search"
-          autoComplete="off"
-          aria-label={state.searchPurpose === 'destination' ? copy.whereTo : copy.search}
-          placeholder={state.searchPurpose === 'destination' ? copy.whereTo : copy.search}
-          value={place ? view.nameOf(view.resolve(state.cur as Ref)) : state.query}
-          onFocus={props.onSearchFocus}
-          onChange={(event) => props.onQueryChange(event.target.value)}
-          onKeyDown={onKeyDown}
-        />
-        <button className="avatar" id="lang" aria-label="Switch language" onClick={props.onToggleLanguage}>
-          {state.lang === 'en' ? 'ខ' : 'EN'}
-        </button>
-        <button
-          className="profile-btn"
-          id="profileBtn"
-          ref={props.profileButtonRef}
-          type="button"
-          aria-haspopup="menu"
-          aria-expanded={accountOpen}
-          aria-label={copy.profile}
-          title={copy.profile}
-          onClick={props.onToggleAccount}
-        >
-          C
-        </button>
-      </div>
+
+        <div className="top-actions">
+          <span className="rain-pill" id="rainPill" title={view.step ? copy.rainNow(view.step) : copy.rainSoon}>
+            <Icon name="cloud" />
+            <span>{view.step ? copy.rainNow(view.step) : copy.rainSoon}</span>
+          </span>
+
+          <div className="search glass" id="searchBar" hidden={state.view === 'dir' || state.view === 'nav'}>
+            <button className="ibtn" id="sBack" hidden={!(searching || place)} aria-label="Back" onClick={props.onBack}>
+              <Icon name="back" />
+            </button>
+            <span className="mark" id="sMark" hidden={searching || Boolean(place)}>
+              C
+            </span>
+            <label className="search-trigger" htmlFor="q" title={copy.search}>
+              <Icon name="search" />
+            </label>
+            <input
+              id="q"
+              ref={props.searchRef}
+              type="search"
+              autoComplete="off"
+              aria-label={state.searchPurpose === 'destination' ? copy.whereTo : copy.search}
+              placeholder={state.searchPurpose === 'destination' ? copy.whereTo : copy.search}
+              value={place ? view.nameOf(view.resolve(state.cur as Ref)) : state.query}
+              onFocus={props.onSearchFocus}
+              onChange={(event) => props.onQueryChange(event.target.value)}
+              onKeyDown={onKeyDown}
+            />
+          </div>
+
+          <button className="avatar" id="lang" aria-label="Switch language" onClick={props.onToggleLanguage}>
+            {state.lang === 'en' ? 'ខ' : 'EN'}
+          </button>
+          <span className="theme-slot" aria-hidden="true" />
+          <button
+            className="profile-btn"
+            id="profileBtn"
+            ref={props.profileButtonRef}
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={accountOpen}
+            aria-label={copy.profile}
+            title={copy.profile}
+            onClick={props.onToggleAccount}
+          >
+            <svg className="i prof-ic" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.4" />
+              <path d="M5.2 20c.8-3.6 3.6-5.4 6.8-5.4s6 1.8 6.8 5.4" />
+            </svg>
+            <span className="prof-dot" aria-hidden="true" />
+          </button>
+        </div>
+      </header>
 
       <div className="profile-menu glass" id="profileMenu" role="menu" ref={menuRef} hidden={!accountOpen}>
         <div className="profile-menu-head">

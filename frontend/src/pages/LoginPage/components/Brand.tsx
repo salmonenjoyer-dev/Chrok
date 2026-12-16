@@ -1,3 +1,6 @@
+import logoWordmark from '../../../assets/logo-wordmark.png';
+import logoWordmarkNight from '../../../assets/logo-wordmark-night.png';
+
 export function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden="true">
@@ -13,8 +16,11 @@ export function BrandMark() {
 export function Brand({ titleId }: { titleId?: string }) {
   return (
     <a className="brand" href="#login" aria-label="Chrok sign in">
-      <BrandMark />
-      <span>
+      <span className="brand-mark" aria-hidden="true">
+        <img className="brand-logo brand-logo-day" src={logoWordmark} alt="" width="105" height="52" />
+        <img className="brand-logo brand-logo-night" src={logoWordmarkNight} alt="" width="105" height="52" />
+      </span>
+      <span className="brand-text">
         <b id={titleId}>CHROK</b>
         <small>ច្រក</small>
       </span>

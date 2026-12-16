@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import authCss from '../../styles/auth.css?inline';
 import { Ambient } from './components/Ambient';
-import { Brand, BrandMark } from './components/Brand';
+import { Brand } from './components/Brand';
 import { GoogleDialog } from './components/GoogleDialog';
 import { ForgotScreen } from './screens/ForgotScreen';
 import { LoginScreen } from './screens/LoginScreen';
@@ -67,11 +67,48 @@ export function LoginPage() {
       <a className="skip-link" href="#authMain">
         Skip to authentication form
       </a>
-      <Ambient />
 
       <main className="auth-layout" id="authMain">
         <section className="story" aria-labelledby="brandTitle">
-          <Brand titleId="brandTitle" />
+          <div className="story-map">
+            <Ambient />
+          </div>
+          <div className="story-card">
+            <Brand titleId="brandTitle" />
+            <p className="story-tagline">See flooded streets before you ride.</p>
+            <div className="story-divider" aria-hidden="true" />
+            <ul className="story-features">
+              <li>
+                <span className="feature-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M2 7c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
+                    <path d="M2 12c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
+                    <path d="M2 17c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
+                  </svg>
+                </span>
+                Street-level flood depth
+              </li>
+              <li>
+                <span className="feature-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                </span>
+                Forecast up to 45 minutes ahead
+              </li>
+              <li>
+                <span className="feature-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M21 3 3 10.5l7.5 3 3 7.5z" />
+                    <path d="m10.5 13.5 4-4" />
+                  </svg>
+                </span>
+                Routes that keep you dry
+              </li>
+            </ul>
+          </div>
+
           <div className="story-copy">
             <span className="overline">
               <i /> Phnom Penh · Intelligence active
@@ -96,19 +133,14 @@ export function LoginPage() {
           <div className="story-foot">
             <span>35 road segments monitored</span>
             <span>•</span>
-            <span>Forecast horizon +60 min</span>
+            <span>Forecast horizon +45 min</span>
           </div>
         </section>
 
         <section className="auth-zone">
           <header className="mobile-brand">
-            <a className="brand" href="#login" aria-label="Chrok sign in">
-              <BrandMark />
-              <span>
-                <b>CHROK</b>
-                <small>ច្រក</small>
-              </span>
-            </a>
+            <Brand />
+            <p className="mobile-tagline">See flooded streets before you ride.</p>
             <span className="secure-pill">
               <i /> Demo access
             </span>
