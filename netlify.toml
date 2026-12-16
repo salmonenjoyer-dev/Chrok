@@ -1,0 +1,4 @@
+# Netlify publishes the committed build (frontend/ builds into pwa/; CI checks it is current).
+[build]
+  publish = "pwa"
+  command = "true"
