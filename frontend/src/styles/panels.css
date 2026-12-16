@@ -391,3 +391,25 @@
 @media (prefers-reduced-motion:reduce){
   .whereto-btn{transition:none}
 }
+
+/* PICKS lane */
+.whereto-picks{display:flex;flex-direction:column;gap:2px;min-width:0;margin-top:2px}
+.whereto-picks .sec{margin:0;padding:0 4px}
+.whereto-card .row{
+  min-height:44px;margin:0;width:100%;padding:4px 6px;gap:9px;border-radius:10px;
+}
+.whereto-card .row>span:nth-child(2){flex:1;min-width:0}
+.whereto-card .row .ic{width:32px;height:32px;border-radius:9px}
+.whereto-card .row .ic svg.i{width:17px;height:17px}
+.whereto-card .row .t{font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whereto-card .row .m{font-size:11.5px;line-height:1.2;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whereto-card .row .r{font-size:12.5px;line-height:1.2}
+@media (max-width:767px){
+  /* Three 44px rows push the card past ~210px on phones; keep two. */
+  .whereto-picks .list>.row:nth-child(3){display:none}
+}
+@media (min-width:768px){
+  /* Keep the credit and toast clear of the taller bottom-left dock. */
+  .app[data-view="explore"] .attr{bottom:380px}
+  .app[data-view="explore"] .toast{left:calc(50% + 210px)}
+}

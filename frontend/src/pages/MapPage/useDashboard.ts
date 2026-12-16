@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncE
 import { stormMessage } from '../../components/stormMessage';
 import { clockText, copyFor, formatDistance, nameOf as nameInLanguage } from '../../i18n';
 import { distanceMeters, pathOf } from '../../lib/geometry';
+import { VEHICLES } from '../../lib/floodRisk';
 import { createMapController, type MapController } from '../../lib/map/mapController';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { canInstall, promptInstall, subscribeInstall } from '../../lib/platform/pwa';
 import { createRouteService } from '../../lib/routeService';
 import { authService } from '../../services/authService';
-import { HOME, ROUTES, places, resolveRecord, shelters, spots } from '../../services/floodData';
+import { HOME, ROUTES, nearestShelter, places, resolveRecord, spots } from '../../services/floodData';
 import { useBottomSheet } from '../../hooks/useBottomSheet';
 import { useTheme } from '../../hooks/useTheme';
 import { useToast } from '../../hooks/useToast';
@@ -299,15 +300,15 @@ export function useDashboard() {
 
     selectRoute: (kind: RouteKind) => dispatch({ type: 'setRoute', kind }),
     selectMode: (mode: number) => dispatch({ type: 'setMode', mode }),
-    selectVehicle: (vehicle: number) => dispatch({ type: 'setVehicle', vehicle }),
+    selectVehicle(vehicle: number) {
+      const current = stateRef.current;
+      if (vehicle === current.vehicle) return;
+      dispatch({ type: 'setVehicle', vehicle });
+      if (!current.R) toast.show(copy.picksVehicleToast(copy.vehicles[vehicle], VEHICLES[vehicle].clearance));
+    },
     reportFlood: () => toast.show(copy.reportNotSent),
     goToNearestShelter() {
-      const nearest = shelters.reduce(
-        (best, shelter, index) =>
-          distanceMeters(HOME, shelter.p) < distanceMeters(HOME, shelters[best].p) ? index : best,
-        0,
-      );
-      commands.openDirections({ kind: 'h', i: nearest });
+      commands.openDirections(nearestShelter());
     },
     toggleLayer: (name: LayerName) => dispatch({ type: 'toggleLayer', name }),
     toggleLayerPanel: () => dispatch({ type: 'toggleLayerPanel' }),

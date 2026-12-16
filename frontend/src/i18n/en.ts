@@ -232,6 +232,9 @@ export const en = {search:'Search streets, dry shelters…',whereTo:'Where to?',
   /* LAYERS lane */
   closeLayers: 'Close map layers',
   floodDepthLegend: 'Flood depth legend',
+  /* PICKS lane */
+  picksSuggestions: 'Suggestions',
+  picksVehicleToast: (name: string, cm: number) => `${name} · ${cm} cm clearance`,
 };
 
 export type Copy = typeof en;

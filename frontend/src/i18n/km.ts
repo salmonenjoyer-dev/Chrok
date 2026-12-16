@@ -234,4 +234,7 @@ export const km: Copy = {search:'ស្វែងរកផ្លូវ និង�
   /* LAYERS lane */
   closeLayers: 'បិទស្រទាប់ផែនទី',
   floodDepthLegend: 'និមិត្តសញ្ញាជម្រៅទឹកលិច',
+  /* PICKS lane */
+  picksSuggestions: 'យោបល់',
+  picksVehicleToast: (name: string, cm: number) => `${name} · គម្លាត ${cm} cm`,
 };

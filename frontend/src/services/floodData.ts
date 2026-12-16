@@ -1,6 +1,7 @@
 import { RAIN_CELLS, spots } from '../data/floodSpots';
 import { HOME, SHICON, places, shelters } from '../data/places';
 import { ROUTES } from '../data/routes';
+import { distanceMeters } from '../lib/geometry';
 import type { PlaceRecord, Ref } from '../types';
 
 /**
@@ -11,5 +12,14 @@ import type { PlaceRecord, Ref } from '../types';
 export { HOME, RAIN_CELLS, ROUTES, SHICON, places, shelters, spots };
 
 /** Resolves a { kind, i } reference to its place, shelter, or flood spot. */
+/** Covered shelter closest to the demo start. */
+export const nearestShelter = (): Ref => ({
+  kind: 'h',
+  i: shelters.reduce(
+    (best, shelter, index) => (distanceMeters(HOME, shelter.p) < distanceMeters(HOME, shelters[best].p) ? index : best),
+    0,
+  ),
+});
+
 export const resolveRecord = (ref: Ref): PlaceRecord =>
   ref.kind === 'p' ? places[ref.i] : ref.kind === 'h' ? shelters[ref.i] : spots[ref.i];

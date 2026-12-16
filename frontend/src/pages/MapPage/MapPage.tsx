@@ -129,6 +129,7 @@ export function MapPage() {
               <ClearancePanel
                 onSelectStep={(step) => commands.selectStep(step, false)}
                 onOpenDestination={commands.openDestinationSearch}
+                onOpenPick={commands.openDirections}
               />
             )}
             {view === 'place' && state.cur && (

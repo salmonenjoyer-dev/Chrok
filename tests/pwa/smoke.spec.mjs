@@ -166,3 +166,23 @@ test('a non-chrok cache survives service worker activation', async ({ page, base
   expect(cachesAfterActivation.keys.some((key) => key.startsWith('chrok-shell-'))).toBe(true);
   expect(cachesAfterActivation.foreignText).toBe('keep me');
 });
+
+test('explore starts without a route and shows the Where-to card', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
+  await login(page);
+
+  await expect(page.locator('.whereto-card')).toBeVisible();
+  await expect(page.locator('.whereto-btn')).toBeVisible();
+  await expect(page.locator('.rc-spare')).toHaveCount(0);
+  await expect(page.locator('#pane .route')).toHaveCount(0);
+});
+
+test('first quick pick opens directions with a route card', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
+  await login(page);
+
+  await page.locator('.whereto-picks .row').first().click();
+  await expect(page.locator('#pane .route')).toHaveCount(2);
+  await expect(page.locator('#go')).toBeVisible();
+  await expect(page.locator('.whereto-card')).toHaveCount(0);
+});

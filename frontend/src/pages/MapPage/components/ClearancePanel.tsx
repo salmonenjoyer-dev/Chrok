@@ -1,15 +1,20 @@
 import { Icon } from '../../../components/Icon';
 import { FORECAST_STEPS, forecastLabel } from '../../../lib/floodRisk';
-import { spots } from '../../../services/floodData';
+import { nearestShelter, spots } from '../../../services/floodData';
+import type { Ref } from '../../../types';
 import { useView } from '../ViewContext';
+import { PlaceRow } from './PlaceRow';
 
 interface ClearancePanelProps {
   onSelectStep: (step: number) => void;
   onOpenDestination: () => void;
+  onOpenPick: (ref: Ref) => void;
 }
 
-/** Forecast pill and the Where-to card that opens destination search. */
-export function ClearancePanel({ onSelectStep, onOpenDestination }: ClearancePanelProps) {
+const QUICK_PICKS: Ref[] = [nearestShelter(), { kind: 'p', i: 1 }, { kind: 'p', i: 2 }];
+
+/** Forecast pill and the Where-to card with one-tap suggestions. */
+export function ClearancePanel({ onSelectStep, onOpenDestination, onOpenPick }: ClearancePanelProps) {
   const view = useView();
   const { copy, step } = view;
   const sheltersFlooding = spots.filter((spot) => spot.d[2] >= 25).length;
@@ -42,6 +47,14 @@ export function ClearancePanel({ onSelectStep, onOpenDestination }: ClearancePan
           <span>{copy.whereGoing}</span>
         </button>
         <p className="whereto-hint">{copy.whereHint}</p>
+        <div className="whereto-picks" role="group" aria-label={copy.picksSuggestions}>
+          <div className="sec">{copy.picksSuggestions}</div>
+          <div className="list">
+            {QUICK_PICKS.map((ref) => (
+              <PlaceRow key={ref.kind + ref.i} target={ref} onOpen={onOpenPick} />
+            ))}
+          </div>
+        </div>
       </section>
     </div>
   );
