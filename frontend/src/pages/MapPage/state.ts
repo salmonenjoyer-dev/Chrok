@@ -1,6 +1,6 @@
 import type { AppState, Lang, LayerName, Ref, RouteKind, RouteModel } from '../../types';
 
-export function createInitialState(lang: Lang, preview?: { ref: Ref; route: RouteModel }): AppState {
+export function createInitialState(lang: Lang): AppState {
   return {
     lang,
     T: 0,
@@ -8,9 +8,9 @@ export function createInitialState(lang: Lang, preview?: { ref: Ref; route: Rout
     vehicle: 0,
     view: 'explore',
     cat: -1,
-    cur: preview?.ref ?? null,
+    cur: null,
     sel: 'dry',
-    R: preview?.route ?? null,
+    R: null,
     follow: true,
     saved: {},
     alertsOn: {},
@@ -30,7 +30,6 @@ export type Action =
   | { type: 'setRoute'; kind: RouteKind }
   | { type: 'setMode'; mode: number }
   | { type: 'setVehicle'; vehicle: number }
-  | { type: 'previewRoute'; ref: Ref; route: RouteModel }
   | { type: 'toggleLayer'; name: LayerName }
   | { type: 'toggleLayerPanel' }
   | { type: 'closeLayerPanel' }
@@ -39,7 +38,7 @@ export type Action =
   | { type: 'openDirections'; ref: Ref; route: RouteModel; wide: boolean }
   | { type: 'startNavigation' }
   | { type: 'exitNavigation'; wide: boolean }
-  | { type: 'back'; wide: boolean; preview?: { ref: Ref; route: RouteModel } }
+  | { type: 'back'; wide: boolean }
   | { type: 'enterSearch'; purpose: AppState['searchPurpose']; returnTo: AppState['searchReturn'] }
   | { type: 'setQuery'; query: string }
   | { type: 'toggleSaved' }
@@ -66,8 +65,6 @@ function apply(state: AppState, action: Action): AppState {
       return { ...state, mode: action.mode };
     case 'setVehicle':
       return { ...state, vehicle: action.vehicle };
-    case 'previewRoute':
-      return { ...state, cur: action.ref, R: action.route, sel: 'dry' };
     case 'toggleLayer':
       return { ...state, lay: { ...state.lay, [action.name]: !state.lay[action.name] } };
     case 'toggleLayerPanel':
@@ -112,9 +109,8 @@ function apply(state: AppState, action: Action): AppState {
       return {
         ...state,
         view: 'explore',
-        cur: action.preview?.ref ?? null,
-        R: action.preview?.route ?? null,
-        sel: action.preview ? 'dry' : state.sel,
+        cur: null,
+        R: null,
         query: '',
         searchPurpose: 'place',
         searchReturn: 'explore',

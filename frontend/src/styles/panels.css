@@ -369,3 +369,25 @@
   .fc-seg button,.handle-bar,.rc-toggle,.rc-chev svg.i,.row,.act,.btn-primary,.btn-soft,.rc-start,.nearby-toggle svg.i,.route,.ctrl-btn,.mode,.toast,#stormTint,.go,.exit,.then{transition:none}
   .toast{transition:opacity .01s linear}
 }
+
+/* NO-ROUTE lane */
+.whereto-card{
+  display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;min-height:98px;
+  padding:12px 14px;border-radius:16px;overflow:hidden;color:var(--ink);
+  background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow);
+}
+.whereto-btn{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 4px;border-radius:12px;
+  color:var(--ink);text-align:left;font:700 17px/1.25 var(--f-num);cursor:pointer;
+  transition:background-color .2s ease,transform .12s ease;
+}
+.whereto-btn:hover{background:var(--soft-bg)}
+.whereto-btn:active{transform:scale(.99)}
+.whereto-btn svg.i{width:22px;height:22px;color:var(--brand-ink)}
+.whereto-hint{margin:0;padding:0 4px;font:500 12.5px/1.35 var(--f-b);color:var(--mute)}
+@media (min-width:768px){
+  .whereto-card{min-height:102px;padding:14px 16px}
+}
+@media (prefers-reduced-motion:reduce){
+  .whereto-btn{transition:none}
+}

@@ -12,7 +12,6 @@ import { ClearancePanel } from './components/ClearancePanel';
 import { DirectionsPanel } from './components/DirectionsPanel';
 import { MapControls } from './components/MapControls';
 import { NavHud } from './components/NavHud';
-import { NearbyCard } from './components/NearbyCard';
 import { PlacePanel } from './components/PlacePanel';
 import { SearchResults } from './components/SearchResults';
 import { Toast } from './components/Toast';
@@ -32,11 +31,6 @@ export function MapPage() {
   const searching = view === 'search';
   const navigating = view === 'nav';
   const sheetRef = useRef<HTMLDivElement>(null);
-
-  /* The route card always starts collapsed when explore is entered. */
-  useEffect(() => {
-    if (state.view === 'explore') sheet.setExpanded(false);
-  }, [state.view, sheet.setExpanded]);
 
   /* Explore sizes the sheet to its floating pieces; feed that height back to map padding and CSS vars. */
   useEffect(() => {
@@ -127,36 +121,15 @@ export function MapPage() {
           hidden={searching || navigating}
           data-open={sheet.expanded ? 'true' : 'false'}
         >
-          <button
-            className="handle"
-            id="handle"
-            type="button"
-            aria-label={view === 'explore' && sheet.expanded ? copy.collapse : copy.expand}
-            aria-expanded={view === 'explore' ? sheet.expanded : undefined}
-            aria-controls={view === 'explore' ? 'routeCard' : undefined}
-            {...sheet.handleProps}
-          >
+          <button className="handle" id="handle" type="button" aria-label={copy.expand} {...sheet.handleProps}>
             <span className="handle-bar" aria-hidden="true" />
           </button>
           <div className="pane glass" id="pane">
             {view === 'explore' && (
               <ClearancePanel
-                state={state}
-                open={sheet.expanded}
-                onToggle={sheet.toggleExpanded}
                 onSelectStep={(step) => commands.selectStep(step, false)}
-                onStart={() => commands.startNavigation()}
-                onReport={commands.reportFlood}
-              >
-                <NearbyCard
-                  category={state.cat}
-                  installAvailable={dash.installAvailable}
-                  defaultOpen
-                  onSelectCategory={commands.selectCategory}
-                  onOpen={commands.openPlace}
-                  onInstall={commands.install}
-                />
-              </ClearancePanel>
+                onOpenDestination={commands.openDestinationSearch}
+              />
             )}
             {view === 'place' && state.cur && (
               <PlacePanel

@@ -17,8 +17,6 @@ import { createInitialState, reducer } from './state';
 import type { ViewContextValue } from './ViewContext';
 
 const DEFAULT_TARGET: Ref = { kind: 'p', i: 1 };
-/* Default preview destination: the Phsar Depo clearance route. */
-const PREVIEW_TARGET: Ref = { kind: 's', i: 0 };
 
 /**
  * The dashboard's brain: state, the map controller, the bottom sheet, and every
@@ -38,7 +36,7 @@ export function useDashboard() {
   );
   const [state, dispatch] = useReducer(reducer, undefined, () => {
     const lang = getPreference('lang', 'en') as Lang;
-    return createInitialState(lang, { ref: PREVIEW_TARGET, route: routeService.buildRoute(PREVIEW_TARGET) });
+    return createInitialState(lang);
   });
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -260,11 +258,7 @@ export function useDashboard() {
         commands.exitNavigation();
         return;
       }
-      dispatch({
-        type: 'back',
-        wide: wideNow(),
-        preview: { ref: PREVIEW_TARGET, route: routeService.buildRoute(PREVIEW_TARGET) },
-      });
+      dispatch({ type: 'back', wide: wideNow() });
       if (view === 'dir' && cur && cur.kind !== 'p') {
         sheet.setHeight(snap('place', 0));
         return;
