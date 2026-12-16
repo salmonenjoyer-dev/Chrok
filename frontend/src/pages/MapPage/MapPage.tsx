@@ -4,6 +4,8 @@ import tokensCss from '../../styles/tokens.css?inline';
 import baseCss from '../../styles/base.css?inline';
 import dashboardCss from '../../styles/dashboard.css?inline';
 import responsiveCss from '../../styles/responsive.css?inline';
+import chromeCss from '../../styles/chrome.css?inline';
+import panelsCss from '../../styles/panels.css?inline';
 import { STORM_TINT } from '../../lib/floodRisk';
 import { DirectionsPanel } from './components/DirectionsPanel';
 import { ExplorePanel } from './components/ExplorePanel';
@@ -32,7 +34,7 @@ export function MapPage() {
   return (
     <ViewProvider value={dash.viewContext}>
       {/* The login page has its own stylesheet with clashing rules, so each page owns its CSS while mounted. */}
-      <style>{[maplibreCss, tokensCss, baseCss, dashboardCss, responsiveCss].join('\n')}</style>
+      <style>{[maplibreCss, tokensCss, baseCss, dashboardCss, responsiveCss, chromeCss, panelsCss].join('\n')}</style>
       <div className="app" id="app" ref={dash.appRef} style={appStyle} data-drawer={state.drawerOpen ? 'open' : 'closed'} data-view={view}>
         <div
           id="map"
