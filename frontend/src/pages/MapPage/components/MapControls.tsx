@@ -36,6 +36,11 @@ export function MapControls(props: MapControlsProps) {
     () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 768px)').matches,
   );
   const legendRef = useRef<HTMLDivElement>(null);
+  const [attrOpen, setAttrOpen] = useState(false);
+
+  useEffect(() => {
+    setAttrOpen(false);
+  }, [state.view]);
 
   /* Phone legend is a popover: outside taps (including the map) and Escape dismiss it. */
   useEffect(() => {
@@ -195,7 +200,30 @@ export function MapControls(props: MapControlsProps) {
         </button>
       </div>
 
-      <div className="attr" id="attr" hidden={navigating || props.mapFailed} dangerouslySetInnerHTML={{ __html: MAP_ATTRIBUTION }} />
+      <div
+        className={`attr${attrOpen ? ' open' : ''}`}
+        id="attr"
+        hidden={navigating || props.mapFailed}
+        role="button"
+        tabIndex={0}
+        aria-expanded={attrOpen}
+        aria-label={copy.attribution}
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest('a')) return;
+          if (attrOpen) {
+            setAttrOpen(false);
+            event.currentTarget.blur();
+          } else {
+            setAttrOpen(true);
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          setAttrOpen((open) => !open);
+        }}
+        dangerouslySetInnerHTML={{ __html: MAP_ATTRIBUTION }}
+      />
     </>
   );
 }

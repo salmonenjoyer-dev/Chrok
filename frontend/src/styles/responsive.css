@@ -1,5 +1,8 @@
 /* Tablet (768–1279px) and phone (<768px) layout for the map screen panels. */
 
+/* Directions replaces the search pill with its header on every layout. */
+.app[data-view="dir"] .topbar{display:none}
+
 @media (min-width:768px) and (max-width:1279px){
   .top{left:16px;right:16px}
   .chips{left:16px;top:72px;width:min(420px,calc(100% - 76px))}
@@ -25,7 +28,6 @@
   .profile-menu{top:calc(var(--tb-h) + 12px);width:min(260px,calc(100vw - 24px));padding:10px;border-radius:14px}
 
   /* directions header: compact top piece, no search pill or profile button */
-  .app[data-view="dir"] .topbar{display:none}
   .dir-top{width:100%;margin-left:0;padding:8px 10px;gap:6px;border-radius:14px}
   .dir-row{grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}
   .fields{gap:1px}

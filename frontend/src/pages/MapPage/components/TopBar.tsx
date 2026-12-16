@@ -42,43 +42,6 @@ export function TopBar(props: TopBarProps) {
     if (accountOpen) logoutRef.current?.focus();
   }, [accountOpen]);
 
-  /* MapControls renders the credit as plain links; add disclosure semantics so the
-     phone CSS can collapse it to an (i) button while keeping it keyboard/touch reachable. */
-  useEffect(() => {
-    const attr = document.getElementById('attr');
-    if (!attr) return undefined;
-    attr.setAttribute('role', 'button');
-    attr.setAttribute('tabindex', '0');
-    attr.setAttribute('aria-expanded', 'false');
-    attr.setAttribute('aria-label', copy.attribution);
-    const toggle = () => {
-      const open = attr.classList.toggle('open');
-      attr.setAttribute('aria-expanded', String(open));
-      return open;
-    };
-    const onClick = (event: MouseEvent) => {
-      if ((event.target as HTMLElement).closest('a')) return;
-      if (!toggle()) attr.blur();
-    };
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      toggle();
-    };
-    attr.addEventListener('click', onClick);
-    attr.addEventListener('keydown', onKeyDown);
-    return () => {
-      attr.removeEventListener('click', onClick);
-      attr.removeEventListener('keydown', onKeyDown);
-      attr.classList.remove('open');
-      if (document.activeElement === attr) attr.blur();
-      attr.removeAttribute('role');
-      attr.removeAttribute('tabindex');
-      attr.removeAttribute('aria-expanded');
-      attr.removeAttribute('aria-label');
-    };
-  }, [copy.attribution, state.view]);
-
   /* Close on an outside press. The latest callback is read through a ref so the
      listener is not re-added (and focus not stolen) on every render. */
   const closeRef = useRef(props.onCloseAccount);
