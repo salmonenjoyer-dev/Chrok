@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useAuthCopy } from '../copy';
 
 /* Field-instrument scene: a 0-50 cm staff gauge, a 7 cm flood and a step-through
@@ -33,14 +34,6 @@ interface Shop {
   antenna?: boolean;
 }
 
-const PHONE_HOUSES: Shop[] = [
-  { x: -8, w: 80, top: 124, tone: 'a', floors: 2, sign: true },
-  { x: 66, w: 88, top: 104, tone: 'b', floors: 3, tank: true },
-  { x: 148, w: 74, top: 120, tone: 'a', floors: 2, sign: true },
-  { x: 216, w: 92, top: 100, tone: 'b', floors: 3, antenna: true },
-  { x: 302, w: 96, top: 128, tone: 'a', floors: 2, sign: true },
-];
-
 const WIDE_HOUSES: Shop[] = [
   { x: -12, w: 96, top: 340, tone: 'a', floors: 2, sign: true },
   { x: 78, w: 108, top: 312, tone: 'b', floors: 3, tank: true },
@@ -50,13 +43,6 @@ const WIDE_HOUSES: Shop[] = [
   { x: 456, w: 110, top: 306, tone: 'b', floors: 3, sign: true },
   { x: 560, w: 96, top: 336, tone: 'a', floors: 2, sign: true },
   { x: 650, w: 118, top: 312, tone: 'b', floors: 3, tank: true },
-];
-
-/* Rain is sparse in the top-left where the phone headline sits. */
-const PHONE_RAIN: [number, number, number][] = [
-  [286, 14, 20], [328, 36, 18], [370, 10, 22], [302, 68, 16], [354, 62, 20],
-  [318, 108, 18], [378, 96, 22], [272, 136, 16], [340, 144, 20], [384, 160, 16],
-  [248, 112, 15], [292, 168, 14],
 ];
 
 const WIDE_RAIN: [number, number, number][] = [
@@ -175,12 +161,16 @@ function Rain({ lines }: { lines: [number, number, number][] }) {
   );
 }
 
-function Gauge({ x, groundY, unit, fontSize }: { x: number; groundY: number; unit: number; fontSize: number }) {
+function Gauge({
+  x, groundY, unit, fontSize, labelsRight = false,
+}: {
+  x: number; groundY: number; unit: number; fontSize: number; labelsRight?: boolean;
+}) {
   const postW = 7;
   return (
     <g className="hero-gauge">
       <g transform={`translate(${x} ${groundY}) scale(${unit} ${-unit})`}>
-        <rect className="hero-gauge-cap" x={-0.8} y={GAUGE_CM} width={postW + 1.6} height={2.4} rx={0.8} />
+        <rect className="hero-gauge-cap" x={labelsRight ? 0 : -0.8} y={GAUGE_CM} width={postW + (labelsRight ? 0 : 1.6)} height={2.4} rx={0.8} />
         <rect className="hero-gauge-post" x={0} y={0} width={postW} height={GAUGE_CM} rx={1} />
         {[0, 20, 40].map((cm) => (
           <rect key={cm} className="hero-gauge-band" x={0.35} y={cm + 0.35} width={2.6} height={9.3} />
@@ -203,10 +193,10 @@ function Gauge({ x, groundY, unit, fontSize }: { x: number; groundY: number; uni
         <text
           key={cm}
           className="hero-gauge-num"
-          x={x - 3}
+          x={labelsRight ? x + postW * unit + 3 : x - 3}
           y={groundY - cm * unit + fontSize * 0.35}
           fontSize={fontSize}
-          textAnchor="end"
+          textAnchor={labelsRight ? 'start' : 'end'}
         >
           {cm}
         </text>
@@ -301,48 +291,172 @@ function WaterTag({
   );
 }
 
-function PhoneScene({ clearance, water }: { clearance: string; water: string }) {
-  const groundY = 228;
-  const unit = 1.34;
+/* Mobile art is laid out in CSS pixels so labels keep their 12px size at every width. */
+function approxTextWidth(text: string, fontSize: number): number {
+  let width = 0;
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    width += fontSize * (code >= 0x1780 && code <= 0x17ff ? 0.72 : 0.54);
+  }
+  return width;
+}
+
+function mobileHouses(w: number, groundY: number, minTop: number): Shop[] {
+  const tile = w < 600 ? 86 : 104;
+  const widths = [0.94, 1.08, 0.88, 1.0, 0.92, 0.86];
+  const heights = [0.8, 0.98, 0.86, 1.0, 0.72, 0.9];
+  const floors = [2, 3, 2, 3, 2, 3];
+  const maxH = Math.max(36, groundY - minTop);
+  const houses: Shop[] = [];
+  let x = -12;
+  for (let i = 0; x < w + 8 && i < 40; i++) {
+    const hw = widths[i % widths.length] * tile;
+    houses.push({
+      x,
+      w: hw,
+      top: groundY - heights[i % heights.length] * maxH,
+      tone: i % 2 ? 'b' : 'a',
+      floors: floors[i % floors.length],
+      sign: i % 2 === 0,
+      tank: i % 4 === 1,
+      antenna: i % 4 === 3,
+    });
+    x += hw - 6;
+  }
+  return houses;
+}
+
+function mobileRain(w: number, h: number, calmRight: number, calmBottom: number): [number, number, number][] {
+  const lines: [number, number, number][] = [];
+  const count = Math.round(w / 48);
+  for (let i = 0; i < count; i++) {
+    const x = 8 + (((i * 79 + 31) % 100) / 100) * (w - 16);
+    const y = 4 + (((i * 43 + 17) % 100) / 100) * (h * 0.68);
+    if (x < calmRight && y < calmBottom) continue;
+    lines.push([x, y, 13 + (i % 4) * 3]);
+  }
+  return lines;
+}
+
+const BIKE_W = 180.5;
+const BIKE_RIGHT = 148.5;
+const BIKE_TOP = 111.6;
+
+function MobileScene({ clearance, water }: { clearance: string; water: string }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [size, setSize] = useState({ w: 390, h: 268 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) setSize({ w: r.width, h: r.height });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const w = Math.max(1, size.w);
+  const h = Math.max(1, size.h);
+  const tablet = w >= 600;
+  const pad = tablet ? 24 : 16;
+  const gaugeFont = tablet ? 12 : 10.5;
+  const tagFont = tablet ? 13 : 12;
+  const groundY = h - 18;
+
+  const headlineFont = tablet
+    ? Math.min(38, Math.max(30, w * 0.046))
+    : Math.min(30, Math.max(28, w * 0.075));
+  const kmFont = tablet
+    ? Math.min(30, Math.max(24, w * 0.034))
+    : Math.min(24, Math.max(21, w * 0.058));
+  const headlineMaxW = tablet ? Math.min(360, w * 0.46) : Math.min(280, w * 0.74);
+  const headlineRight = pad + headlineMaxW;
+  const headlineBottom = (tablet ? 22 : 16) + 2 * Math.max(headlineFont * 1.02, kmFont * 1.34);
+  const calmBottom = headlineBottom + 4;
+
+  const lines = tablet ? [clearance] : splitLabel(clearance);
+  const lineWidths = lines.map((line) => approxTextWidth(line, tagFont));
+  const plateW = Math.max(...lineWidths) + (tablet ? 12 : 8);
+  const plateH = tablet ? 28 : 36;
+  const waterW = approxTextWidth(water, tagFont) + (tablet ? 12 : 8);
+  const waterH = tablet ? 22 : 20;
+  const labelW = gaugeFont * 1.25;
+
+  const uBelow = (groundY - calmBottom - 10) / BIKE_TOP;
+  const uAbs = (groundY - 12) / BIKE_TOP;
+  const uClear = (w - pad - headlineRight - 8) / BIKE_W;
+  const uPlate = (w - 2 * pad - plateW - 3) / BIKE_W;
+  const uWater = (w - 2 * pad - (3 + labelW + 5 + waterW + 3)) / (7 + BIKE_W);
+  const unit = Math.max(0.5, Math.min(uAbs, tablet ? Math.max(uBelow, uClear) : Math.min(uBelow, uPlate, uWater)));
+
   const waterY = groundY - WATER_CM * unit;
   const clearY = groundY - CLEARANCE_CM * unit;
-  const gaugeX = 40;
-  const postRight = gaugeX + 7 * unit;
-  const [line1, line2] = splitLabel(clearance);
-  const tagX = gaugeX + 7.8 * unit + 4;
-  const plateW = 70;
-  const plateH = 34;
-  const plateY = clearY - plateH - 8;
+  const gaugeRight = pad + 7 * unit + 3 + labelW;
+  const waterTagX = gaugeRight + (tablet ? 8 : 7);
+  const leaderX = gaugeRight + 4;
+  const gaugeTop = Math.min(groundY - 52.4 * unit, groundY - GAUGE_CM * unit - gaugeFont * 0.65);
+  const originX = w - pad - BIKE_RIGHT * unit;
+  const bikeLeft = originX - 32 * unit;
+  const plateY = tablet
+    ? clearY - plateH / 2
+    : gaugeTop - 10 - plateH;
+  const plateX = tablet
+    ? (waterTagX + waterW + bikeLeft) / 2 - plateW / 2
+    : pad;
+  const houses = mobileHouses(w, groundY, calmBottom + 10 + 27);
+  const rain = mobileRain(w, h, headlineRight, calmBottom);
+
   return (
-    <svg className="hero-art hero-art-phone" viewBox="0 0 390 240" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
-      <Shops houses={PHONE_HOUSES} base={groundY} />
-      <Rain lines={PHONE_RAIN} />
-      <rect className="hero-ground" x="0" y={groundY} width="390" height={240 - groundY} />
-      <line className="hero-street-line" x1="0" y1={groundY} x2="390" y2={groundY} />
-      <Motorbike originX={169} groundY={groundY} unit={unit} />
-      <rect className="hero-water" x="0" y={waterY} width="390" height={groundY - waterY} />
-      <Ripples width={390} waterY={waterY} groundY={groundY} />
-      <Gauge x={gaugeX} groundY={groundY} unit={unit} fontSize={12} />
-      <line className="hero-waterline" x1="0" y1={waterY} x2="390" y2={waterY} />
-      <line className="hero-clearance-line" x1={postRight} y1={clearY} x2="390" y2={clearY} />
-      <WaterTag
-        x={tagX}
-        y={clearY + 2}
-        w={44}
-        h={18}
-        label={water}
-        fontSize={13}
-        leaderFrom={postRight}
-        waterY={waterY}
-      />
+    <svg
+      ref={ref}
+      className="hero-art hero-art-phone"
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <Shops houses={houses} base={groundY} />
+      <Rain lines={rain} />
+      <rect className="hero-ground" x="0" y={groundY} width={w} height={h - groundY} />
+      <line className="hero-street-line" x1="0" y1={groundY} x2={w} y2={groundY} />
+      <Motorbike originX={originX} groundY={groundY} unit={unit} />
+      <rect className="hero-water" x="0" y={waterY} width={w} height={groundY - waterY} />
+      <Ripples width={w} waterY={waterY} groundY={groundY} />
+      <line className="hero-waterline" x1="0" y1={waterY} x2={w} y2={waterY} />
+      <Gauge x={pad} groundY={groundY} unit={unit} fontSize={gaugeFont} labelsRight />
+      <line className="hero-clearance-line" x1={leaderX} y1={clearY} x2={w} y2={clearY} />
+      {!tablet && <line className="hero-clearance-leader" x1={leaderX} y1={plateY + plateH} x2={leaderX} y2={clearY} />}
+      {!tablet && <circle className="hero-clearance-dot" cx={leaderX} cy={clearY} r={1.6} />}
       <g className="hero-clearance-label">
-        <line className="hero-clearance-leader" x1={tagX + plateW / 2} y1={plateY + plateH} x2={tagX + plateW / 2} y2={clearY} />
-        <rect className="hero-clearance-plate" x={tagX} y={plateY} width={plateW} height={plateH} rx="5" />
-        <text className="hero-clearance-text" x={tagX + plateW / 2} y={plateY + 13.5} fontSize="13" textAnchor="middle">{line1}</text>
-        {line2 && (
-          <text className="hero-clearance-text sub" x={tagX + plateW / 2} y={plateY + 27.5} fontSize="13" textAnchor="middle">{line2}</text>
+        <rect className="hero-clearance-plate" x={plateX} y={plateY} width={plateW} height={plateH} rx="4" />
+        {lines.map((line, index) =>
+          line ? (
+            <text
+              key={index}
+              className={`hero-clearance-text${index > 0 ? ' sub' : ''}`}
+              x={plateX + plateW / 2}
+              y={tablet ? plateY + plateH / 2 + tagFont * 0.35 : plateY + (index === 0 ? 13 : 30)}
+              fontSize={tagFont}
+              textAnchor="middle"
+            >
+              {line}
+            </text>
+          ) : null,
         )}
       </g>
+      <WaterTag
+        x={waterTagX}
+        y={clearY + 2}
+        w={waterW}
+        h={waterH}
+        label={water}
+        fontSize={tagFont}
+        leaderFrom={waterTagX}
+        waterY={waterY}
+      />
     </svg>
   );
 }
@@ -353,28 +467,57 @@ function WideScene({
   variant: 'tablet' | 'wide'; clearance: string; water: string;
 }) {
   const tablet = variant === 'tablet';
+  const ref = useRef<SVGSVGElement>(null);
+  const [size, setSize] = useState({ w: 640, h: 440 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || tablet) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) setSize({ w: r.width, h: r.height });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [tablet]);
+
+  const scale = Math.max(0.01, Math.min(size.w / 640, size.h / 440));
   const groundY = 490;
   const unit = tablet ? 2 : 2.5;
   const gaugeUnit = tablet ? 2 : 3.375;
   const gaugeX = tablet ? 54 : 38;
   const bikeX = tablet ? 405 : 252.75;
-  const gaugeFont = tablet ? 10.5 : 14;
-  const clearanceFont = tablet ? 10.5 : 10;
+  const postRight = gaugeX + 7 * gaugeUnit;
+  const gaugeRight = gaugeX + 7.8 * gaugeUnit;
   const waterY = groundY - WATER_CM * gaugeUnit;
   const clearY = groundY - CLEARANCE_CM * gaugeUnit;
-  const postRight = gaugeX + 7 * gaugeUnit;
-  const tagX = tablet ? 88 : gaugeX + 7.8 * gaugeUnit + 8;
-  const tagW = tablet ? 38 : 48;
-  const tagH = tablet ? 15 : 18;
-  const tagFont = tablet ? 8.6 : 10;
+
+  const gaugeFont = tablet ? 10.5 : Math.max(14, 10.1 / scale);
+  const tagFont = tablet ? 10 : Math.max(10, 12.1 / scale);
+  const clearanceFont = tablet ? 10.5 : tagFont;
+  const bikeLeft = bikeX - 32 * unit;
+  const gapW = bikeLeft - gaugeRight;
+  const maxPlateW = gapW - 4 / scale;
+  const lines = tablet || approxTextWidth(clearance, clearanceFont) + 10 / scale <= maxPlateW
+    ? [clearance]
+    : splitLabel(clearance).filter(Boolean);
   const plateW = tablet
     ? Math.max(96, clearance.length * clearanceFont * 0.56 + 18)
-    : clearance.length * clearanceFont * 0.56 + 18;
-  const plateH = tablet ? 20 : 24;
-  const plateX = tablet ? tagX + tagW + 22 : tagX;
-  const plateY = clearY - plateH - 7;
+    : Math.min(Math.max(...lines.map((line) => approxTextWidth(line, clearanceFont))) + 24 / scale, maxPlateW);
+  const plateH = tablet ? 20 : lines.length > 1 ? 36 / scale : Math.max(24, 22 / scale);
+  const plateX = tablet
+    ? postRight + 22
+    : (gaugeRight + bikeLeft) / 2 - plateW / 2;
+  const plateY = clearY - plateH / 2;
+  const waterW = tablet ? 38 : Math.max(48, approxTextWidth(water, tagFont) + 20 / scale);
+  const waterH = tablet ? 15 : Math.max(18, 20 / scale);
+  const tagX = tablet ? 88 : gaugeX + 7.8 * gaugeUnit + 8;
+  const waterTagY = tablet ? waterY - waterH * 0.45 : clearY + plateH / 2 + 2 / scale;
+
   return (
     <svg
+      ref={ref}
       className={`hero-art hero-art-${variant}`}
       viewBox={tablet ? '0 0 760 520' : '0 145 640 440'}
       preserveAspectRatio={tablet ? 'xMidYMax slice' : 'xMidYMid meet'}
@@ -398,26 +541,30 @@ function WideScene({
       <line className="hero-clearance-line" x1={postRight} y1={clearY} x2="760" y2={clearY} />
       <WaterTag
         x={tagX}
-        y={waterY - tagH * 0.45}
-        w={tagW}
-        h={tagH}
+        y={waterTagY}
+        w={waterW}
+        h={waterH}
         label={water}
         fontSize={tagFont}
         leaderFrom={postRight}
         waterY={waterY}
       />
       <g className="hero-clearance-label">
-        <line className="hero-clearance-leader" x1={plateX + plateW / 2} y1={plateY + plateH} x2={plateX + plateW / 2} y2={clearY} />
         <rect className="hero-clearance-plate" x={plateX} y={plateY} width={plateW} height={plateH} rx="4" />
-        <text
-          className="hero-clearance-text"
-          x={plateX + plateW / 2}
-          y={plateY + plateH / 2 + clearanceFont * 0.35}
-          fontSize={clearanceFont}
-          textAnchor="middle"
-        >
-          {clearance}
-        </text>
+        {lines.map((line, index) => (
+          <text
+            key={index}
+            className={`hero-clearance-text${index > 0 ? ' sub' : ''}`}
+            x={plateX + plateW / 2}
+            y={lines.length > 1
+              ? plateY + (index === 0 ? 13 : 30) / scale
+              : plateY + plateH / 2 + clearanceFont * 0.35}
+            fontSize={clearanceFont}
+            textAnchor="middle"
+          >
+            {line}
+          </text>
+        ))}
       </g>
     </svg>
   );
@@ -440,8 +587,7 @@ export function HeroBanner({ headline, clearance, water }: HeroBannerProps) {
       </div>
 
       <div className="hero-stage" aria-hidden="true">
-        <PhoneScene clearance={clearance} water={water} />
-        <WideScene variant="tablet" clearance={clearance} water={water} />
+        <MobileScene clearance={clearance} water={water} />
         <WideScene variant="wide" clearance={clearance} water={water} />
       </div>
 
