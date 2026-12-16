@@ -2,7 +2,7 @@
 
 **Predictive Micro-Flood and Gridlock Cascade Intelligence for Phnom Penh**
 
-> *Chrok* (ជ្រក, Khmer for "to take shelter" or "find cover") is an open-data AI navigation platform that forecasts street-level flash flooding and downstream traffic cascades before they trap commuters, guiding riders along dry bypass routes (*plov chrok*).
+> *Chrok* (ច្រក, Khmer for "to take shelter" or "find cover") is an open-data AI navigation platform that forecasts street-level flash flooding and downstream traffic cascades before they trap commuters, guiding riders along dry bypass routes (*plov chrok*).
 
 **Live PWA:** [https://salmonenjoyer-dev.github.io/Chrok/pwa/](https://salmonenjoyer-dev.github.io/Chrok/pwa/)
 
