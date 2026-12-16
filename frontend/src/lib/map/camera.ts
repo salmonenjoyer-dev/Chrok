@@ -30,6 +30,26 @@ export function createCamera({ getMap, getLayout, is3D }: { getMap: () => MapLib
     return { top: 0, right: 0, bottom: Math.round(layout.sheetPx || 0), left: 0 };
   }
 
+  function measure(selector: string): DOMRect | null {
+    const element = document.querySelector(selector);
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 ? rect : null;
+  }
+
+  /* Keep the home route clear of the chips, control stack and forecast pill. */
+  function homePadding(map: MapLibreMap): Padding {
+    if (getLayout().wide) return { top: 150, left: 40, right: 110, bottom: 230 };
+    const box = map.getContainer().getBoundingClientRect();
+    const chips = measure('#chips');
+    const stack = measure('.ctrl-stack');
+    const pill = measure('.forecast-pill') ?? measure('#sheet');
+    const top = chips ? Math.round(chips.bottom - box.top + 16) : 150;
+    const right = stack ? Math.round(stack.width + 24) : 76;
+    const bottom = pill ? Math.round(box.bottom - pill.top + 16) : 230;
+    return { top, left: 32, right, bottom };
+  }
+
   /* Explore opens framed on the preview route, clear of the floating top and bottom pieces. */
   function home(instant = false, route: RouteModel | null = null): void {
     const map = getMap();
@@ -37,7 +57,7 @@ export function createCamera({ getMap, getLayout, is3D }: { getMap: () => MapLib
     const pitch = is3D() ? BUILDING_PITCH : HOME_CAMERA.pitch;
     let camera = { ...HOME_CAMERA, center: [...HOME_CAMERA.center] as [number, number], pitch, padding: framePadding() };
     if (route) {
-      const padding = getLayout().wide ? { top: 150, left: 40, right: 110, bottom: 230 } : { top: 150, left: 24, right: 76, bottom: 230 };
+      const padding = homePadding(map);
       const fit = fitCamera(routeBounds(route), padding, pitch, HOME_CAMERA.bearing);
       if (fit) camera = { ...camera, center: fit.center as [number, number], zoom: fit.zoom, padding };
     }
@@ -81,9 +101,10 @@ export function createCamera({ getMap, getLayout, is3D }: { getMap: () => MapLib
       const height = Math.max(...points.map((p) => p.y)) - Math.min(...points.map((p) => p.y));
       const mapWidth = map.getContainer().clientWidth || innerWidth;
       const mapHeight = map.getContainer().clientHeight || innerHeight;
-      const availableW = Math.max(140, mapWidth - insets.left - insets.right);
-      const availableH = Math.max(140, mapHeight - insets.top - insets.bottom);
-      const scale = Math.max(0.3, Math.min(1, availableW / Math.max(1, width), availableH / Math.max(1, height)) * 0.92);
+      const availableW = Math.max(80, mapWidth - insets.left - insets.right);
+      const availableH = Math.max(80, mapHeight - insets.top - insets.bottom);
+      /* Floor keeps a bad measurement from zooming out to the whole country. */
+      const scale = Math.max(0.12, Math.min(1, availableW / Math.max(1, width), availableH / Math.max(1, height)) * 0.92);
       zoom = Math.min(15, camera.zoom + Math.log2(scale));
     } catch {
       /* keep the unscaled zoom */
@@ -102,10 +123,14 @@ export function createCamera({ getMap, getLayout, is3D }: { getMap: () => MapLib
     const layout = getLayout();
     const appHeight = layout.appHeight || innerHeight;
     /* Wide layouts frame the route in the strip right of the drawer. */
-    const left = layout.wide ? Math.max(24, (layout.drawerOpen ? layout.drawerPx : 0) + 28) : 34;
-    const right = layout.wide ? 100 : 34;
-    const top = layout.wide ? 32 : Math.max(150, (layout.dirTopBottom || 160) + 20);
-    const bottom = layout.wide ? 72 : Math.min(appHeight * 0.56, Math.max(180, (layout.sheetPx || appHeight * 0.4) + 30));
+    const stack = layout.wide ? null : measure('.ctrl-stack');
+    const left = layout.wide ? Math.max(24, (layout.drawerOpen ? layout.drawerPx : 0) + 28) : 32;
+    const right = layout.wide ? 100 : stack ? Math.round(stack.width + 24) : 34;
+    /* Phone directions frame the route in the gap between header and sheet. */
+    const box = map.getContainer().getBoundingClientRect();
+    const sheet = layout.wide ? null : measure('#sheet');
+    const top = layout.wide ? 32 : Math.round((layout.dirTopBottom || 160) + 24);
+    const bottom = layout.wide ? 72 : sheet ? Math.round(box.bottom - sheet.top + 24) : Math.round((layout.sheetPx || appHeight * 0.4) + 24);
     const bounds = routeBounds(route);
     const pitch = map.getPitch();
     const bearing = map.getBearing();

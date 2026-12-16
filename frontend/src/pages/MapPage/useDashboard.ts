@@ -125,13 +125,6 @@ export function useDashboard() {
     mapController.current?.set3D(state.lay.b3d);
   }, [state.lay.b3d]);
 
-  /* Returning to explore from a detail view restores the preview route. */
-  useEffect(() => {
-    if (state.view === 'explore' && (!state.R || !state.cur)) {
-      dispatch({ type: 'previewRoute', ref: PREVIEW_TARGET, route: routeService.buildRoute(PREVIEW_TARGET) });
-    }
-  }, [state.view, state.R, state.cur, routeService]);
-
   useEffect(() => {
     const job = pendingMapAction.current;
     pendingMapAction.current = null;
@@ -267,7 +260,11 @@ export function useDashboard() {
         commands.exitNavigation();
         return;
       }
-      dispatch({ type: 'back', wide: wideNow() });
+      dispatch({
+        type: 'back',
+        wide: wideNow(),
+        preview: { ref: PREVIEW_TARGET, route: routeService.buildRoute(PREVIEW_TARGET) },
+      });
       if (view === 'dir' && cur && cur.kind !== 'p') {
         sheet.setHeight(snap('place', 0));
         return;

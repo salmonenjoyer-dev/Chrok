@@ -237,11 +237,19 @@ export function createMapController(env: MapEnv) {
     draw,
     flyRoute: (route: RouteModel | null) => camera.flyRoute(route),
     flyTo: (latLng: LatLng, distance?: number) => camera.flyTo(latLng, distance),
-    home: (instant?: boolean) => camera.home(instant, env.getState().view === 'explore' ? env.getState().R : null),
+    home: (instant?: boolean) => {
+      const state = env.getState();
+      camera.home(instant, state.view === 'explore' ? state.R : null);
+    },
     init,
     isFailed: () => failed,
     resetCompass(): void {
-      map?.easeTo({ bearing: 0, pitch: map.getPitch() > 8 ? 0 : BUILDING_PITCH, duration: 650, essential: true });
+      map?.easeTo({
+        bearing: 0,
+        pitch: env.getState().lay.b3d ? BUILDING_PITCH : 0,
+        duration: 650,
+        essential: true,
+      });
     },
     set3D(enabled: boolean): void {
       if (!map) return;

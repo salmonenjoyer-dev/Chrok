@@ -39,7 +39,7 @@ export type Action =
   | { type: 'openDirections'; ref: Ref; route: RouteModel; wide: boolean }
   | { type: 'startNavigation' }
   | { type: 'exitNavigation'; wide: boolean }
-  | { type: 'back'; wide: boolean }
+  | { type: 'back'; wide: boolean; preview?: { ref: Ref; route: RouteModel } }
   | { type: 'enterSearch'; purpose: AppState['searchPurpose']; returnTo: AppState['searchReturn'] }
   | { type: 'setQuery'; query: string }
   | { type: 'toggleSaved' }
@@ -112,8 +112,9 @@ function apply(state: AppState, action: Action): AppState {
       return {
         ...state,
         view: 'explore',
-        cur: null,
-        R: null,
+        cur: action.preview?.ref ?? null,
+        R: action.preview?.route ?? null,
+        sel: action.preview ? 'dry' : state.sel,
         query: '',
         searchPurpose: 'place',
         searchReturn: 'explore',

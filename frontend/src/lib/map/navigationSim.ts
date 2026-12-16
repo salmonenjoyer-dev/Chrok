@@ -77,7 +77,9 @@ export function createNavigationSim({ getState, getNav, getMap, rider, onProgres
     if (!rider.marker) return;
     rider.marker.setLngLat([position.lng, position.lat]);
     const arrow = rider.marker.getElement()?.querySelector<HTMLElement>('.me-arrow-wrap');
-    if (arrow) arrow.style.transform = `rotate(${bearing}deg)`;
+    /* The marker is viewport-aligned; subtract the map's rotation so the
+       heading chevron stays aligned with the route on screen. */
+    if (arrow) arrow.style.transform = `rotate(${bearing - (getMap()?.getBearing() ?? 0)}deg)`;
   }
 
   function tick(timestamp: number): void {
