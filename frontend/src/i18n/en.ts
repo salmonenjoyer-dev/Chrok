@@ -225,6 +225,10 @@ export const en = {search:'Search streets, dry shelters…',whereTo:'Where to?',
   hideRouteDetails: 'Hide route details',
   /* PHONE VIEWS lane */
   attribution: 'Map attribution',
+  /* LOGIN lane */
+  heroHeadline: 'Know the water before you ride.',
+  heroClearance: (cm: number) => `${cm} cm clearance`,
+  heroWater: (cm: number) => `${cm} cm`,
 };
 
 export type Copy = typeof en;

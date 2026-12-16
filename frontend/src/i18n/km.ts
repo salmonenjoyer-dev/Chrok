@@ -227,4 +227,8 @@ export const km: Copy = {search:'ស្វែងរកផ្លូវ និង�
   hideRouteDetails: 'លាក់ព័ត៌មានលម្អិតផ្លូវ',
   /* PHONE VIEWS lane */
   attribution: 'ប្រភពផែនទី',
+  /* LOGIN lane */
+  heroHeadline: 'ដឹងពីកម្ពស់ទឹក មុនពេលអ្នកជិះ',
+  heroClearance: (cm: number) => `គម្លាត ${cm} cm`,
+  heroWater: (cm: number) => `${cm} cm`,
 };
