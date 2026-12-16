@@ -90,7 +90,7 @@ export function MapControls(props: MapControlsProps) {
         hidden={searching || navigating}
         style={props.hideFabs ? { opacity: 0, pointerEvents: 'none' } : undefined}
       >
-        <button className="rb glass" id="locate" aria-label="Show my location" onClick={props.onLocate}>
+        <button className="rb glass" id="locate" aria-label="Show demo start" onClick={props.onLocate}>
           <Icon name="locate" />
         </button>
         <button className="rb glass dirb" id="dirFab" aria-label="Directions" hidden={view !== 'explore'} onClick={props.onDirections}>
