@@ -7,11 +7,11 @@ import type { IconName } from '../../../components/icons';
 import type { AppState, Ref, RouteModel } from '../../../types';
 import { useView } from '../ViewContext';
 
-const CHIP_ICONS: IconName[] = ['shelter', 'fuel', 'market', 'drop'];
 const MODE_ICONS: IconName[] = ['moto', 'car', 'tuk', 'walk'];
 
 interface TopBarProps {
   state: AppState;
+  isDark: boolean;
   topRef: RefObject<HTMLDivElement | null>;
   dirTopRef: RefObject<HTMLDivElement | null>;
   searchRef: RefObject<HTMLInputElement | null>;
@@ -21,25 +21,26 @@ interface TopBarProps {
   onSearchFocus: () => void;
   onQueryChange: (query: string) => void;
   onToggleLanguage: () => void;
+  onToggleTheme: () => void;
+  onToggleLayerPanel: () => void;
   onToggleAccount: () => void;
   onCloseAccount: () => void;
   onLogout: () => void;
-  onSelectCategory: (index: number) => void;
   onSelectMode: (mode: number) => void;
   onEditDestination: () => void;
 }
 
-/** Floating search bar, profile menu, category chips, and the directions header. */
+/** Floating glass top bar, expanding search, profile menu, and the directions header. */
 export function TopBar(props: TopBarProps) {
   const { state, accountOpen, profileButtonRef } = props;
   const view = useView();
   const { copy } = view;
   const searching = state.view === 'search';
-  const place = state.view === 'place' && state.cur;
+  const place = state.view === 'place' && Boolean(state.cur);
+  const themeLabel = props.isDark ? copy.themeToLight : copy.themeToDark;
   const logoutRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  /* Focus Log out when the menu opens. */
   useEffect(() => {
     if (accountOpen) logoutRef.current?.focus();
   }, [accountOpen]);
@@ -72,7 +73,7 @@ export function TopBar(props: TopBarProps) {
 
   return (
     <div className="top" id="top" ref={props.topRef}>
-      <header className="topbar">
+      <header className="topbar glass">
         <span className="brand">
           <img className="logo-wordmark logo-light" src={logoWordmark} alt="CHROK" width={89} height={44} />
           <img className="logo-wordmark logo-night" src={logoWordmarkNight} alt="CHROK" width={89} height={44} />
@@ -81,21 +82,27 @@ export function TopBar(props: TopBarProps) {
         </span>
 
         <div className="top-actions">
-          <span className="rain-pill" id="rainPill" title={view.step ? copy.rainNow(view.step) : copy.rainSoon}>
+          <button
+            className="tb-icon tb-back"
+            id="sBack"
+            type="button"
+            hidden={!(searching || place)}
+            aria-label={copy.backLabel}
+            onClick={props.onBack}
+          >
+            <Icon name="back" />
+          </button>
+
+          <span className="rain-pill" id="rainPill" title={copy.rainFull}>
             <Icon name="cloud" />
-            <span>{view.step ? copy.rainNow(view.step) : copy.rainSoon}</span>
+            <span className="rain-full">{copy.rainFull}</span>
+            <span className="rain-short">{copy.rainShort}</span>
           </span>
 
-          <div className="search glass" id="searchBar" hidden={state.view === 'dir' || state.view === 'nav'}>
-            <button className="ibtn" id="sBack" hidden={!(searching || place)} aria-label="Back" onClick={props.onBack}>
-              <Icon name="back" />
-            </button>
-            <span className="mark" id="sMark" hidden={searching || Boolean(place)}>
-              C
-            </span>
-            <label className="search-trigger" htmlFor="q" title={copy.search}>
+          <label className="srch" id="searchBar" title={copy.search}>
+            <span className="srch-ic">
               <Icon name="search" />
-            </label>
+            </span>
             <input
               id="q"
               ref={props.searchRef}
@@ -103,17 +110,36 @@ export function TopBar(props: TopBarProps) {
               autoComplete="off"
               aria-label={state.searchPurpose === 'destination' ? copy.whereTo : copy.search}
               placeholder={state.searchPurpose === 'destination' ? copy.whereTo : copy.search}
-              value={place ? view.nameOf(view.resolve(state.cur as Ref)) : state.query}
+              value={state.query}
               onFocus={props.onSearchFocus}
               onChange={(event) => props.onQueryChange(event.target.value)}
               onKeyDown={onKeyDown}
             />
-          </div>
+          </label>
 
-          <button className="avatar" id="lang" aria-label="Switch language" onClick={props.onToggleLanguage}>
-            {state.lang === 'en' ? 'ខ' : 'EN'}
+          <button
+            className="tb-icon tb-soft tb-filter"
+            id="filtersBtn"
+            type="button"
+            aria-label={copy.filters}
+            title={copy.filters}
+            onClick={props.onToggleLayerPanel}
+          >
+            <Icon name="sliders" />
           </button>
-          <span className="theme-slot" aria-hidden="true" />
+
+          <button
+            className="tb-icon tb-theme"
+            id="themeBtn"
+            type="button"
+            aria-label={themeLabel}
+            aria-pressed={props.isDark}
+            title={themeLabel}
+            onClick={props.onToggleTheme}
+          >
+            <Icon name="sun" />
+          </button>
+
           <button
             className="profile-btn"
             id="profileBtn"
@@ -125,9 +151,9 @@ export function TopBar(props: TopBarProps) {
             title={copy.profile}
             onClick={props.onToggleAccount}
           >
-            <svg className="i prof-ic" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="8" r="3.4" />
-              <path d="M5.2 20c.8-3.6 3.6-5.4 6.8-5.4s6 1.8 6.8 5.4" />
+            <svg className="prof-ic" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="9" r="3.5" />
+              <path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5" />
             </svg>
             <span className="prof-dot" aria-hidden="true" />
           </button>
@@ -142,23 +168,30 @@ export function TopBar(props: TopBarProps) {
             <small id="profileStatus">{copy.demoSession}</small>
           </span>
         </div>
-        <button type="button" id="profileLogout" role="menuitem" ref={logoutRef} onClick={props.onLogout}>
+        <button
+          className="pm-row"
+          id="lang"
+          type="button"
+          role="menuitem"
+          aria-label={copy.switchLanguage}
+          onClick={props.onToggleLanguage}
+        >
+          <span>{copy.language}</span>
+          <b>{state.lang === 'en' ? 'ខ្មែរ' : 'English'}</b>
+        </button>
+        <button
+          className="pm-row"
+          id="menuTheme"
+          type="button"
+          role="menuitem"
+          onClick={props.onToggleTheme}
+        >
+          <span>{copy.mapTheme}</span>
+          <b>{props.isDark ? copy.themeToLight : copy.themeToDark}</b>
+        </button>
+        <button type="button" className="pm-logout" id="profileLogout" role="menuitem" ref={logoutRef} onClick={props.onLogout}>
           {copy.logout}
         </button>
-      </div>
-
-      <div className="chips" id="chips" hidden={state.view !== 'explore'}>
-        {copy.chips.map((label, index) => (
-          <button
-            key={label}
-            className="chip glass"
-            aria-pressed={state.cat === index}
-            onClick={() => props.onSelectCategory(index)}
-          >
-            <Icon name={CHIP_ICONS[index]} />
-            {label}
-          </button>
-        ))}
       </div>
 
       <div className="dir-top glass" id="dirTop" ref={props.dirTopRef} hidden={state.view !== 'dir'}>
@@ -192,7 +225,7 @@ function DirectionsHeader({ route, destination, mode, onBack, onSelectMode, onEd
   return (
     <>
       <div className="dir-row">
-        <button className="ibtn" id="dBack" aria-label="Back" onClick={onBack}>
+        <button className="ibtn" id="dBack" type="button" aria-label={copy.backLabel} onClick={onBack}>
           <Icon name="back" />
         </button>
         <div className="fields">
@@ -203,12 +236,12 @@ function DirectionsHeader({ route, destination, mode, onBack, onSelectMode, onEd
             />
             {copy.yourLoc}
           </div>
-          <button className="field" id="dTo" onClick={onEditDestination}>
+          <button className="field" id="dTo" type="button" onClick={onEditDestination}>
             <span className="d" style={{ background: '#EA4335', borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)' }} />
             {view.nameOf(view.resolve(destination))}
           </button>
         </div>
-        <button className="ibtn" id="dSwap" aria-label="Swap" disabled>
+        <button className="ibtn" id="dSwap" type="button" aria-label={copy.swap} disabled>
           <Icon name="swap" />
         </button>
       </div>
@@ -219,6 +252,7 @@ function DirectionsHeader({ route, destination, mode, onBack, onSelectMode, onEd
             <button
               key={icon}
               className="mode"
+              type="button"
               aria-pressed={mode === index}
               aria-label={`${copy.modes[index]}, ${minutes} ${copy.min}`}
               onClick={() => onSelectMode(index)}

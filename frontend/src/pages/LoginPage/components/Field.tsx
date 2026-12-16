@@ -1,4 +1,5 @@
 import { useState, type HTMLInputTypeAttribute, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useAuthCopy } from '../copy';
 import type { FieldMessage } from '../useForm';
 
 interface FieldProps {
@@ -77,13 +78,14 @@ export function Field({ id, label, value, onChange, message, type = 'text', icon
 
 /** Password input with the show/hide toggle. */
 export function PasswordField(props: Omit<FieldProps, 'type' | 'children' | 'className'>) {
+  const copy = useAuthCopy();
   const [shown, setShown] = useState(false);
   return (
     <Field {...props} icon={<LockIcon />} type={shown ? 'text' : 'password'} className="password-field">
       <button
         className={`visibility${shown ? ' on' : ''}`}
         type="button"
-        aria-label={shown ? 'Hide password' : 'Show password'}
+        aria-label={shown ? copy.login.hidePassword : copy.login.showPassword}
         onClick={() => setShown((value) => !value)}
       >
         <EyeIcon shown={shown} />
@@ -93,16 +95,13 @@ export function PasswordField(props: Omit<FieldProps, 'type' | 'children' | 'cla
 }
 
 /** Country-code select paired with a phone input. */
-export function PhoneField({
-  codeId,
-  hidden,
-  ...field
-}: Omit<FieldProps, 'type' | 'children' | 'className'> & { codeId: string; hidden?: boolean }) {
+export function PhoneField({ codeId, ...field }: Omit<FieldProps, 'type' | 'children' | 'className'> & { codeId: string }) {
+  const copy = useAuthCopy();
   return (
-    <div className="phone-wrap" hidden={hidden}>
+    <div className="phone-wrap">
       <div className="field code-field">
-        <label htmlFor={codeId}>Code</label>
-        <select id={codeId} aria-label="Country code">
+        <label htmlFor={codeId}>{copy.phoneCodeLabel}</label>
+        <select id={codeId} aria-label={copy.countryCodeLabel}>
           <option>+855</option>
         </select>
       </div>

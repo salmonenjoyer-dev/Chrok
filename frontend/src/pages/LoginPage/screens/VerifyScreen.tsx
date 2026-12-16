@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuthCopy } from '../copy';
 import { OtpInput } from '../components/OtpInput';
 import { StatusBanner, type Status } from '../components/StatusBanner';
 import { PrimaryButton, ScreenHead, ScreenSection } from '../components/ScreenSection';
@@ -14,36 +15,13 @@ interface VerifyScreenProps {
   onResend: () => void;
 }
 
-const COPY = {
-  email: {
-    name: 'verify-email' as const,
-    titleId: 'verifyEmailTitle',
-    icon: '✉',
-    kicker: 'EMAIL VERIFICATION',
-    title: 'Check Your Inbox',
-    lead: 'Enter the six-digit code for',
-    note: 'Prototype preview — no verification code has been sent.',
-    group: 'Six-digit email verification code',
-    submit: 'Verify Email',
-    other: 'Use another email',
-  },
-  phone: {
-    name: 'verify-phone' as const,
-    titleId: 'verifyPhoneTitle',
-    icon: '⌁',
-    kicker: 'PHONE VERIFICATION',
-    title: 'Enter Your OTP',
-    lead: 'Enter the six-digit SMS code for',
-    note: 'Prototype preview — no SMS code has been sent.',
-    group: 'Six-digit phone verification code',
-    submit: 'Verify Phone',
-    other: 'Use another phone number',
-  },
-};
-
 /** Six-digit code entry with a 30-second resend timer. No code is ever checked. */
 export function VerifyScreen({ channel, active, masked, recoveryFlow, onResend }: VerifyScreenProps) {
-  const copy = COPY[channel];
+  const copy = useAuthCopy();
+  const text = copy.verify[channel];
+  const isEmail = channel === 'email';
+  const name = isEmail ? 'verify-email' : 'verify-phone';
+  const titleId = isEmail ? 'verifyEmailTitle' : 'verifyPhoneTitle';
   const [digits, setDigits] = useState<string[]>(Array(6).fill(''));
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<Status | null>(null);
@@ -82,7 +60,7 @@ export function VerifyScreen({ channel, active, masked, recoveryFlow, onResend }
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (digits.join('').length !== 6) {
-      setMessage('Enter all six digits to complete the interface preview.');
+      setMessage(copy.verify.message);
       firstInput.current?.querySelector('input')?.focus();
       return;
     }
@@ -91,12 +69,12 @@ export function VerifyScreen({ channel, active, masked, recoveryFlow, onResend }
       kind: 'success',
       content: (
         <>
-          <strong>Verification UI complete — identity was not verified.</strong>
+          <strong>{copy.verify.successStrong}</strong>
           <br />
-          No code was checked against a server.
+          {copy.verify.successSub}
           {recoveryFlow && (
             <div className="status-actions">
-              <a href="#reset">Preview password reset</a>
+              <a href="#reset">{copy.verify.previewReset}</a>
             </div>
           )}
         </>
@@ -111,37 +89,31 @@ export function VerifyScreen({ channel, active, masked, recoveryFlow, onResend }
   };
 
   return (
-    <ScreenSection name={copy.name} titleId={copy.titleId} active={active}>
-      <ScreenHead titleId={copy.titleId} kicker={copy.kicker} title={copy.title} icon={copy.icon} iconClass="mail" className="centered">
+    <ScreenSection name={name} titleId={titleId} active={active}>
+      <ScreenHead titleId={titleId} kicker={text.kicker} title={text.title} icon={text.icon} className="centered">
         <p>
-          {copy.lead} <strong>{masked}</strong>.
+          {text.lead} <strong>{masked}</strong>.
         </p>
       </ScreenHead>
       <form className="verify-form" noValidate onSubmit={submit}>
         <div className="prototype-note">
           <i>i</i>
-          <span>{copy.note}</span>
+          <span>{text.note}</span>
         </div>
         <div ref={firstInput}>
-          <OtpInput label={copy.group} digits={digits} onChange={setDigits} />
+          <OtpInput label={text.group} digits={digits} onChange={setDigits} />
         </div>
         <span className="field-message standalone otp-message">{message}</span>
         <div className="resend">
-          Didn’t receive it?{' '}
+          {copy.verify.didntReceive}
           <button type="button" disabled={seconds > 0} onClick={resend}>
-            {seconds > 0 ? (
-              <>
-                Resend in <span>{seconds}</span>s
-              </>
-            ) : (
-              'Resend code'
-            )}
+            {seconds > 0 ? copy.verify.resendIn(seconds) : copy.verify.resend}
           </button>
         </div>
         <StatusBanner className="verify-status" status={status} />
-        <PrimaryButton label={copy.submit} />
+        <PrimaryButton label={text.submit} />
         <p className="switch-copy">
-          <a href="#forgot">{copy.other}</a>
+          <a href="#forgot">{text.other}</a>
         </p>
       </form>
     </ScreenSection>

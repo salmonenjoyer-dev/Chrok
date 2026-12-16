@@ -1,32 +1,24 @@
 import { useState } from 'react';
 import { authService } from '../../../services/authService';
-import { Field, MailIcon, PasswordField, PhoneField } from '../components/Field';
-import { Segment } from '../components/Segment';
+import { useAuthCopy } from '../copy';
+import { EyeIcon, LockIcon, MailIcon } from '../components/Field';
+import { ScreenSection } from '../components/ScreenSection';
 import { StatusBanner, type Status } from '../components/StatusBanner';
-import { GoogleButton, PrimaryButton, ScreenHead, ScreenSection } from '../components/ScreenSection';
 import { useDelayedSubmit, useForm } from '../useForm';
-import { emailOK, MESSAGES, phoneOK } from '../validation';
-
-type Method = 'email' | 'phone';
-const METHODS: { value: Method; label: string }[] = [
-  { value: 'email', label: 'Email Address' },
-  { value: 'phone', label: 'Phone Number' },
-];
+import { emailOK, identifierOK } from '../validation';
 
 interface LoginScreenProps {
   active: boolean;
-  onGoogle: () => void;
 }
 
-export function LoginScreen({ active, onGoogle }: LoginScreenProps) {
-  const [method, setMethod] = useState<Method>('email');
+export function LoginScreen({ active }: LoginScreenProps) {
+  const copy = useAuthCopy();
   const [status, setStatus] = useState<Status | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   const { loading, run } = useDelayedSubmit();
-  const form = useForm({ email: '', phone: '', password: '' }, (values) => ({
-    ...(method === 'email'
-      ? { email: { error: emailOK(values.email) ? '' : MESSAGES.email } }
-      : { phone: { error: phoneOK(values.phone) ? '' : MESSAGES.phone } }),
-    password: { error: values.password ? '' : MESSAGES.password },
+  const form = useForm({ email: '', password: '' }, (values) => ({
+    email: { error: identifierOK(values.email) ? '' : copy.messages.identifier },
+    password: { error: values.password ? '' : copy.messages.password },
   }));
 
   const submit = (event: React.FormEvent) => {
@@ -36,85 +28,133 @@ export function LoginScreen({ active, onGoogle }: LoginScreenProps) {
       document.getElementById(`login${invalid[0].toUpperCase()}${invalid.slice(1)}`)?.focus();
       return;
     }
-    /* The password is cleared from the form immediately and never kept. */
+    /* One field accepts either an email address or a phone number. */
     const credentials = {
-      method,
-      identifier: method === 'email' ? form.values.email : form.values.phone,
+      method: emailOK(form.values.email) ? ('email' as const) : ('phone' as const),
+      identifier: form.values.email,
       secret: form.values.password,
     };
+    /* The password is cleared from the form immediately and never kept. */
     form.clear('password');
     run(async () => {
       const result = await authService.signIn(credentials);
       if (result.ok && result.session) {
-        setStatus({ kind: 'success', content: <><strong>Demo sign-in complete.</strong><br />Opening Chrok…</> });
+        setStatus({
+          kind: 'success',
+          content: (
+            <>
+              <strong>{copy.login.successStrong}</strong>
+              <br />
+              {copy.login.successSub}
+            </>
+          ),
+        });
         const { session } = result;
         setTimeout(() => authService.startSession(session), 450);
       } else {
-        setStatus({ kind: 'error', content: <><strong>Sign-in failed.</strong><br />Check your details and try again.</> });
+        setStatus({
+          kind: 'error',
+          content: (
+            <>
+              <strong>{copy.login.failStrong}</strong>
+              <br />
+              {copy.login.failSub}
+            </>
+          ),
+        });
       }
     });
   };
 
+  const continueAsGuest = () => {
+    authService.startSession({ mode: 'demo', startedAt: new Date().toISOString() });
+  };
+
+  const identifierError = form.messages.email?.error ?? '';
+  const passwordError = form.messages.password?.error ?? '';
+
   return (
     <ScreenSection name="login" titleId="loginTitle" active={active}>
-      <ScreenHead titleId="loginTitle" kicker="DEMO ACCESS · CHROK ID" title="Welcome Back">
-        <p>Sign in to continue your journey with Chrok.</p>
-        <p className="demo-note">Demo sign-in: the form is checked, but no account is verified.</p>
-      </ScreenHead>
+      <div className="auth-head">
+        <h1 id="loginTitle" tabIndex={-1}>
+          {copy.login.title}
+        </h1>
+        <p>{copy.login.subtitle}</p>
+      </div>
       <form id="loginForm" noValidate onSubmit={submit}>
-        <Segment value={method} label="Sign in method" options={METHODS} onChange={setMethod} />
-        {method === 'email' ? (
-          <Field
-            id="loginEmail"
-            name="email"
-            label="Email address"
-            icon={<MailIcon />}
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={form.values.email}
-            message={form.messages.email}
-            onChange={(value) => form.set('email', value)}
-          />
-        ) : (
-          <PhoneField
-            codeId="loginCode"
-            id="loginPhone"
-            name="phone"
-            label="Phone number"
-            autoComplete="tel-national"
-            placeholder="12 345 678"
-            value={form.values.phone}
-            message={form.messages.phone}
-            onChange={(value) => form.set('phone', value)}
-          />
-        )}
-        <PasswordField
-          id="loginPassword"
-          name="password"
-          label="Password"
-          autoComplete="current-password"
-          placeholder="Enter your password"
-          value={form.values.password}
-          message={form.messages.password}
-          onChange={(value) => form.set('password', value)}
-        />
-        <div className="form-row">
-          <label className="check">
-            <input type="checkbox" name="remember" />
-            <span />
-            Remember me
+        <div className={`auth-field${identifierError ? ' invalid' : ''}`}>
+          <label className="auth-label" htmlFor="loginEmail">
+            {copy.login.emailOrPhone}
           </label>
-          <a href="#forgot">Forgot password?</a>
+          <span className="auth-control">
+            <MailIcon />
+            <input
+              id="loginEmail"
+              name="email"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={copy.login.emailPlaceholder}
+              value={form.values.email}
+              aria-invalid={Boolean(identifierError)}
+              aria-describedby="loginEmailMsg"
+              onChange={(event) => form.set('email', event.target.value)}
+            />
+          </span>
+          <span className="auth-msg" id="loginEmailMsg">
+            {identifierError}
+          </span>
+        </div>
+        <div className={`auth-field${passwordError ? ' invalid' : ''}`}>
+          <label className="auth-label" htmlFor="loginPassword">
+            {copy.login.password}
+          </label>
+          <span className="auth-control">
+            <LockIcon />
+            <input
+              id="loginPassword"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder={copy.login.passwordPlaceholder}
+              value={form.values.password}
+              aria-invalid={Boolean(passwordError)}
+              aria-describedby="loginPasswordMsg"
+              onChange={(event) => form.set('password', event.target.value)}
+            />
+            <button
+              className={`auth-eye${showPassword ? ' on' : ''}`}
+              type="button"
+              aria-label={showPassword ? copy.login.hidePassword : copy.login.showPassword}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((value) => !value)}
+            >
+              <EyeIcon shown={showPassword} />
+            </button>
+          </span>
+          <span className="auth-msg" id="loginPasswordMsg">
+            {passwordError}
+          </span>
+        </div>
+        <div className="auth-forgot">
+          <a href="#forgot">{copy.login.forgot}</a>
         </div>
         <StatusBanner id="loginStatus" status={status} />
-        <PrimaryButton label="Sign In" loading={loading} />
-        <div className="divider">
-          <span>or continue securely with</span>
+        <button className={`auth-primary${loading ? ' loading' : ''}`} type="submit" disabled={loading}>
+          {copy.login.submit}
+        </button>
+        <div className="auth-divider">
+          <span className="line" />
+          <span>{copy.login.or}</span>
+          <span className="line" />
         </div>
-        <GoogleButton onClick={onGoogle} />
-        <p className="switch-copy">
-          Don’t have an account? <a href="#register">Create Account</a>
+        <button className="auth-guest" type="button" onClick={continueAsGuest}>
+          {copy.login.guest}
+        </button>
+        <p className="auth-switch">
+          {copy.login.newTo}
+          <a href="#register">{copy.login.createAccount}</a>
         </p>
       </form>
     </ScreenSection>

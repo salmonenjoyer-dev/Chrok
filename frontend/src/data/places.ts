@@ -20,6 +20,7 @@ export const shelters: Shelter[] = [
  {n:'Aeon Mall 1 basement',k:'អ៊ីអន ១',p:[11.5485,104.9320],ty:'M'},
  {n:'PTT, Mao Tse Toung',k:'ស្ថានីយ៍ប្រេង PTT',p:[11.5500,104.9010],ty:'P'},
  {n:'Phsar Orussey',k:'ផ្សារអូរឫស្សី',p:[11.5655,104.9165],ty:'K'},
+ {n:'Phsar Depo',k:'ផ្សារដេប៉ូ',p:[11.5665,104.90678],ty:'K'},
 ];
 
 export const SHICON: Record<ShelterType, string> = {M:'mall',P:'fuel',K:'market'};

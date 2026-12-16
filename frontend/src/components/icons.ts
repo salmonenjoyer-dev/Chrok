@@ -33,6 +33,14 @@ export const ICONS = {
  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
  moon:'<path d="M20.5 14.3A8.5 8.5 0 019.7 3.5a8.5 8.5 0 1010.8 10.8z"/>',
+ sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+ weather:'<path d="M8 19a4 4 0 0 1-.3-8 5 5 0 0 1 9.6 1.3A3.4 3.4 0 0 1 17 19z"/><path d="M17 3v1.5M21.5 7.5H20M20.2 4.3l-1 1"/>',
+ warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
+ check:'<path d="m4 12 5 5L20 6"/>',
+ trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+ rickshaw:'<path d="M3 15V9a2 2 0 0 1 2-2h8l3 5h3a2 2 0 0 1 2 2v1"/><path d="M3 15h18"/><path d="M9 7v5h7"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>',
+ umbrella:'<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 1-4 0"/>',
+ chevron:'<path d="m6 9 6 6 6-6"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -1,20 +1,22 @@
 import { useState } from 'react';
 import { authService } from '../../../services/authService';
+import { useAuthCopy } from '../copy';
 import { PasswordField } from '../components/Field';
 import { PasswordStrength } from '../components/PasswordStrength';
 import { StatusBanner, type Status } from '../components/StatusBanner';
 import { PrimaryButton, ScreenHead, ScreenSection } from '../components/ScreenSection';
 import { useDelayedSubmit, useForm } from '../useForm';
-import { confirmCheck, MESSAGES, passwordOK } from '../validation';
+import { confirmCheck, passwordOK } from '../validation';
 
 export function ResetScreen({ active }: { active: boolean }) {
+  const copy = useAuthCopy();
   const [status, setStatus] = useState<Status | null>(null);
   const { loading, run } = useDelayedSubmit();
   const form = useForm(
     { password: '', confirm: '' },
     (values) => ({
-      password: { error: passwordOK(values.password) ? '' : MESSAGES.strongPassword },
-      confirm: confirmCheck(values.confirm, values.password),
+      password: { error: passwordOK(values.password) ? '' : copy.messages.strongPassword },
+      confirm: confirmCheck(values.confirm, values.password, copy.messages.mismatch, copy.messages.match),
     }),
     ['confirm'],
   );
@@ -30,14 +32,14 @@ export function ResetScreen({ active }: { active: boolean }) {
       const result = await authService.resetPassword({ secret: form.values.password });
       setStatus(
         result.ok
-          ? { kind: 'success', content: <strong>Password changed.</strong> }
+          ? { kind: 'success', content: <strong>{copy.reset.success}</strong> }
           : {
               kind: 'error',
               content: (
                 <>
-                  <strong>Password was not changed.</strong>
+                  <strong>{copy.reset.errorStrong}</strong>
                   <br />
-                  A verified reset token and authentication backend are required to complete this action.
+                  {copy.reset.errorSub}
                 </>
               ),
             },
@@ -47,21 +49,21 @@ export function ResetScreen({ active }: { active: boolean }) {
 
   return (
     <ScreenSection name="reset" titleId="resetTitle" active={active}>
-      <ScreenHead titleId="resetTitle" kicker="PASSWORD RECOVERY" title="Set a New Password" icon="✦">
-        <p>Create a secure password you haven’t used before.</p>
+      <ScreenHead titleId="resetTitle" kicker={copy.reset.kicker} title={copy.reset.title} icon="✦">
+        <p>{copy.reset.subtitle}</p>
       </ScreenHead>
       <form id="resetForm" noValidate onSubmit={submit}>
         <div className="prototype-note">
           <i>i</i>
-          <span>Prototype preview — no verified reset token is present.</span>
+          <span>{copy.reset.note}</span>
         </div>
-        <PasswordField id="resetPassword" label="New password" autoComplete="new-password" placeholder="Create a strong password" value={form.values.password} message={form.messages.password} onChange={(v) => form.set('password', v)} />
+        <PasswordField id="resetPassword" label={copy.reset.newPassword} autoComplete="new-password" placeholder={copy.reset.passwordPlaceholder} value={form.values.password} message={form.messages.password} onChange={(v) => form.set('password', v)} />
         <PasswordStrength value={form.values.password} />
-        <PasswordField id="resetConfirm" label="Confirm new password" autoComplete="new-password" placeholder="Repeat your password" value={form.values.confirm} message={form.messages.confirm} onChange={(v) => form.set('confirm', v)} />
+        <PasswordField id="resetConfirm" label={copy.reset.confirm} autoComplete="new-password" placeholder={copy.reset.confirmPlaceholder} value={form.values.confirm} message={form.messages.confirm} onChange={(v) => form.set('confirm', v)} />
         <StatusBanner id="resetStatus" status={status} />
-        <PrimaryButton label="Reset Password" loading={loading} />
+        <PrimaryButton label={copy.reset.submit} loading={loading} />
         <p className="switch-copy">
-          <a href="#login">← Return to Sign In</a>
+          <a href="#login">{copy.reset.back}</a>
         </p>
       </form>
     </ScreenSection>
