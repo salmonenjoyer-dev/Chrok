@@ -19,7 +19,7 @@ export interface Place extends Named {
 export interface Shelter extends Named {
   ty: ShelterType;
 }
-/** A flood hotspot with forecast depth in cm at +0, +15, +30 and +45 minutes. */
+/** A flood hotspot with forecast depth in cm at +0, +15, +30 and +60 minutes. */
 export interface FloodSpot extends Named {
   d: number[];
 }
@@ -82,10 +82,12 @@ export interface Layout {
 /** Everything the dashboard UI needs to decide what to show. */
 export interface AppState {
   lang: Lang;
-  /** Forecast step: 0 now, 1 +15, 2 +30, 3 +45 minutes. */
+  /** Forecast step: 0 now, 1 +15, 2 +30, 3 +60 minutes. */
   T: number;
   /** Travel mode index: motorbike, car, tuk-tuk, walk. */
   mode: number;
+  /** Vehicle clearance index: Moto, Rickshaw, Car. */
+  vehicle: number;
   view: View;
   /** Selected category chip, or -1. */
   cat: number;

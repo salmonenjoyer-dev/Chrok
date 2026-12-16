@@ -1,15 +1,16 @@
 import type { AppState, Lang, LayerName, Ref, RouteKind, RouteModel } from '../../types';
 
-export function createInitialState(lang: Lang): AppState {
+export function createInitialState(lang: Lang, preview?: { ref: Ref; route: RouteModel }): AppState {
   return {
     lang,
     T: 0,
     mode: 0,
+    vehicle: 0,
     view: 'explore',
     cat: -1,
-    cur: null,
+    cur: preview?.ref ?? null,
     sel: 'dry',
-    R: null,
+    R: preview?.route ?? null,
     follow: true,
     saved: {},
     alertsOn: {},
@@ -28,6 +29,8 @@ export type Action =
   | { type: 'selectCategory'; index: number; wide: boolean }
   | { type: 'setRoute'; kind: RouteKind }
   | { type: 'setMode'; mode: number }
+  | { type: 'setVehicle'; vehicle: number }
+  | { type: 'previewRoute'; ref: Ref; route: RouteModel }
   | { type: 'toggleLayer'; name: LayerName }
   | { type: 'toggleLayerPanel' }
   | { type: 'closeLayerPanel' }
@@ -61,6 +64,10 @@ function apply(state: AppState, action: Action): AppState {
       return { ...state, sel: action.kind };
     case 'setMode':
       return { ...state, mode: action.mode };
+    case 'setVehicle':
+      return { ...state, vehicle: action.vehicle };
+    case 'previewRoute':
+      return { ...state, cur: action.ref, R: action.route, sel: 'dry' };
     case 'toggleLayer':
       return { ...state, lay: { ...state.lay, [action.name]: !state.lay[action.name] } };
     case 'toggleLayerPanel':

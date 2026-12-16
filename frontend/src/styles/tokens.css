@@ -1,11 +1,101 @@
-/* Layout: full-bleed MapLibre 3D map; floating glass search, chips and buttons; draggable bottom sheet (Google Maps pattern) */
+/* Shared palette for the signed-in map screens. Light is the default; dark
+   follows a saved data-theme or the OS preference. */
 :root{
-  --bg:#0A1322; --ink:#E8EEF9; --mute:#8DA0BD; --line:rgba(255,255,255,.1);
-  --brand:#4D8DFF; --dry:#34D399; --amber:#FBBF24; --crimson:#F87171; --river:#13294A; --road:#2A3A57; --bld:#24344F;
-  --glass:rgba(16,28,48,.52); --gsolid:rgba(14,24,42,.86); --gedge:rgba(255,255,255,.2); --ghi:rgba(255,255,255,.32); --gsh:rgba(0,0,0,.5); --chip:rgba(127,140,170,.16); --route-halo:#050B14;
-  --f-d:"Space Grotesk","Kantumruy Pro",system-ui,sans-serif; --f-b:"Inter","Kantumruy Pro",system-ui,sans-serif;
+  --font:"Inter","Kantumruy Pro",system-ui,sans-serif;
+  --f-d:"Inter","Kantumruy Pro",system-ui,sans-serif;
+  --f-b:"Inter","Kantumruy Pro",system-ui,sans-serif;
+  --bg:#f6f8fb; --ink:#0f1b33; --ink-2:#26324a; --mute:#4a5670; --placeholder:#6b7690;
+  --line:#dde4ef; --line-strong:#d6dce6; --track:#e8edf3; --chip:#f1f4f9;
+  --surface:#ffffff; --surface-2:#f1f4f9; --solid:#ffffff;
+  --brand:#0063fc; --brand-solid:#0063fc; --brand-ink:#0047b8; --brand-soft:#e3edff; --brand-on:#ffffff;
+  --active-bg:#e3edff; --active-border:#e3edff; --active-ink:#0047b8;
+  --active-shadow:0 1px 2px rgba(15,27,51,.06),0 10px 30px rgba(15,27,51,.16);
+  --glass-gradient:linear-gradient(135deg,rgba(255,255,255,.46),rgba(255,255,255,.18));
+  --glass-border:rgba(255,255,255,.80);
+  --glass-shadow:0 14px 36px rgba(15,27,51,.18),inset 1px 1px 0 rgba(255,255,255,.95),inset -1px -1px 0 rgba(255,255,255,.35),inset 0 0 22px rgba(255,255,255,.40);
+  --glass-backdrop:blur(16px) saturate(210%);
+  --glass-fallback:#eef2f8;
+  --soft-bg:rgba(255,255,255,.38); --soft-border:rgba(255,255,255,.85); --soft-fallback:#e4eaf3;
+  --rain-bg:#ece8fb; --rain-ink:#4b3a99;
+  --teal-soft:#e2f4f6; --teal-ink:#0b5d66;
+  --safe-soft:#e6f6ec; --safe-ink:#14532d; --safe-icon:#16a34a;
+  --danger-soft:#fde8e8; --danger-ink:#b91c1c; --danger-icon:#dc2626; --danger-border:#dc2626; --danger-fill:#b91c1c;
+  --warn-soft:#fde3c4; --warn-ink:#7a3c06;
+  --water-ink:#0b7f8c;
+  --meter-fill:linear-gradient(90deg,#7fd0d8,#0b7f8c);
+  --meter-fill-over:linear-gradient(90deg,#fca5a5,#dc2626);
+  --meter-track:#e8edf3; --meter-mark:#0f1b33;
+  --tag-bg:rgba(255,255,255,.55); --tag-ink:#4a5670; --tag-border:rgba(255,255,255,.85);
+  --profile-bg:#e3e8f1; --dot-ring:#f3f6fb;
+  --toast-bg:#0f1b33; --toast-ink:#ffffff;
+  --divider:#dde4ef; --attr-ink:#4a5670;
+  --legend-ico-bg:#e2f4f6; --legend-ico-ink:#0b5d66; --legend-swatch-border:#d6dce6;
+  --dry:#0e9f6e; --amber:#d97706; --crimson:#dc2626;
+  --route-halo:#ffffff; --gsolid:#ffffff; --gsh:rgba(15,27,51,.18); --c:var(--brand);
+  --focus:#0063fc;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#111827; --ink:#eef3ff; --ink-2:#d0d9ea; --mute:#a3b0c8; --placeholder:#8fa0bb;
+    --line:#26324a; --line-strong:#33415c; --track:#26324a; --chip:#1c2940;
+    --surface:#162033; --surface-2:#1d2a42; --solid:#162033;
+    --brand:#0063fc; --brand-solid:#0063fc; --brand-ink:#cfe0ff; --brand-soft:#16336b; --brand-on:#ffffff;
+    --active-bg:#16336b; --active-border:#16336b; --active-ink:#cfe0ff;
+    --active-shadow:0 0 0 1px rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.5);
+    --glass-gradient:linear-gradient(135deg,rgba(60,80,120,.42),rgba(18,27,45,.30));
+    --glass-border:rgba(255,255,255,.20);
+    --glass-shadow:0 16px 40px rgba(0,0,0,.45),inset 1px 1px 0 rgba(255,255,255,.28),inset -1px -1px 0 rgba(255,255,255,.08),inset 0 0 20px rgba(120,160,255,.12);
+    --glass-backdrop:blur(16px) saturate(200%);
+    --glass-fallback:#172132;
+    --soft-bg:rgba(255,255,255,.07); --soft-border:rgba(255,255,255,.22); --soft-fallback:#1c263a;
+    --rain-bg:#2a2350; --rain-ink:#cfc4ff;
+    --teal-soft:#0f3a40; --teal-ink:#9fe3ea;
+    --safe-soft:#173a24; --safe-ink:#a7e8bd; --safe-icon:#4ade80;
+    --danger-soft:#4a1a1e; --danger-ink:#fca5a5; --danger-icon:#f87171; --danger-border:#f87171; --danger-fill:#e02a2a;
+    --warn-soft:#4a2a0c; --warn-ink:#fdc58a;
+    --water-ink:#6fd3dd;
+    --meter-fill:linear-gradient(90deg,#1f7f8a,#6fd3dd);
+    --meter-fill-over:linear-gradient(90deg,#7f1d1d,#f87171);
+    --meter-track:#26324a; --meter-mark:#eef3ff;
+    --tag-bg:rgba(255,255,255,.08); --tag-ink:#cbd5e8; --tag-border:rgba(255,255,255,.22);
+    --profile-bg:#26324a; --dot-ring:#0c1220;
+    --toast-bg:#eef3ff; --toast-ink:#0f1b33;
+    --divider:#26324a; --attr-ink:#a3b0c8;
+    --legend-ico-bg:#0f3a40; --legend-ico-ink:#9fe3ea; --legend-swatch-border:#0a0f19;
+    --dry:#34D399; --amber:#FBBF24; --crimson:#F87171;
+    --route-halo:#0b1322; --gsolid:#162033; --gsh:rgba(0,0,0,.45);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111827; --ink:#eef3ff; --ink-2:#d0d9ea; --mute:#a3b0c8; --placeholder:#8fa0bb;
+  --line:#26324a; --line-strong:#33415c; --track:#26324a; --chip:#1c2940;
+  --surface:#162033; --surface-2:#1d2a42; --solid:#162033;
+  --brand:#0063fc; --brand-solid:#0063fc; --brand-ink:#cfe0ff; --brand-soft:#16336b; --brand-on:#ffffff;
+  --active-bg:#16336b; --active-border:#16336b; --active-ink:#cfe0ff;
+  --active-shadow:0 0 0 1px rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.5);
+  --glass-gradient:linear-gradient(135deg,rgba(60,80,120,.42),rgba(18,27,45,.30));
+  --glass-border:rgba(255,255,255,.20);
+  --glass-shadow:0 16px 40px rgba(0,0,0,.45),inset 1px 1px 0 rgba(255,255,255,.28),inset -1px -1px 0 rgba(255,255,255,.08),inset 0 0 20px rgba(120,160,255,.12);
+  --glass-backdrop:blur(16px) saturate(200%);
+  --glass-fallback:#172132;
+  --soft-bg:rgba(255,255,255,.07); --soft-border:rgba(255,255,255,.22); --soft-fallback:#1c263a;
+  --rain-bg:#2a2350; --rain-ink:#cfc4ff;
+  --teal-soft:#0f3a40; --teal-ink:#9fe3ea;
+  --safe-soft:#173a24; --safe-ink:#a7e8bd; --safe-icon:#4ade80;
+  --danger-soft:#4a1a1e; --danger-ink:#fca5a5; --danger-icon:#f87171; --danger-border:#f87171; --danger-fill:#e02a2a;
+  --warn-soft:#4a2a0c; --warn-ink:#fdc58a;
+  --water-ink:#6fd3dd;
+  --meter-fill:linear-gradient(90deg,#1f7f8a,#6fd3dd);
+  --meter-fill-over:linear-gradient(90deg,#7f1d1d,#f87171);
+  --meter-track:#26324a; --meter-mark:#eef3ff;
+  --tag-bg:rgba(255,255,255,.08); --tag-ink:#cbd5e8; --tag-border:rgba(255,255,255,.22);
+  --profile-bg:#26324a; --dot-ring:#0c1220;
+  --toast-bg:#eef3ff; --toast-ink:#0f1b33;
+  --divider:#26324a; --attr-ink:#a3b0c8;
+  --legend-ico-bg:#0f3a40; --legend-ico-ink:#9fe3ea; --legend-swatch-border:#0a0f19;
+  --dry:#34D399; --amber:#FBBF24; --crimson:#F87171;
+  --route-halo:#0b1322; --gsolid:#162033; --gsh:rgba(0,0,0,.45);
   color-scheme:dark;
 }
-@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#EEF2F8;--ink:#0F172A;--mute:#5B6B85;--line:rgba(15,23,42,.08);--brand:#0B6BFF;--dry:#0E9F6E;--amber:#D97706;--crimson:#DC2626;--river:#BFD6F5;--road:#FFFFFF;--bld:#DDE4EE;--glass:rgba(255,255,255,.6);--gsolid:rgba(255,255,255,.9);--gedge:rgba(255,255,255,.75);--ghi:rgba(255,255,255,.95);--gsh:rgba(30,50,90,.2);--chip:rgba(15,23,42,.06);--route-halo:#C7D3E3;color-scheme:light}}
-:root[data-theme="dark"]{--bg:#0A1322;--ink:#E8EEF9;--mute:#8DA0BD;--line:rgba(255,255,255,.1);--brand:#4D8DFF;--dry:#34D399;--amber:#FBBF24;--crimson:#F87171;--river:#13294A;--road:#2A3A57;--bld:#24344F;--glass:rgba(16,28,48,.52);--gsolid:rgba(14,24,42,.86);--gedge:rgba(255,255,255,.2);--ghi:rgba(255,255,255,.32);--gsh:rgba(0,0,0,.5);--chip:rgba(127,140,170,.16);--route-halo:#050B14;color-scheme:dark}
-:root[data-theme="light"]{--bg:#EEF2F8;--ink:#0F172A;--mute:#5B6B85;--line:rgba(15,23,42,.08);--brand:#0B6BFF;--dry:#0E9F6E;--amber:#D97706;--crimson:#DC2626;--river:#BFD6F5;--road:#FFFFFF;--bld:#DDE4EE;--glass:rgba(255,255,255,.6);--gsolid:rgba(255,255,255,.9);--gedge:rgba(255,255,255,.75);--ghi:rgba(255,255,255,.95);--gsh:rgba(30,50,90,.2);--chip:rgba(15,23,42,.06);--route-halo:#C7D3E3;color-scheme:light}

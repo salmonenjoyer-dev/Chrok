@@ -15,7 +15,7 @@
      survives releases so offline map coverage is not wiped by a deploy, and
      is trimmed to MAP_MAX_ENTRIES, oldest first. */
 const PREFIX = 'chrok-';
-const SHELL = 'chrok-shell-39edbb75d657';
+const SHELL = 'chrok-shell-a93cc3d29c12';
 const MAP = 'chrok-map-v1';
 const MAP_MAX_ENTRIES = 2000;
 const NAV_TIMEOUT_MS = 3000;
@@ -23,7 +23,7 @@ const NAV_TIMEOUT_MS = 3000;
 /* The complete local app shell, injected by the Vite build. EVERY built asset
    is mandatory: if any of them fails to cache the install is rejected, so the
    previously working worker (and its complete cache) stays in control. */
-const PRECACHE = ["./","./assets/MapPage-D4xIOkFz.js","./assets/index-BnUeFr7V.js","./icon-180.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./index.html","./manifest.webmanifest","./sw.js"];
+const PRECACHE = ["./","./assets/MapPage-WJuqIM06.js","./assets/index-DKB5KNlK.js","./assets/logo-wordmark-B-hfV-9L.png","./assets/logo-wordmark-night-DWOX3jew.png","./icon-180.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./index.html","./manifest.webmanifest","./sw.js"];
 
 /* The two OpenFreeMap styles are tiny and optional: a transient failure must
    not block the shell install. If they are cached, the map boots offline too. */

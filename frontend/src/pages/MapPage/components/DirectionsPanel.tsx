@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Icon } from '../../../components/Icon';
-import { LEVEL_COLOR, levelOf } from '../../../lib/floodRisk';
+import { FORECAST_MINUTES, LEVEL_COLOR, levelOf } from '../../../lib/floodRisk';
 import { spots } from '../../../services/floodData';
 import type { RouteKind, RouteModel } from '../../../types';
 import { useView } from '../ViewContext';
@@ -35,7 +35,7 @@ function RouteCard({ route, kind, selected, onSelect }: { route: RouteModel; kin
         <small>{copy.min}</small>
       </span>
       <span className="m">
-        {(kind === 'dry' ? route.dk : route.fk).toFixed(1)} {copy.km} · {view.clock(minutes + step * 15)} {copy.arr}
+        {(kind === 'dry' ? route.dk : route.fk).toFixed(1)} {copy.km} · {view.clock(minutes + FORECAST_MINUTES[step])} {copy.arr}
       </span>
       <span className="m" style={{ color: LEVEL_COLOR[levelOf(water)], fontWeight: 600 }}>
         {message} · {copy.water} {water} cm

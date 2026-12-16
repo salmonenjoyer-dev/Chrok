@@ -57,7 +57,7 @@ export function createScene(env: SceneEnv) {
     rider.marker = null;
 
     const showFlood = state.lay.flood && !(view === 'explore' && cat >= 0 && cat !== 3);
-    const routesOn = Boolean(route && (view === 'dir' || view === 'nav'));
+    const routesOn = Boolean(route && (view === 'dir' || view === 'nav' || view === 'explore'));
 
     if (env.isReady()) {
       radar.setVisible(map, state.lay.radar && view !== 'nav' && view !== 'place', step);
@@ -70,14 +70,19 @@ export function createScene(env: SceneEnv) {
     if (showFlood && view !== 'nav' && view !== 'dir') {
       spots.forEach((spot, index) => {
         const depth = spot.d[step];
-        const color = colors[levelOf(depth)];
+        const level = levelOf(depth);
+        const color = colors[level];
         const selected = cur && cur.kind === 's' && cur.i === index;
         const ring = selected ? `box-shadow:0 0 0 4px color-mix(in srgb,${color} 30%,transparent)` : '';
-        markers.add(spot.p, `<span class="flood-lbl" style="--c:${color};${ring}">${depth} cm</span>`, {
-          click: () => env.callbacks.openPlace({ kind: 's', i: index }),
-          title: `${env.nameOf(spot)} · ${depth} cm`,
-          z: 200 + index,
-        });
+        markers.add(
+          spot.p,
+          `<span class="flood-lbl ${level}" style="--c:${color};${ring}">${iconSvg(level === 'safe' ? 'check' : 'warn')}<span>${depth} cm</span></span>`,
+          {
+            click: () => env.callbacks.openPlace({ kind: 's', i: index }),
+            title: `${env.nameOf(spot)} · ${depth} cm`,
+            z: 200 + index,
+          },
+        );
       });
     }
 

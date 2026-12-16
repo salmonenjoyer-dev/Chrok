@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { authService } from '../../../services/authService';
+import { useAuthCopy } from '../copy';
 
 interface GoogleDialogProps {
   open: boolean;
@@ -8,6 +9,7 @@ interface GoogleDialogProps {
 
 /** The "Continue with Google" dialog. Until OAuth exists it reports that. */
 export function GoogleDialog({ open, onClose }: GoogleDialogProps) {
+  const copy = useAuthCopy();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [done, setDone] = useState(false);
 
@@ -40,24 +42,23 @@ export function GoogleDialog({ open, onClose }: GoogleDialogProps) {
       onClose={onClose}
       onClick={(event) => event.target === event.currentTarget && onClose()}
     >
-      <div className="dialog-glow" aria-hidden="true" />
-      <button className="dialog-close" type="button" aria-label="Close Google authentication" onClick={onClose}>
+      <button className="dialog-close" type="button" aria-label={copy.google.close} onClick={onClose}>
         ×
       </button>
       <span className="google-orbit" aria-hidden="true">
         <b>G</b>
       </span>
-      <span className="screen-kicker">SECURE CONNECTION</span>
-      <h2 id="googleTitle">{done ? 'Integration Required' : 'Connecting to Google'}</h2>
-      <p hidden={done}>Preparing the protected authentication handoff…</p>
+      <span className="screen-kicker">{copy.google.kicker}</span>
+      <h2 id="googleTitle">{done ? copy.google.required : copy.google.connecting}</h2>
+      <p hidden={done}>{copy.google.preparing}</p>
       <div className="dialog-progress" aria-hidden="true" hidden={done}>
         <span />
       </div>
       <div className="dialog-result" hidden={!done}>
-        <strong>Google OAuth isn’t connected yet.</strong>
-        <span>This prototype does not access your Google account or create a Chrok session.</span>
+        <strong>{copy.google.notConnected}</strong>
+        <span>{copy.google.notConnectedSub}</span>
         <button className="button primary" type="button" onClick={onClose}>
-          Return to Chrok
+          {copy.google.return}
         </button>
       </div>
     </dialog>

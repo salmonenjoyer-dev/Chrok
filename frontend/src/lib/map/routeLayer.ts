@@ -41,12 +41,12 @@ export function updateRoutes(map: MapLibreMap, { routesOn, route, view, selected
       const coordinates = route[kind].map(([lat, lng]) => [lng, lat]);
       features.push({
         type: 'Feature',
-        properties: { role: 'halo', color: colors.halo, width: active ? 11 : 9, opacity: 0.95 },
+        properties: { role: 'halo', color: colors.halo, width: active ? 28 : 18, opacity: 0.95 },
         geometry: { type: 'LineString', coordinates },
       });
       features.push({
         type: 'Feature',
-        properties: { role: 'line', color: tone, width: active ? 6.5 : 4.5, opacity: active ? 1 : 0.9 },
+        properties: { role: 'line', color: tone, width: active ? 16 : 10, opacity: active ? 1 : 0.9 },
         geometry: { type: 'LineString', coordinates },
       });
     });

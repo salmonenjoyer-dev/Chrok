@@ -1,4 +1,5 @@
 import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useAuthCopy } from '../copy';
 
 interface OtpInputProps {
   label: string;
@@ -8,6 +9,7 @@ interface OtpInputProps {
 
 /** Six single-digit boxes with auto-advance, arrow keys, backspace and paste. */
 export function OtpInput({ label, digits, onChange }: OtpInputProps) {
+  const copy = useAuthCopy();
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const focusAt = (index: number) => refs.current[index]?.focus();
 
@@ -39,7 +41,7 @@ export function OtpInput({ label, digits, onChange }: OtpInputProps) {
           ref={(element) => {
             refs.current[index] = element;
           }}
-          aria-label={`Digit ${index + 1}`}
+          aria-label={copy.verify.digit(index + 1)}
           inputMode="numeric"
           maxLength={1}
           autoComplete={index === 0 ? 'one-time-code' : undefined}

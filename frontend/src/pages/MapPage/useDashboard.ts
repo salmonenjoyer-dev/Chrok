@@ -17,6 +17,8 @@ import { createInitialState, reducer } from './state';
 import type { ViewContextValue } from './ViewContext';
 
 const DEFAULT_TARGET: Ref = { kind: 'p', i: 1 };
+/* Default preview destination: the Phsar Depo clearance route. */
+const PREVIEW_TARGET: Ref = { kind: 's', i: 0 };
 
 /**
  * The dashboard's brain: state, the map controller, the bottom sheet, and every
@@ -30,7 +32,14 @@ export function useDashboard() {
   const searchRef = useRef<HTMLInputElement>(null);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
 
-  const [state, dispatch] = useReducer(reducer, undefined, () => createInitialState(getPreference('lang', 'en') as Lang));
+  const routeService = useMemo(
+    () => createRouteService({ home: HOME, routes: ROUTES, floodSpots: spots, resolve: resolveRecord }),
+    [],
+  );
+  const [state, dispatch] = useReducer(reducer, undefined, () => {
+    const lang = getPreference('lang', 'en') as Lang;
+    return createInitialState(lang, { ref: PREVIEW_TARGET, route: routeService.buildRoute(PREVIEW_TARGET) });
+  });
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -50,10 +59,6 @@ export function useDashboard() {
   const themeRef = useRef(theme.theme);
   themeRef.current = theme.theme;
   const viewport = useViewport(appRef, topRef);
-  const routeService = useMemo(
-    () => createRouteService({ home: HOME, routes: ROUTES, floodSpots: spots, resolve: resolveRecord }),
-    [],
-  );
 
   const toggleDrawerRef = useRef<() => void>(() => {});
   const sheet = useBottomSheet({ appRef, wide: viewport.wide, onToggleDrawer: () => toggleDrawerRef.current() });
@@ -67,7 +72,7 @@ export function useDashboard() {
 
   /* ---------- map lifecycle ---------- */
   useEffect(() => {
-    sheet.setHeight(sheet.snapPoints('explore')[1]);
+    sheet.setHeight(Math.round((appRef.current?.clientHeight || 844) * 0.465));
     const controller = createMapController({
       getState: () => stateRef.current,
       getNav: () => nav.current,
@@ -115,6 +120,13 @@ export function useDashboard() {
   useEffect(() => {
     map()?.draw();
   }, [state, theme.theme]);
+
+  /* Returning to explore from a detail view restores the preview route. */
+  useEffect(() => {
+    if (state.view === 'explore' && (!state.R || !state.cur)) {
+      dispatch({ type: 'previewRoute', ref: PREVIEW_TARGET, route: routeService.buildRoute(PREVIEW_TARGET) });
+    }
+  }, [state.view, state.R, state.cur, routeService]);
 
   useEffect(() => {
     const job = pendingMapAction.current;
@@ -168,7 +180,8 @@ export function useDashboard() {
     const frame = requestAnimationFrame(() => {
       const view = stateRef.current.view;
       if (view === 'search' || view === 'nav') return;
-      sheet.setHeight(sheet.snapPoints(view)[view === 'explore' || view === 'dir' ? 1 : 0]);
+      if (view === 'explore') sheet.setHeight(Math.round(nextHeight * 0.465));
+      else sheet.setHeight(sheet.snapPoints(view)[view === 'dir' ? 1 : 0]);
     });
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -291,6 +304,8 @@ export function useDashboard() {
 
     selectRoute: (kind: RouteKind) => dispatch({ type: 'setRoute', kind }),
     selectMode: (mode: number) => dispatch({ type: 'setMode', mode }),
+    selectVehicle: (vehicle: number) => dispatch({ type: 'setVehicle', vehicle }),
+    reportFlood: () => toast.show(copy.reportNotSent),
     toggleLayer: (name: LayerName) => dispatch({ type: 'toggleLayer', name }),
     toggleLayerPanel: () => dispatch({ type: 'toggleLayerPanel' }),
     closeLayerPanel: () => dispatch({ type: 'closeLayerPanel' }),

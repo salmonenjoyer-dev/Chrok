@@ -1,5 +1,5 @@
 import { Icon } from '../../../components/Icon';
-import { LEVEL_COLOR, levelOf } from '../../../lib/floodRisk';
+import { LEVEL_COLOR, forecastLabel, levelOf } from '../../../lib/floodRisk';
 import { distanceMeters } from '../../../lib/geometry';
 import { spots } from '../../../services/floodData';
 import type { FloodSpot, Place, PlaceRecord, Ref, Shelter } from '../../../types';
@@ -98,7 +98,7 @@ export function PlacePanel({ target, saved, alertsOn, onDirections, onStart, onS
                 opacity: i === step ? 1 : 0.45,
               }}
             />
-            {i ? `+${i * 15}` : copy.now}
+            {forecastLabel(copy, i)}
           </div>
         ))}
       </div>
