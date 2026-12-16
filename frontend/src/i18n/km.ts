@@ -225,4 +225,6 @@ export const km: Copy = {search:'ស្វែងរកផ្លូវ និង�
   /* BOTTOM lane */
   showRouteDetails: 'បង្ហាញព័ត៌មានលម្អិតផ្លូវ',
   hideRouteDetails: 'លាក់ព័ត៌មានលម្អិតផ្លូវ',
+  /* PHONE VIEWS lane */
+  attribution: 'ប្រភពផែនទី',
 };

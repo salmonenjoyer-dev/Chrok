@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { Icon } from '../../../components/Icon';
 import { forecastLabel, levelOf } from '../../../lib/floodRisk';
 import { distanceMeters } from '../../../lib/geometry';
@@ -33,10 +34,30 @@ function nearestSpot(record: PlaceRecord): FloodSpot {
   return best;
 }
 
+/** Phone: mirror the content-fitted sheet height so the attribution can sit just above it. */
+export function useSheetHeightVar() {
+  useLayoutEffect(() => {
+    if (innerWidth >= 768) return undefined;
+    const sheet = document.getElementById('sheet');
+    const app = document.getElementById('app');
+    if (!sheet || !app) return undefined;
+    const report = () => app.style.setProperty('--sheetHActual', `${Math.round(sheet.getBoundingClientRect().height)}px`);
+    report();
+    if (typeof ResizeObserver === 'undefined') return () => app.style.removeProperty('--sheetHActual');
+    const observer = new ResizeObserver(report);
+    observer.observe(sheet);
+    return () => {
+      observer.disconnect();
+      app.style.removeProperty('--sheetHActual');
+    };
+  }, []);
+}
+
 /** Place detail: title, flood status, actions, and the 4-step depth forecast. */
 export function PlacePanel({ target, saved, alertsOn, onDirections, onStart, onSave, onAlert, onShare, onSelectStep }: PlacePanelProps) {
   const view = useView();
   const { copy, step } = view;
+  useSheetHeightVar();
   const record = view.resolve(target);
   const kind = target.kind;
   const spot = kind === 's' ? (record as FloodSpot) : nearestSpot(record);
@@ -62,28 +83,33 @@ export function PlacePanel({ target, saved, alertsOn, onDirections, onStart, onS
       <div className="acts">
         {kind !== 's' ? (
           <>
-            <button className="act pri" id="pDir" onClick={onDirections}>
+            <button className="act pri" id="pDir" type="button" onClick={onDirections}>
               <Icon name="dir" style={{ color: '#fff' }} />
               {copy.dir}
             </button>
-            <button className="act" id="pStart" onClick={onStart}>
+            <button className="act ico" id="pStart" type="button" aria-label={copy.start} title={copy.start} onClick={onStart}>
               <Icon name="nav" />
-              {copy.start}
             </button>
           </>
         ) : (
-          <button className={`act ${alertOn ? 'pri' : ''}`} id="pAlert" onClick={onAlert}>
+          <button className={`act${alertOn ? ' pri' : ''}`} id="pAlert" type="button" onClick={onAlert}>
             <Icon name="bell" />
             {alertOn ? copy.alertOn : copy.alertMe}
           </button>
         )}
-        <button className="act" id="pSave" onClick={onSave}>
+        <button
+          className="act ico"
+          id="pSave"
+          type="button"
+          aria-label={isSaved ? copy.saved : copy.save}
+          aria-pressed={isSaved}
+          title={isSaved ? copy.saved : copy.save}
+          onClick={onSave}
+        >
           <Icon name="star" style={isSaved ? { fill: 'currentColor' } : undefined} />
-          {isSaved ? copy.saved : copy.save}
         </button>
-        <button className="act" id="pShare" onClick={onShare}>
+        <button className="act ico" id="pShare" type="button" aria-label={copy.share} title={copy.share} onClick={onShare}>
           <Icon name="share" />
-          {copy.share}
         </button>
       </div>
       <div className="sec">

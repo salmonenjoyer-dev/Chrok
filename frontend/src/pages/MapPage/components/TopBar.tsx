@@ -42,6 +42,43 @@ export function TopBar(props: TopBarProps) {
     if (accountOpen) logoutRef.current?.focus();
   }, [accountOpen]);
 
+  /* MapControls renders the credit as plain links; add disclosure semantics so the
+     phone CSS can collapse it to an (i) button while keeping it keyboard/touch reachable. */
+  useEffect(() => {
+    const attr = document.getElementById('attr');
+    if (!attr) return undefined;
+    attr.setAttribute('role', 'button');
+    attr.setAttribute('tabindex', '0');
+    attr.setAttribute('aria-expanded', 'false');
+    attr.setAttribute('aria-label', copy.attribution);
+    const toggle = () => {
+      const open = attr.classList.toggle('open');
+      attr.setAttribute('aria-expanded', String(open));
+      return open;
+    };
+    const onClick = (event: MouseEvent) => {
+      if ((event.target as HTMLElement).closest('a')) return;
+      if (!toggle()) attr.blur();
+    };
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      toggle();
+    };
+    attr.addEventListener('click', onClick);
+    attr.addEventListener('keydown', onKeyDown);
+    return () => {
+      attr.removeEventListener('click', onClick);
+      attr.removeEventListener('keydown', onKeyDown);
+      attr.classList.remove('open');
+      if (document.activeElement === attr) attr.blur();
+      attr.removeAttribute('role');
+      attr.removeAttribute('tabindex');
+      attr.removeAttribute('aria-expanded');
+      attr.removeAttribute('aria-label');
+    };
+  }, [copy.attribution, state.view]);
+
   /* Close on an outside press. The latest callback is read through a ref so the
      listener is not re-added (and focus not stolen) on every render. */
   const closeRef = useRef(props.onCloseAccount);
@@ -96,7 +133,7 @@ export function TopBar(props: TopBarProps) {
             autoComplete="off"
             aria-label={state.searchPurpose === 'destination' ? copy.whereTo : copy.search}
             placeholder={state.searchPurpose === 'destination' ? copy.whereTo : copy.searchPlace}
-            value={state.query}
+            value={state.view === 'place' && state.cur ? view.nameOf(view.resolve(state.cur)) : state.view === 'search' ? state.query : ''}
             onFocus={props.onSearchFocus}
             onChange={(event) => props.onQueryChange(event.target.value)}
             onKeyDown={onKeyDown}
@@ -195,13 +232,13 @@ function DirectionsHeader({ route, destination, mode, onBack, onSelectMode, onEd
           <Icon name="back" />
         </button>
         <div className="fields">
-          <div className="field">
+          <div className="field field-from">
             <span className="d" style={{ background: 'var(--ink)' }} />
-            {copy.yourLoc}
+            <span className="field-txt">{copy.yourLoc}</span>
           </div>
           <button className="field" id="dTo" type="button" onClick={onEditDestination}>
             <span className="d" style={{ background: 'var(--mute)', borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)' }} />
-            {view.nameOf(view.resolve(destination))}
+            <span className="field-txt">{view.nameOf(view.resolve(destination))}</span>
           </button>
         </div>
         <button className="ibtn" id="dSwap" type="button" aria-label={copy.swap} disabled>

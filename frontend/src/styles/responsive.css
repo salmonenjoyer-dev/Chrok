@@ -19,11 +19,22 @@
 
 @media (max-width:767px){
   /* top: floating search pill with logo mark, round profile button, profile menu */
-  .top{top:12px;left:12px;right:12px;gap:10px}
+  .top{top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:12px;gap:10px}
   .topbar{height:var(--tb-h);gap:20px}
   .app[data-view="search"] .profile-btn{display:none}
   .profile-menu{top:calc(var(--tb-h) + 12px);width:min(260px,calc(100vw - 24px));padding:10px;border-radius:14px}
-  .dir-top{width:100%;margin-left:0;padding:10px 12px;border-radius:14px}
+
+  /* directions header: compact top piece, no search pill or profile button */
+  .app[data-view="dir"] .topbar{display:none}
+  .dir-top{width:100%;margin-left:0;padding:8px 10px;gap:6px;border-radius:14px}
+  .dir-row{grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}
+  .fields{gap:1px}
+  .field{padding:0 10px;min-height:44px}
+  .field-from{min-height:14px;height:14px;padding:0 4px;border:0;background:none;gap:5px;font-size:11px;line-height:14px;color:var(--mute)}
+  .field-from .d{width:6px;height:6px}
+  .field-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mode{padding:0 2px;gap:3px;font-size:12.5px}
+  .mode svg.i{width:15px;height:15px}
 
   /* vehicle chips: 4 equal cells aligned under the search pill */
   .chips{left:12px;top:66px;width:min(420px,calc(100% - 92px));gap:6px}
@@ -40,7 +51,22 @@
   .ctrl-stack{right:12px}
   .layers{right:12px;top:132px;width:min(300px,calc(100% - 24px));padding:10px;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;border-radius:14px}
   .layers .lay.trow,.layers .lay.compass-row{grid-column:1/-1}
-  .attr{left:12px;bottom:calc(var(--sheetH,392px) + 12px);max-width:calc(100% - 120px);font-size:9px}
+  /* Attribution: compact (i) credit above the sheet; expands on hover/focus to show links. */
+  .attr{
+    left:12px;bottom:calc(var(--sheetHActual,var(--sheetH,392px)) + 12px);
+    width:28px;height:28px;max-width:none;padding:0;border-radius:50%;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+    font-size:0;line-height:0;white-space:nowrap;pointer-events:auto;cursor:pointer;box-shadow:var(--glass-shadow);
+  }
+  .attr::before{content:"i";font:700 13px/1 var(--f-num);color:var(--ink)}
+  .attr.open,.attr:has(a:focus){
+    width:auto;height:auto;max-width:calc(100% - 24px);padding:4px 9px;border-radius:10px;
+    display:block;font-size:10px;line-height:1.4;color:var(--mute);cursor:default;overflow:visible;
+  }
+  .attr.open::before,.attr:has(a:focus)::before{content:none}
+  .attr:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .attr a{pointer-events:none}
+  .attr.open a,.attr:has(a:focus) a{pointer-events:auto}
 
   .spanel{left:12px;right:12px;top:84px;width:auto;max-height:calc(100% - 100px);padding:14px;border-radius:14px}
   .navtop{left:8px;right:8px;top:8px;max-width:none}
@@ -50,6 +76,15 @@
   .navbot{left:8px;right:8px;width:auto;bottom:0;border-radius:14px 14px 0 0;border-bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px))}
   .recenter{bottom:calc(110px + env(safe-area-inset-bottom,0px))}
   .toast{bottom:calc(var(--sheetH,392px) + 14px);left:12px;right:12px;max-width:calc(100% - 24px);width:max-content;margin-inline:auto;transform:none;font-size:12px;padding:10px 14px}
+}
+
+@media (max-width:767px) and (hover:hover){
+  .attr:hover{
+    width:auto;height:auto;max-width:calc(100% - 24px);padding:4px 9px;border-radius:10px;
+    display:block;font-size:10px;line-height:1.4;color:var(--mute);cursor:default;overflow:visible;
+  }
+  .attr:hover::before{content:none}
+  .attr:hover a{pointer-events:auto}
 }
 
 .app[data-view="nav"] .top,.app[data-view="nav"] .chips{display:none}

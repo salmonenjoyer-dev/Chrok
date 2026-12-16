@@ -223,6 +223,8 @@ export const en = {search:'Search streets, dry shelters…',whereTo:'Where to?',
   /* BOTTOM lane */
   showRouteDetails: 'Show route details',
   hideRouteDetails: 'Hide route details',
+  /* PHONE VIEWS lane */
+  attribution: 'Map attribution',
 };
 
 export type Copy = typeof en;
