@@ -20,6 +20,7 @@ interface MapControlsProps {
   onToggleLayer: (name: LayerName) => void;
   onResetCompass: () => void;
   onLocate: () => void;
+  onReport?: () => void;
 }
 
 /** Flood-depth legend, right-hand control stack, layers popover, and map attribution. */

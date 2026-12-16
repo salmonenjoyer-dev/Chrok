@@ -9,6 +9,7 @@ interface VehicleChipsProps {
   vehicle: number;
   hidden: boolean;
   onSelect: (vehicle: number) => void;
+  onShelter?: () => void;
 }
 
 /** The Moto / Rickshaw / Car clearance selector; active chip shows its clearance. */

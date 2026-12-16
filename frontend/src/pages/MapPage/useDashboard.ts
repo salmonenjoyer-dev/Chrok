@@ -306,6 +306,9 @@ export function useDashboard() {
     selectMode: (mode: number) => dispatch({ type: 'setMode', mode }),
     selectVehicle: (vehicle: number) => dispatch({ type: 'setVehicle', vehicle }),
     reportFlood: () => toast.show(copy.reportNotSent),
+    goToNearestShelter() {
+      /* stub: core lane implements */
+    },
     toggleLayer: (name: LayerName) => dispatch({ type: 'toggleLayer', name }),
     toggleLayerPanel: () => dispatch({ type: 'toggleLayerPanel' }),
     closeLayerPanel: () => dispatch({ type: 'closeLayerPanel' }),
