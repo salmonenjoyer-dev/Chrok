@@ -2,7 +2,7 @@
 
 @media (min-width:768px) and (max-width:1279px){
   .top{left:16px;right:16px}
-  .chips{left:12px;top:72px;max-width:calc(100% - 24px)}
+  .chips{left:16px;top:72px;width:min(420px,calc(100% - 76px))}
   .legend{right:16px;top:96px}
   .ctrl-stack{right:16px}
   .layers{right:72px;top:96px;width:min(340px,calc(100% - 140px))}
@@ -25,14 +25,13 @@
   .profile-menu{top:calc(var(--tb-h) + 12px);width:min(260px,calc(100vw - 24px));padding:10px;border-radius:14px}
   .dir-top{width:100%;margin-left:0;padding:10px 12px;border-radius:14px}
 
-  /* vehicle chips: one scrollable row, name only */
-  .chips{left:8px;top:66px;max-width:calc(100% - 16px);gap:6px;align-items:center}
-  .vchip{height:44px;border-radius:999px;padding:0 9px;flex:0 0 auto!important}
-  .vchip .vchip-in{flex-direction:row;align-items:center}
-  .vchip .vchip-name{font-size:14px;font-weight:500;gap:6px}
-  .vchip .vchip-name svg.i{width:17px;height:17px}
+  /* vehicle chips: 4 equal cells aligned under the search pill */
+  .chips{left:12px;top:66px;width:min(420px,calc(100% - 92px));gap:6px}
+  .vchip{height:52px;padding:0 2px}
+  .vchip .vchip-in{flex-direction:column;gap:6px}
+  .vchip .vchip-name{flex-direction:column;gap:6px;font-size:12px;font-weight:600;line-height:1.25}
+  .vchip .vchip-name svg.i{width:18px;height:18px}
   .vchip .vchip-sub{display:none}
-  .vchip[aria-pressed="true"]{flex:0 0 auto!important;padding:0 9px;border-radius:999px}
   .vchip[aria-pressed="true"] .vchip-name{font-weight:600}
 
   /* flood-depth legend collapsed to a Depth chip; expands over the map */

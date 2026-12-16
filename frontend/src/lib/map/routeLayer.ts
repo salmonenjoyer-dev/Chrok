@@ -8,7 +8,21 @@ const lineLayer = (id: string, role: string): LayerSpecification => ({
   source: 'chrok-routes',
   filter: ['==', ['get', 'role'], role],
   layout: { 'line-cap': 'round', 'line-join': 'round' },
-  paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-opacity': ['get', 'opacity'] },
+  paint: {
+    'line-color': ['get', 'color'],
+    'line-width': [
+      'interpolate',
+      ['linear'],
+      ['zoom'],
+      12,
+      ['*', ['get', 'width'], 0.55],
+      15,
+      ['get', 'width'],
+      17,
+      ['*', ['get', 'width'], 1.35],
+    ],
+    'line-opacity': ['get', 'opacity'],
+  },
 });
 
 export function ensureRouteLayers(map: MapLibreMap): void {
@@ -41,12 +55,12 @@ export function updateRoutes(map: MapLibreMap, { routesOn, route, view, selected
       const coordinates = route[kind].map(([lat, lng]) => [lng, lat]);
       features.push({
         type: 'Feature',
-        properties: { role: 'halo', color: colors.halo, width: active ? 28 : 18, opacity: 0.95 },
+        properties: { role: 'halo', color: colors.halo, width: active ? 11 : 8, opacity: 0.95 },
         geometry: { type: 'LineString', coordinates },
       });
       features.push({
         type: 'Feature',
-        properties: { role: 'line', color: tone, width: active ? 16 : 10, opacity: active ? 1 : 0.9 },
+        properties: { role: 'line', color: tone, width: active ? 7 : 5, opacity: active ? 1 : 0.9 },
         geometry: { type: 'LineString', coordinates },
       });
     });
