@@ -1,60 +1,39 @@
 /* Chrok — service worker
-   Offline shell for the Phnom Penh 3D rain-route demo. Page loads are
-   network-first with a short timeout, so a deploy reaches users without a
-   cache bump; the rest of the shell is cache-first. MapLibre GL JS and
-   OpenFreeMap styles, glyphs, sprites and vector tiles are runtime cached, so
-   a map you have already viewed still paints when the network drops. */
-
-const VERSION = 'v18';
+   Offline shell for the Phnom Penh 3D rain-route app. The build injects every
+   built asset into PRECACHE and a content hash into SHELL, so the first visit
+   is enough to boot the app offline. Page loads are network-first with a short
+   timeout, so a deploy reaches users without a cache bump; the rest of the
+   shell is cache-first. OpenFreeMap styles, glyphs, sprites and vector tiles
+   are runtime cached, so a map you have already viewed still paints when the
+   network drops. */
 
 /* Cache Storage is shared by every app on this origin (all GitHub Pages
    projects of the account), so every cache this worker owns starts with
    `chrok-` and nothing else is ever read or deleted.
-   - SHELL holds the app shell and the pinned MapLibre build; it is replaced
-     on every release.
+   - SHELL holds the complete app build; it is replaced on every release.
    - MAP holds runtime OpenFreeMap styles, sprites, glyphs and tiles. It
      survives releases so offline map coverage is not wiped by a deploy, and
      is trimmed to MAP_MAX_ENTRIES, oldest first. */
 const PREFIX = 'chrok-';
-const SHELL = `${PREFIX}shell-${VERSION}`;
-const MAP = `${PREFIX}map-v1`;
+const SHELL = 'chrok-shell-39edbb75d657';
+const MAP = 'chrok-map-v1';
 const MAP_MAX_ENTRIES = 2000;
 const NAV_TIMEOUT_MS = 3000;
 
-/* The complete local app shell. These MUST cache or the install is rejected. */
-const PRECACHE = [
-  './',
-  './index.html',
-  './traffic-roads.json',
-  './icon.svg',
-  './icon-180.png',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png',
-  './manifest.webmanifest',
-  './fonts/inter-latin.woff2',
-  './fonts/space-grotesk-latin.woff2',
-  './fonts/kantumruy-pro-khmer.woff2',
-  './fonts/kantumruy-pro-latin.woff2',
-];
+/* The complete local app shell, injected by the Vite build. EVERY built asset
+   is mandatory: if any of them fails to cache the install is rejected, so the
+   previously working worker (and its complete cache) stays in control. */
+const PRECACHE = ["./","./assets/MapPage-D4xIOkFz.js","./assets/index-BnUeFr7V.js","./icon-180.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./index.html","./manifest.webmanifest","./sw.js"];
 
-/* Map dependencies are optional: a transient CDN failure must not block the
-   shell install. If they are cached, the map boots offline too. Pinned to the
-   same MapLibre build index.html loads; the two OpenFreeMap styles are tiny. */
-const OPTIONAL_SHELL = [
-  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js',
-  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
-];
+/* The two OpenFreeMap styles are tiny and optional: a transient failure must
+   not block the shell install. If they are cached, the map boots offline too. */
 const OPTIONAL_MAP = [
   'https://tiles.openfreemap.org/styles/liberty',
   'https://tiles.openfreemap.org/styles/dark',
 ];
 
-/* Only these hosts are handled at runtime. Fonts are self-hosted and anything
-   else is left to the browser so unrelated responses never land in our cache. */
-const isMapLibre = (url) =>
-  url.hostname === 'unpkg.com' && /^\/maplibre-gl(?:@|\/|$)/.test(url.pathname);
-
+/* Only OpenFreeMap is handled at runtime. Google Fonts and anything else are
+   left to the browser so unrelated responses never land in our cache. */
 const isOpenFreeMap = (url) =>
   url.hostname === 'tiles.openfreemap.org' ||
   url.hostname.endsWith('.tiles.openfreemap.org');
@@ -68,10 +47,7 @@ const isImmutableMapAsset = (url) =>
   url.pathname.startsWith('/natural_earth/');
 
 /* install — pre-cache the shell, then activate immediately instead of waiting
-   for every old tab to close. Every shell asset is mandatory: if any of them
-   fails to cache the install is rejected, so the previously working worker
-   (and its complete cache) stays in control. Partially cached shells must
-   never replace a good one, or the next offline reload breaks. */
+   for every old tab to close. */
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -80,20 +56,19 @@ self.addEventListener('install', (event) => {
         PRECACHE.map((url) => shell.add(new Request(url, { cache: 'reload' }))),
       );
       const map = await caches.open(MAP);
-      const optional = (cache, url) =>
-        cache.add(new Request(url, { cache: 'reload' })).catch(() => null);
-      await Promise.all([
-        ...OPTIONAL_SHELL.map((url) => optional(shell, url)),
-        ...OPTIONAL_MAP.map((url) => optional(map, url)),
-      ]);
+      await Promise.all(
+        OPTIONAL_MAP.map((url) =>
+          map.add(new Request(url, { cache: 'reload' })).catch(() => null),
+        ),
+      );
       await self.skipWaiting();
     })(),
   );
 });
 
-/* activate — delete Chrok's own caches from previous versions (never another
-   app's), then control open pages so the first navigation after an update is
-   already offline-capable. */
+/* activate — delete only Chrok's own caches from previous versions (never
+   another app's), then control open pages so the first navigation after an
+   update is already offline-capable. */
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
@@ -114,16 +89,6 @@ self.addEventListener('activate', (event) => {
 const isCacheable = (request, response) =>
   response.status === 200 && !request.headers.has('range');
 
-const putIfCacheable = async (cacheName, request, response) => {
-  if (!isCacheable(request, response)) return;
-  try {
-    const cache = await caches.open(cacheName);
-    await cache.put(request, response.clone());
-  } catch (error) {
-    /* quota full or storage read-only — the network response is still usable */
-  }
-};
-
 const matchIn = async (cacheName, request, options) =>
   (await caches.open(cacheName)).match(request, options);
 
@@ -142,6 +107,17 @@ async function trimMapCache() {
   for (let i = 0; i < excess; i++) await cache.delete(keys[i]);
 }
 
+const putIfCacheable = async (cacheName, request, response) => {
+  if (!isCacheable(request, response)) return;
+  try {
+    const cache = await caches.open(cacheName);
+    await cache.put(request, response.clone());
+    if (cacheName === MAP) await trimMapCache();
+  } catch (error) {
+    /* quota full or storage read-only — the network response is still usable */
+  }
+};
+
 /* Cross-origin <script> and <link> tags send no-cors requests, whose replies
    are opaque (status 0) and therefore never cacheable. Re-ask the map hosts
    for a CORS response so a 200 can be stored; if CORS is unavailable, fall
@@ -157,15 +133,14 @@ async function fetchMapAsset(request) {
   return fetch(request);
 }
 
-/* Versioned libraries and tiles never change under the same URL: serve from
-   the cache when present, otherwise fetch and keep a copy. */
-async function cacheFirst(request, cacheName, event) {
-  const cached = await matchIn(cacheName, request);
+/* Versioned tiles, glyphs and rasters never change under the same URL: serve
+   from the map cache when present, otherwise fetch and keep a copy. */
+async function cacheFirst(request) {
+  const cached = await matchIn(MAP, request);
   if (cached) return cached;
 
   const response = await fetchMapAsset(request);
-  await putIfCacheable(cacheName, request, response);
-  if (cacheName === MAP) event.waitUntil(trimMapCache().catch(() => null));
+  await putIfCacheable(MAP, request, response);
   return response;
 }
 
@@ -234,7 +209,8 @@ function navigationResponse(request, event) {
   });
 }
 
-/* Other same-origin files (icon, manifest): cached copy first, network second. */
+/* Other same-origin files (hashed chunks, icons, manifest): cached copy first,
+   network second. */
 async function shellAsset(request) {
   const cached = await matchIn(SHELL, request, { ignoreSearch: true });
   if (cached) return cached;
@@ -243,9 +219,8 @@ async function shellAsset(request) {
   return response;
 }
 
-/* fetch — navigations network-first, other local files cache-first; MapLibre
-   CDN and OpenFreeMap assets via the runtime rules above; every other request
-   stays with the browser. */
+/* fetch — navigations network-first, other local files cache-first; OpenFreeMap
+   assets via the runtime rules; every other request stays with the browser. */
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -259,15 +234,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (isMapLibre(url)) {
-    event.respondWith(cacheFirst(request, SHELL, event));
-    return;
-  }
-
   if (!isOpenFreeMap(url)) return;
 
   if (isImmutableMapAsset(url)) {
-    event.respondWith(cacheFirst(request, MAP, event));
+    event.respondWith(cacheFirst(request));
     return;
   }
 

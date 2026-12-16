@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'pwa/**'
+      - 'frontend/**'
       - 'tests/pwa/**'
       - 'scripts/**'
       - '.github/workflows/pwa-smoke.yml'
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'pwa/**'
+      - 'frontend/**'
       - 'tests/pwa/**'
       - 'scripts/**'
       - '.github/workflows/pwa-smoke.yml'
@@ -23,12 +25,29 @@ jobs:
         working-directory: tests/pwa
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: tests/pwa/package-lock.json
       - run: npm ci
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+      - name: Build frontend into pwa/
+        working-directory: frontend
+        run: pnpm build
+      - name: Fail when committed pwa/ build is stale
+        working-directory: ${{ github.workspace }}
+        run: |
+          if [ -n "$(git status --porcelain pwa/)" ]; then
+            git status --porcelain pwa/
+            echo "::error::pwa/ is stale. Run pnpm build in frontend/ and commit the output."
+            exit 1
+          fi
       - run: npx playwright install --with-deps chromium
       - name: Verify inline-script CSP hashes
         working-directory: ${{ github.workspace }}
