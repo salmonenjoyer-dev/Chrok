@@ -2,11 +2,11 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import { SHICON } from '../../../data/places';
-import { LEVEL_COLOR, levelOf } from '../../../lib/floodRisk';
+import { levelOf } from '../../../lib/floodRisk';
 import type { FloodSpot, Place, Ref, Shelter } from '../../../types';
 import { useView } from '../ViewContext';
 
-const SHELTER_BG = { P: '#0063fc', K: '#b45309', M: '#7c3aed' } as const;
+const DEPTH = { safe: 'var(--depth-dry)', watch: 'var(--depth-watch)', avoid: 'var(--depth-flooded)' } as const;
 
 interface PlaceRowProps {
   target: Ref;
@@ -21,21 +21,18 @@ export function PlaceRow({ target, right, onOpen }: PlaceRowProps) {
   const { copy, step } = view;
   const record = view.resolve(target);
   let icon: IconName = 'pin';
-  const style: CSSProperties = { background: 'var(--chip)', color: 'var(--ink)' };
+  const style: CSSProperties = {};
   let subtitle: string;
 
   if (target.kind === 'h') {
     const shelter = record as Shelter;
     icon = SHICON[shelter.ty] as IconName;
-    style.background = SHELTER_BG[shelter.ty];
-    style.color = '#fff';
     subtitle = copy.type[shelter.ty];
   } else if (target.kind === 's') {
     const spot = record as FloodSpot;
     const level = levelOf(spot.d[step]);
     icon = 'drop';
-    style.background = `color-mix(in srgb,${LEVEL_COLOR[level]} 22%,transparent)`;
-    style.color = LEVEL_COLOR[level];
+    style.color = DEPTH[level];
     subtitle = `${spot.d[step]} cm · ${copy[level]}`;
   } else {
     subtitle = (record as Place).sub || copy.type.p;

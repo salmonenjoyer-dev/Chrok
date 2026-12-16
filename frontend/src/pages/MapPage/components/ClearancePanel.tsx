@@ -1,9 +1,11 @@
 import { Icon } from '../../../components/Icon';
 import { distanceMeters } from '../../../lib/geometry';
-import { FORECAST_STEPS, VEHICLES, forecastLabel } from '../../../lib/floodRisk';
+import { FORECAST_STEPS, VEHICLES, forecastLabel, levelOf } from '../../../lib/floodRisk';
 import { spots, shelters } from '../../../services/floodData';
 import type { AppState, FloodSpot, LatLng } from '../../../types';
 import { useView } from '../ViewContext';
+
+const DEPTH = { safe: 'var(--depth-dry)', watch: 'var(--depth-watch)', avoid: 'var(--depth-flooded)' } as const;
 
 interface ClearancePanelProps {
   state: AppState;
@@ -17,9 +19,11 @@ export function ClearancePanel({ state, onSelectStep, onStart, onReport }: Clear
   const view = useView();
   const { copy, step, maxWater, eta, nameOf, formatMeters } = view;
   const route = state.R;
+  const vehicleName = copy.vehicles[state.vehicle] ?? copy.vehicles[0];
   const vehicle = VEHICLES[state.vehicle] ?? VEHICLES[0];
   const clearance = vehicle.clearance;
   const water = route ? maxWater(route, state.sel) : 0;
+  const level = levelOf(water);
   const safe = water <= clearance;
   const spare = Math.max(0, clearance - water);
   const over = Math.max(0, water - clearance);
@@ -60,38 +64,40 @@ export function ClearancePanel({ state, onSelectStep, onStart, onReport }: Clear
       <div className="divider" />
 
       <div className="clr-row">
+        <div className={`meter-card${safe ? '' : ' unsafe'}`}>
+          <div className="meter-head">
+            <Icon name={safe ? 'check' : 'warn'} />
+            <span>{safe ? copy.toSpare(spare) : copy.overDepth(over)}</span>
+          </div>
+          <div className="meter" role="img" aria-label={copy.meterLabel(water, clearance, safe)}>
+            <div className="meter-fill" style={{ width: `${fillPct}%`, background: DEPTH[level] }} />
+            <div className="meter-mark" style={{ left: `${markerPct}%` }} />
+          </div>
+          <div className="meter-sub">
+            <b className="water-val">{water} cm</b> {copy.waterWord} · <b>{clearance} cm</b>{' '}
+            {copy.clearanceTitle(vehicleName)}
+          </div>
+        </div>
+
+        <div className="divider clr-div" />
+
         <div className="clr-info">
+          <h1 className="sr-only">{copy.clearanceTitle(vehicleName)}</h1>
           <div className="clr-headline">
-            <h1>{copy.clearanceTitle(copy.vehicles[state.vehicle] ?? copy.vehicles[0])}</h1>
+            <div className="clr-route">
+              {copy.routeVia} · <b>{minutes} {copy.min}</b> · <b>{km} {copy.km}</b>
+            </div>
             <span className={`clr-status ${safe ? 'safe' : 'unsafe'}`}>
               <Icon name={safe ? 'check' : 'warn'} />
               {safe ? copy.safeToPass : copy.unsafeToPass}
             </span>
           </div>
-          <div className="clr-route">
-            {copy.routeVia} · {minutes} {copy.min} · {km} {copy.km}
-          </div>
-          <div className="clr-dry">
-            <Icon name="umbrella" />
-            <span>{copy.dryShelter(nameOf(nearestShelter), formatMeters(distanceMeters(end, nearestShelter.p)).replace(' ', ''))}</span>
-          </div>
-        </div>
-
-        <div className={`meter-card soft-glass${safe ? '' : ' unsafe'}`}>
-          <span className="demo-tag">{copy.demoData}</span>
-          <div className="meter-head">
-            <Icon name={safe ? 'check' : 'warn'} />
-            <span>{safe ? copy.toSpare(spare) : copy.overDepth(over)}</span>
-          </div>
-          <div className="meter-sub">
-            <b className="water-val">
-              {water} cm
-            </b>{' '}
-            {copy.waterWord} · <b>{clearance} cm</b> {copy.clearanceWord}
-          </div>
-          <div className="meter" role="img" aria-label={copy.meterLabel(water, clearance, safe)}>
-            <div className="meter-fill" style={{ width: `${fillPct}%` }} />
-            <div className="meter-mark" style={{ left: `${markerPct}%` }} />
+          <div className="clr-fine">
+            <div className="clr-dry">
+              <Icon name="umbrella" />
+              <span>{copy.dryShelter(nameOf(nearestShelter), formatMeters(distanceMeters(end, nearestShelter.p)).replace(' ', ''))}</span>
+            </div>
+            <span className="demo-tag">{copy.demoData}</span>
           </div>
         </div>
 
@@ -100,7 +106,7 @@ export function ClearancePanel({ state, onSelectStep, onStart, onReport }: Clear
             <Icon name="nav" />
             {copy.startNavigation}
           </button>
-          <button className="btn-soft soft-glass" id="reportFlood" type="button" onClick={onReport}>
+          <button className="btn-soft" id="reportFlood" type="button" onClick={onReport}>
             <Icon name="warn" />
             {copy.reportFlood}
           </button>

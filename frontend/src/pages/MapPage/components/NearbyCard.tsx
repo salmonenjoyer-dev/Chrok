@@ -40,7 +40,7 @@ export function NearbyCard({ category, installAvailable, onSelectCategory, onOpe
   const rows = (refs: Ref[]) => refs.map((ref) => <PlaceRow key={ref.kind + ref.i} target={ref} onOpen={onOpen} />);
 
   return (
-    <section className="nearby-card glass" aria-label={copy.nearbyTitle}>
+    <section className="nearby-card" aria-label={copy.nearbyTitle}>
       <div className="nearby-head">
         <div className="nearby-copy">
           <h2>{copy.nearbyTitle}</h2>

@@ -1,10 +1,11 @@
-import type { CSSProperties } from 'react';
 import { Icon } from '../../../components/Icon';
-import { FORECAST_MINUTES, LEVEL_COLOR, levelOf } from '../../../lib/floodRisk';
+import { FORECAST_MINUTES, levelOf } from '../../../lib/floodRisk';
 import { spots } from '../../../services/floodData';
 import type { RouteKind, RouteModel } from '../../../types';
 import { useView } from '../ViewContext';
 import { ForecastSegment } from './ForecastSegment';
+
+const DEPTH = { safe: 'var(--depth-dry)', watch: 'var(--depth-watch)', avoid: 'var(--depth-flooded)' } as const;
 
 interface DirectionsPanelProps {
   route: RouteModel;
@@ -23,12 +24,7 @@ function RouteCard({ route, kind, selected, onSelect }: { route: RouteModel; kin
   const crossed = route.hitF.filter((i) => spots[i].d[step] >= 10).length;
   const message = kind === 'dry' ? copy.avoids(avoided) : copy.fastSub(crossed);
   return (
-    <button
-      className="route"
-      aria-pressed={selected === kind}
-      style={{ '--c': kind === 'dry' ? 'var(--brand)' : 'var(--mute)' } as CSSProperties}
-      onClick={() => onSelect(kind)}
-    >
+    <button className="route" aria-pressed={selected === kind} onClick={() => onSelect(kind)}>
       <span className="rn">{kind === 'dry' ? copy.best : copy.fastest}</span>
       <span className="eta">
         {minutes}
@@ -37,7 +33,8 @@ function RouteCard({ route, kind, selected, onSelect }: { route: RouteModel; kin
       <span className="m">
         {(kind === 'dry' ? route.dk : route.fk).toFixed(1)} {copy.km} · {view.clock(minutes + FORECAST_MINUTES[step])} {copy.arr}
       </span>
-      <span className="m" style={{ color: LEVEL_COLOR[levelOf(water)], fontWeight: 600 }}>
+      <span className="m route-depth">
+        <i style={{ background: DEPTH[levelOf(water)] }} />
         {message} · {copy.water} {water} cm
       </span>
     </button>

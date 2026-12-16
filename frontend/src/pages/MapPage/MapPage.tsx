@@ -38,7 +38,14 @@ export function MapPage() {
     <ViewProvider value={dash.viewContext}>
       {/* The login page has its own stylesheet with clashing rules, so each page owns its CSS while mounted. */}
       <style>{[maplibreCss, tokensCss, baseCss, chromeCss, panelsCss, responsiveCss, navCss].join('\n')}</style>
-      <div className="app" id="app" ref={dash.appRef} style={appStyle} data-drawer={state.drawerOpen ? 'open' : 'closed'} data-view={view}>
+      <div
+        className={`app${navigating ? ' nav-mode' : ''}`}
+        id="app"
+        ref={dash.appRef}
+        style={appStyle}
+        data-drawer={state.drawerOpen ? 'open' : 'closed'}
+        data-view={view}
+      >
         <div
           id="map"
           ref={dash.mapElementRef}

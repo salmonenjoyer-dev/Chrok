@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
+import { levelOf } from '../../../lib/floodRisk';
 import type { AppState, NavRuntime } from '../../../types';
 import { useView } from '../ViewContext';
 
@@ -16,13 +17,16 @@ interface NavHudProps {
   onRecenter: () => void;
 }
 
-/** Turn-by-turn instruction card, trip summary, and the recenter button. */
+/** Turn-by-turn card, trip readout with water depth ahead, and the recenter button. */
 export function NavHud({ state, nav, onExit, onRecenter }: NavHudProps) {
   const view = useView();
   const { copy } = view;
   const route = state.R;
   const progress = nav.current.progress;
   const active = state.view === 'nav' && Boolean(route) && Boolean(nav.current.path) && Boolean(state.cur);
+  const water = route && state.cur ? view.maxWater(route, state.sel) : 0;
+  const level = levelOf(water);
+  const waterPct = Math.min(100, water * 2.5);
 
   let instruction = null;
   let summary = null;
@@ -32,7 +36,7 @@ export function NavHud({ state, nav, onExit, onRecenter }: NavHudProps) {
     const destination = view.nameOf(view.resolve(state.cur));
     if (progress >= 1) {
       instruction = (
-        <div className="nt">
+        <div className="nt arrived">
           <span className="ni">
             <Icon name="flag" />
           </span>
@@ -78,16 +82,44 @@ export function NavHud({ state, nav, onExit, onRecenter }: NavHudProps) {
       <div className="navtop" id="navTop" hidden={state.view !== 'nav'}>
         {instruction}
       </div>
-      <button className="recenter glass" id="recenter" hidden={state.view !== 'nav' || state.follow} onClick={onRecenter}>
+      <button
+        className="recenter"
+        id="recenter"
+        type="button"
+        hidden={state.view !== 'nav' || state.follow}
+        onClick={onRecenter}
+      >
         <Icon name="nav" />
         {copy.recenter}
       </button>
-      <div className="navbot glass" id="navBot" hidden={state.view !== 'nav'}>
-        <div>
-          <div className="big">{summary?.big}</div>
-          <div className="m">{summary?.meta}</div>
+      <div className="navbot" id="navBot" hidden={state.view !== 'nav'}>
+        <div className="nav-trip">
+          <div className="nav-eta">
+            <div className="big">{summary?.big}</div>
+            <div className="m">{summary?.meta}</div>
+          </div>
+          <div
+            className="nav-depth"
+            data-level={level}
+            role="img"
+            aria-label={`${copy.navWaterAhead}: ${water} cm · ${copy[level]}`}
+          >
+            <span className="nav-label">{copy.navWaterAhead}</span>
+            <div className="nav-depth-row">
+              <span className="nav-depth-val">
+                <b>{water}</b> cm
+              </span>
+              <span className="nav-depth-status">
+                <i aria-hidden="true" />
+                {copy[level]}
+              </span>
+            </div>
+            <span className="nav-depth-bar" aria-hidden="true">
+              <i style={{ width: `${waterPct}%` }} />
+            </span>
+          </div>
         </div>
-        <button className="exit" id="exitNav" onClick={onExit}>
+        <button className="exit" id="exitNav" type="button" onClick={onExit}>
           {copy.exit}
         </button>
       </div>

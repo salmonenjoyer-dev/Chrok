@@ -1,12 +1,6 @@
-import logoWordmark from '../../../assets/logo-wordmark.png';
-import logoWordmarkNight from '../../../assets/logo-wordmark-night.png';
+import logoWordmark from '../../../assets/logo-wordmark.svg?raw';
 
-/** The CHROK wordmark; the blue lockup swaps to its lighter night variant. */
+/** The CHROK wordmark, drawn in the theme's logo colour. */
 export function Brand() {
-  return (
-    <span className="auth-brand-logo">
-      <img className="auth-logo logo-day" src={logoWordmark} alt="CHROK" width="105" height="52" />
-      <img className="auth-logo logo-night" src={logoWordmarkNight} alt="CHROK" width="105" height="52" />
-    </span>
-  );
+  return <span className="auth-brand-logo auth-logo" role="img" aria-label="CHROK" dangerouslySetInnerHTML={{ __html: logoWordmark }} />;
 }

@@ -85,7 +85,6 @@ export function LoginPage() {
       <main className="auth-root" id="authMain">
         <div className="auth-bg" aria-hidden="true">
           <Ambient />
-          <div className="auth-tint" />
           <div className="auth-chip chip-warn">
             <svg className="chip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 3 2 20h20z" />
@@ -99,8 +98,6 @@ export function LoginPage() {
             </svg>
             <span>{copy.chips.ok}</span>
           </div>
-          <div className="auth-blob auth-blob-a" />
-          <div className="auth-blob auth-blob-b" />
         </div>
 
         <div className="glass-card" id="authCard">

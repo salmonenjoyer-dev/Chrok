@@ -197,4 +197,6 @@ export const km: Copy = {search:'ស្វែងរកផ្លូវ និង�
     },
     strength: { notSet: 'មិនបានកំណត់', weak: 'ខ្សោយ', medium: 'មធ្យម', strong: 'រឹងមាំ' },
   },
+  /* NAV lane */
+  navWaterAhead: 'ទឹកខាងមុខ',
 };

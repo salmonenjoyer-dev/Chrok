@@ -1,7 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
-import logoWordmark from '../../../assets/logo-wordmark.png';
-import logoWordmarkNight from '../../../assets/logo-wordmark-night.png';
-import logoMark from '../../../assets/logo-mark.png';
+import logoWordmark from '../../../assets/logo-wordmark.svg?raw';
+import logoMark from '../../../assets/logo-mark.svg?raw';
 import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import type { AppState, Ref, RouteModel } from '../../../types';
@@ -30,7 +29,7 @@ interface TopBarProps {
   onEditDestination: () => void;
 }
 
-/** Floating glass top bar, expanding search, profile menu, and the directions header. */
+/** Floating solid top bar, expanding search, profile menu, and the directions header. */
 export function TopBar(props: TopBarProps) {
   const { state, accountOpen, profileButtonRef } = props;
   const view = useView();
@@ -73,12 +72,10 @@ export function TopBar(props: TopBarProps) {
 
   return (
     <div className="top" id="top" ref={props.topRef}>
-      <header className="topbar glass">
+      <header className="topbar">
         <span className="brand">
-          <img className="logo-wordmark logo-light" src={logoWordmark} alt="CHROK" width={89} height={44} />
-          <img className="logo-wordmark logo-night" src={logoWordmarkNight} alt="CHROK" width={89} height={44} />
-          <img className="logo-mark logo-light" src={logoMark} alt="CHROK" width={28} height={36} />
-          <img className="logo-mark logo-night" src={logoMark} alt="CHROK" width={28} height={36} />
+          <span className="logo-wordmark" role="img" aria-label="CHROK" dangerouslySetInnerHTML={{ __html: logoWordmark }} />
+          <span className="logo-mark" role="img" aria-label="CHROK" dangerouslySetInnerHTML={{ __html: logoMark }} />
         </span>
 
         <div className="top-actions">
@@ -160,7 +157,7 @@ export function TopBar(props: TopBarProps) {
         </div>
       </header>
 
-      <div className="profile-menu glass" id="profileMenu" role="menu" ref={menuRef} hidden={!accountOpen}>
+      <div className="profile-menu" id="profileMenu" role="menu" ref={menuRef} hidden={!accountOpen}>
         <div className="profile-menu-head">
           <span className="profile-avatar">C</span>
           <span>
@@ -194,7 +191,7 @@ export function TopBar(props: TopBarProps) {
         </button>
       </div>
 
-      <div className="dir-top glass" id="dirTop" ref={props.dirTopRef} hidden={state.view !== 'dir'}>
+      <div className="dir-top" id="dirTop" ref={props.dirTopRef} hidden={state.view !== 'dir'}>
         {state.view === 'dir' && state.R && state.cur && (
           <DirectionsHeader
             route={state.R}
@@ -230,14 +227,11 @@ function DirectionsHeader({ route, destination, mode, onBack, onSelectMode, onEd
         </button>
         <div className="fields">
           <div className="field">
-            <span
-              className="d"
-              style={{ background: 'var(--brand)', boxShadow: '0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)' }}
-            />
+            <span className="d" style={{ background: 'var(--ink)' }} />
             {copy.yourLoc}
           </div>
           <button className="field" id="dTo" type="button" onClick={onEditDestination}>
-            <span className="d" style={{ background: '#EA4335', borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)' }} />
+            <span className="d" style={{ background: 'var(--mute)', borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)' }} />
             {view.nameOf(view.resolve(destination))}
           </button>
         </div>

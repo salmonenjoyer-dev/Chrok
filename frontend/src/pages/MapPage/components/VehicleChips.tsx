@@ -22,7 +22,7 @@ export function VehicleChips({ vehicle, hidden, onSelect }: VehicleChipsProps) {
           <button
             key={option.key}
             type="button"
-            className={`vchip${active ? ' active' : ' glass'}`}
+            className={`vchip${active ? ' active' : ''}`}
             aria-pressed={active}
             onClick={() => onSelect(index)}
           >

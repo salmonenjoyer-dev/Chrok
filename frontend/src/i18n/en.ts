@@ -195,6 +195,8 @@ export const en = {search:'Search streets, dry shelters…',whereTo:'Where to?',
     },
     strength: { notSet: 'Not set', weak: 'Weak', medium: 'Medium', strong: 'Strong' },
   },
+  /* NAV lane */
+  navWaterAhead: 'Water ahead',
 };
 
 export type Copy = typeof en;

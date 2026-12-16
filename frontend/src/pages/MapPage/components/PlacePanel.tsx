@@ -1,10 +1,12 @@
 import { Icon } from '../../../components/Icon';
-import { LEVEL_COLOR, forecastLabel, levelOf } from '../../../lib/floodRisk';
+import { forecastLabel, levelOf } from '../../../lib/floodRisk';
 import { distanceMeters } from '../../../lib/geometry';
 import { spots } from '../../../services/floodData';
 import type { FloodSpot, Place, PlaceRecord, Ref, Shelter } from '../../../types';
 import { useView } from '../ViewContext';
 import { ForecastSegment } from './ForecastSegment';
+
+const DEPTH = { safe: 'var(--depth-dry)', watch: 'var(--depth-watch)', avoid: 'var(--depth-flooded)' } as const;
 
 interface PlacePanelProps {
   target: Ref;
@@ -53,8 +55,8 @@ export function PlacePanel({ target, saved, alertsOn, onDirections, onStart, onS
           {subtitle} · {view.distance(record)} {copy.away}
         </div>
       </div>
-      <span className="status" style={{ color: LEVEL_COLOR[level] }}>
-        <i />
+      <span className="status">
+        <i style={{ background: DEPTH[level] }} />
         {kind === 's' ? `${spot.d[step]} cm · ${copy[level]}` : `${copy.nearRisk}: ${copy[level]}`}
       </span>
       <div className="acts">
@@ -94,8 +96,8 @@ export function PlacePanel({ target, saved, alertsOn, onDirections, onStart, onS
             <span
               style={{
                 height: `${Math.max(4, (depth / tallest) * 60)}px`,
-                background: LEVEL_COLOR[levelOf(depth)],
-                opacity: i === step ? 1 : 0.45,
+                background: DEPTH[levelOf(depth)],
+                opacity: i === step ? 1 : 0.4,
               }}
             />
             {forecastLabel(copy, i)}

@@ -30,14 +30,14 @@ export function MapControls(props: MapControlsProps) {
   const searching = view === 'search';
   const navigating = view === 'nav';
   const legendRows: { level: 'safe' | 'watch' | 'avoid'; color: string; range: string }[] = [
-    { level: 'safe', color: 'var(--dry)', range: '<10 cm' },
-    { level: 'watch', color: 'var(--amber)', range: '10–24 cm' },
-    { level: 'avoid', color: 'var(--crimson)', range: '≥25 cm' },
+    { level: 'safe', color: 'var(--depth-dry)', range: '<10 cm' },
+    { level: 'watch', color: 'var(--depth-watch)', range: '10–24 cm' },
+    { level: 'avoid', color: 'var(--depth-flooded)', range: '≥25 cm' },
   ];
 
   return (
     <>
-      <div className="legend glass" id="legend" hidden={searching || navigating} role="group" aria-label={copy.floodDepth}>
+      <div className="legend" id="legend" hidden={searching || navigating} role="group" aria-label={copy.floodDepth}>
         <div className="legend-head">
           <span className="legend-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -57,7 +57,7 @@ export function MapControls(props: MapControlsProps) {
         </div>
       </div>
 
-      <div className="ctrl-stack glass" id="ctrlStack" hidden={searching || navigating}>
+      <div className="ctrl-stack" id="ctrlStack" hidden={searching || navigating}>
         <button
           className="ctrl-btn"
           id="layBtn"
@@ -92,7 +92,7 @@ export function MapControls(props: MapControlsProps) {
         </button>
       </div>
 
-      <div className="layers glass" id="layers" hidden={!state.showLay}>
+      <div className="layers" id="layers" hidden={!state.showLay}>
         <h3>{copy.layers}</h3>
         <button className="lay trow" type="button" aria-pressed={state.lay.traffic} aria-label={copy.lTraffic} onClick={() => props.onToggleLayer('traffic')}>
           <span className="sq">
