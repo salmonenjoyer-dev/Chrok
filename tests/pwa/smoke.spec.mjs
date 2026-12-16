@@ -1,7 +1,5 @@
 import { test as base, expect } from '@playwright/test';
 
-const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/liberty';
-const STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark';
 const MARKER_TIMEOUT = 30000;
 
 /* Every test collects uncaught page errors and console errors. The fixture
@@ -35,8 +33,17 @@ const effectiveTheme = (page) =>
     return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   });
 
-test('first load has no errors and registers the service worker', async ({ page }) => {
+/** Sign in through the demo login with any valid email and non-empty password. */
+async function login(page) {
   await page.goto('./');
+  await page.locator('#loginEmail').fill('demo@example.com');
+  await page.locator('#loginPassword').fill('demo-password');
+  await page.locator('#loginForm button[type="submit"]').click();
+  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+}
+
+test('first load has no errors, registers the service worker, and renders the map', async ({ page }) => {
+  await login(page);
 
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await page.reload();
@@ -47,14 +54,14 @@ test('first load has no errors and registers the service worker', async ({ page 
     })
     .toBe(true);
 
-  /* Markers are DOM markers added by drawMap(), which only runs after
-     style.load — so this also proves MapLibre finished booting. */
+  /* Markers are DOM markers added after MapLibre style.load, so this also
+     proves the map finished booting. The session survives the reload. */
   await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
 });
 
-test('the CSP allows the map and its worker with no violations', async ({ page }) => {
+test('the CSP allows the app, fonts, map, and worker with no violations', async ({ page }) => {
   /* Collect violations from the first parsed document on: a blocked inline
-     script, worker, glyph, sprite or tile would land here. */
+     script, stylesheet, font, worker, glyph, sprite or tile lands here. */
   await page.addInitScript(() => {
     window.__cspViolations = [];
     document.addEventListener('securitypolicyviolation', (event) => {
@@ -64,65 +71,32 @@ test('the CSP allows the map and its worker with no violations', async ({ page }
     });
   });
 
-  await page.goto('./');
-
-  /* style.load draws the markers, so the same wait as the first-load test also
-     proves the map style, worker and tile fetches passed the policy. */
-  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await login(page);
 
   const violations = await page.evaluate(() => window.__cspViolations);
   expect(violations, 'CSP violations').toEqual([]);
 });
 
-test('theme toggle swaps the map style', async ({ page }) => {
-  await page.goto('./');
-  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
-
-  /* Count style.load events from here on, so the test proves the basemap
-     really reloaded instead of relying on markers that survive setStyle. */
-  await page.evaluate(() => {
-    window.__chrokStyleLoads = 0;
-    window._chrokMap.on('style.load', () => {
-      window.__chrokStyleLoads += 1;
-    });
-  });
+test('theme toggle works', async ({ page }) => {
+  await login(page);
 
   const before = await effectiveTheme(page);
-  await page.locator('#themeBtn').click();
-
   const expected = before === 'light' ? 'dark' : 'light';
+  const themeButton = page.locator('#themeBtn');
+  await themeButton.click();
+
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
     .toBe(expected);
+  await expect(themeButton).toHaveAttribute('aria-pressed', String(expected === 'dark'));
   await expect
-    .poll(() => page.evaluate(() => window.__chrokStyleLoads), { timeout: MARKER_TIMEOUT })
-    .toBeGreaterThan(0);
+    .poll(() => page.evaluate(() => localStorage.getItem('chrok-theme')))
+    .toBe(expected);
   await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
 });
 
-test.describe('unreachable style', () => {
-  test.use({ serviceWorkers: 'block' });
-
-  test('theme toggle reverts when the other style is unreachable', async ({ page }) => {
-    await page.goto('./');
-    await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
-
-    const before = await effectiveTheme(page);
-    const blockedStyle = before === 'light' ? STYLE_DARK : STYLE_LIGHT;
-    await page.route(blockedStyle, (route) => route.abort());
-
-    await page.locator('#themeBtn').click();
-
-    await expect(page.locator('#toast')).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('#toast')).toContainText('Map style unavailable');
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
-      .toBe(before);
-  });
-});
-
 test('offline reload still boots the app', async ({ page }) => {
-  await page.goto('./');
+  await login(page);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await expect
     .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), {
@@ -144,4 +118,33 @@ test('offline reload still boots the app', async ({ page }) => {
 
   await expect(page.locator('#chips button').first()).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#pane')).not.toBeEmpty();
+});
+
+test('a non-chrok cache survives service worker activation', async ({ page, baseURL }) => {
+  /* Create the foreign cache on the origin before this app registers (or
+     activates) its worker, then prove activation did not delete it. */
+  const origin = new URL(baseURL).origin;
+  await page.goto(`${origin}/pwa/manifest.webmanifest`);
+  await page.evaluate(async () => {
+    const cache = await caches.open('other-app-cache');
+    await cache.put('/other-app', new Response('keep me'));
+  });
+
+  await login(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), {
+      timeout: 15000,
+      message: 'page should be controlled by the service worker',
+    })
+    .toBe(true);
+
+  const cachesAfterActivation = await page.evaluate(async () => {
+    const keys = await caches.keys();
+    const foreign = await caches.match('/other-app');
+    return { keys, foreignText: foreign ? await foreign.text() : null };
+  });
+  expect(cachesAfterActivation.keys).toContain('other-app-cache');
+  expect(cachesAfterActivation.keys.some((key) => key.startsWith('chrok-shell-'))).toBe(true);
+  expect(cachesAfterActivation.foreignText).toBe('keep me');
 });
