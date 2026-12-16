@@ -7,7 +7,7 @@ import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { canInstall, promptInstall, subscribeInstall } from '../../lib/platform/pwa';
 import { createRouteService } from '../../lib/routeService';
 import { authService } from '../../services/authService';
-import { HOME, ROUTES, places, resolveRecord, spots } from '../../services/floodData';
+import { HOME, ROUTES, places, resolveRecord, shelters, spots } from '../../services/floodData';
 import { useBottomSheet } from '../../hooks/useBottomSheet';
 import { useTheme } from '../../hooks/useTheme';
 import { useToast } from '../../hooks/useToast';
@@ -120,6 +120,10 @@ export function useDashboard() {
   useEffect(() => {
     map()?.draw();
   }, [state, theme.theme]);
+
+  useEffect(() => {
+    mapController.current?.set3D(state.lay.b3d);
+  }, [state.lay.b3d]);
 
   /* Returning to explore from a detail view restores the preview route. */
   useEffect(() => {
@@ -307,7 +311,12 @@ export function useDashboard() {
     selectVehicle: (vehicle: number) => dispatch({ type: 'setVehicle', vehicle }),
     reportFlood: () => toast.show(copy.reportNotSent),
     goToNearestShelter() {
-      /* stub: core lane implements */
+      const nearest = shelters.reduce(
+        (best, shelter, index) =>
+          distanceMeters(HOME, shelter.p) < distanceMeters(HOME, shelters[best].p) ? index : best,
+        0,
+      );
+      commands.openDirections({ kind: 'h', i: nearest });
     },
     toggleLayer: (name: LayerName) => dispatch({ type: 'toggleLayer', name }),
     toggleLayerPanel: () => dispatch({ type: 'toggleLayerPanel' }),

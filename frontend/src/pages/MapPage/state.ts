@@ -14,7 +14,7 @@ export function createInitialState(lang: Lang, preview?: { ref: Ref; route: Rout
     follow: true,
     saved: {},
     alertsOn: {},
-    lay: { flood: true, radar: true, places: true, shelters: true, b3d: true, traffic: true },
+    lay: { flood: true, radar: true, places: true, shelters: true, b3d: false, traffic: false },
     showLay: false,
     drawerOpen: true,
     query: '',

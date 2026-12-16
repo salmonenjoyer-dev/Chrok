@@ -9,6 +9,7 @@ import { PlaceRow } from './PlaceRow';
 interface NearbyCardProps {
   category: number;
   installAvailable: boolean;
+  defaultOpen?: boolean;
   onSelectCategory: (index: number) => void;
   onOpen: (ref: Ref) => void;
   onInstall: () => void;
@@ -17,9 +18,9 @@ interface NearbyCardProps {
 const shelterRefs = (): Ref[] => shelters.map((_, i) => ({ kind: 'h', i }));
 
 /** Collapsible Nearby Shelters & Water Points card: shelters, water points and flood alerts. */
-export function NearbyCard({ category, installAvailable, onSelectCategory, onOpen, onInstall }: NearbyCardProps) {
+export function NearbyCard({ category, installAvailable, defaultOpen = false, onSelectCategory, onOpen, onInstall }: NearbyCardProps) {
   const { copy, step } = useView();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const floodRefs = (): Ref[] =>
     spots.map((_, i): Ref => ({ kind: 's', i })).sort((a, b) => spots[b.i].d[step] - spots[a.i].d[step]);
   const list =

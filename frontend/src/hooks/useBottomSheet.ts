@@ -13,12 +13,16 @@ interface SheetOptions {
 /**
  * Phone: a draggable bottom sheet with snap points.
  * Tablet/desktop: a left drawer; only the chevron / handle click matters there.
+ * Explore uses a content-sized floating dock: `expanded` opens the route card
+ * and the handle swipes/taps between the two states.
  */
 export function useBottomSheet({ appRef, wide, onToggleDrawer }: SheetOptions) {
   const [sheetPx, setSheetPx] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const heightRef = useRef(0);
-  const drag = useRef({ active: false, startY: 0, startHeight: 0 });
+  const viewRef = useRef<View>('explore');
+  const drag = useRef({ active: false, startY: 0, startHeight: 0, moved: false });
 
   const appHeight = () => appRef.current?.clientHeight || innerHeight;
 
@@ -41,6 +45,15 @@ export function useBottomSheet({ appRef, wide, onToggleDrawer }: SheetOptions) {
     [appRef],
   );
 
+  /* Explore is content-sized; the measured dock height feeds map padding and CSS vars. */
+  const setMeasuredHeight = useCallback((requested: number) => {
+    const px = Math.max(0, Math.round(requested));
+    heightRef.current = px;
+    setSheetPx((current) => (current === px ? current : px));
+  }, []);
+
+  const toggleExpanded = useCallback(() => setExpanded((open) => !open), []);
+
   const height = appHeight();
   /* The wide layout is a vertical drawer: never hide the map controls or the
      forecast pill because of a stale phone height. */
@@ -49,17 +62,39 @@ export function useBottomSheet({ appRef, wide, onToggleDrawer }: SheetOptions) {
 
   const handleProps = {
     onPointerDown(event: ReactPointerEvent<HTMLElement>) {
-      if (wide || (event.target as HTMLElement).closest('button')) return;
-      drag.current = { active: true, startY: event.clientY, startHeight: event.currentTarget.parentElement!.getBoundingClientRect().height };
+      if (wide) return;
+      drag.current = {
+        active: true,
+        startY: event.clientY,
+        startHeight: event.currentTarget.parentElement!.getBoundingClientRect().height,
+        moved: false,
+      };
       event.currentTarget.setPointerCapture(event.pointerId);
       setDragging(true);
     },
     onPointerMove(event: ReactPointerEvent<HTMLElement>) {
-      if (drag.current.active) setHeight(drag.current.startHeight + (drag.current.startY - event.clientY));
+      if (!drag.current.active) return;
+      const dy = drag.current.startY - event.clientY;
+      if (Math.abs(dy) > 6) drag.current.moved = true;
+      if (viewRef.current === 'explore') {
+        /* Explore snaps live while the finger crosses the threshold. */
+        if (dy > 24) setExpanded(true);
+        else if (dy < -24) setExpanded(false);
+      } else {
+        setHeight(drag.current.startHeight + dy);
+      }
     },
     onPointerUp: finish,
     onPointerCancel: finish,
     onClick(event: React.MouseEvent<HTMLElement>) {
+      if (drag.current.moved) {
+        drag.current.moved = false;
+        return;
+      }
+      if (viewRef.current === 'explore') {
+        setExpanded((open) => !open);
+        return;
+      }
       if (!wide || (event.target as HTMLElement).closest('button')) return;
       onToggleDrawer();
     },
@@ -70,6 +105,7 @@ export function useBottomSheet({ appRef, wide, onToggleDrawer }: SheetOptions) {
     if (!drag.current.active) return;
     drag.current.active = false;
     setDragging(false);
+    if (viewRef.current === 'explore') return;
     const snaps = snapPointsForDrag();
     const current = event.currentTarget.parentElement!.getBoundingClientRect().height;
     let target = nearestSnap(current, snaps);
@@ -77,20 +113,23 @@ export function useBottomSheet({ appRef, wide, onToggleDrawer }: SheetOptions) {
     setHeight(target);
   }
 
-  const viewRef = useRef<View>('explore');
   function snapPointsForDrag() {
     return snapPoints(viewRef.current);
   }
 
   return {
     dragging,
+    expanded,
     handleProps,
     hideFabs,
+    setExpanded,
     setHeight,
+    setMeasuredHeight,
     sheetHeightRef: heightRef,
     sheetPx,
     snapPoints,
     stowStorm,
+    toggleExpanded,
     trackView(view: View) {
       viewRef.current = view;
     },

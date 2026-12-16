@@ -14,7 +14,8 @@ export const MAP_ATTRIBUTION =
 /* MapLibre order: [lng, lat] */
 const MAP_CENTER: [number, number] = [104.92, 11.5564];
 export const MAP_BOUNDS: [[number, number], [number, number]] = [[104.7, 11.4], [105.15, 11.72]];
-export const HOME_CAMERA = { center: MAP_CENTER, zoom: 14.2, pitch: 52, bearing: -15 };
+export const HOME_CAMERA = { center: MAP_CENTER, zoom: 14.2, pitch: 0, bearing: 0 };
+export const BUILDING_PITCH = 52;
 export const NAVIGATION_ZOOM = 16.2;
 
 /* Radar uses [lat, lng] bounds and [lng, lat] image corners. */

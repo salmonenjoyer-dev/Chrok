@@ -1,5 +1,4 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
-import logoWordmark from '../../../assets/logo-wordmark.svg?raw';
 import logoMark from '../../../assets/logo-mark.svg?raw';
 import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
@@ -29,14 +28,13 @@ interface TopBarProps {
   onEditDestination: () => void;
 }
 
-/** Floating solid top bar, expanding search, profile menu, and the directions header. */
+/** Floating search pill, round profile button and menu, and the directions header. */
 export function TopBar(props: TopBarProps) {
   const { state, accountOpen, profileButtonRef } = props;
   const view = useView();
   const { copy } = view;
   const searching = state.view === 'search';
   const place = state.view === 'place' && Boolean(state.cur);
-  const themeLabel = props.isDark ? copy.themeToLight : copy.themeToDark;
   const logoutRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -70,91 +68,59 @@ export function TopBar(props: TopBarProps) {
     }
   };
 
+  const openGuide = () => {
+    props.onCloseAccount();
+    window.dispatchEvent(new Event('chrok:tour'));
+  };
+
   return (
     <div className="top" id="top" ref={props.topRef}>
       <header className="topbar">
-        <span className="brand">
-          <span className="logo-wordmark" role="img" aria-label="CHROK" dangerouslySetInnerHTML={{ __html: logoWordmark }} />
-          <span className="logo-mark" role="img" aria-label="CHROK" dangerouslySetInnerHTML={{ __html: logoMark }} />
-        </span>
+        <button
+          className="tb-back"
+          id="sBack"
+          type="button"
+          hidden={!(searching || place)}
+          aria-label={copy.backLabel}
+          onClick={props.onBack}
+        >
+          <Icon name="back" />
+        </button>
 
-        <div className="top-actions">
-          <button
-            className="tb-icon tb-back"
-            id="sBack"
-            type="button"
-            hidden={!(searching || place)}
-            aria-label={copy.backLabel}
-            onClick={props.onBack}
-          >
-            <Icon name="back" />
-          </button>
+        <label className="srch" id="searchBar" data-tour="search" title={copy.search}>
+          <span className="srch-logo" aria-hidden="true" dangerouslySetInnerHTML={{ __html: logoMark }} />
+          <input
+            id="q"
+            ref={props.searchRef}
+            type="search"
+            autoComplete="off"
+            aria-label={state.searchPurpose === 'destination' ? copy.whereTo : copy.search}
+            placeholder={state.searchPurpose === 'destination' ? copy.whereTo : copy.searchPlace}
+            value={state.query}
+            onFocus={props.onSearchFocus}
+            onChange={(event) => props.onQueryChange(event.target.value)}
+            onKeyDown={onKeyDown}
+          />
+        </label>
 
-          <span className="rain-pill" id="rainPill" title={copy.rainFull}>
-            <Icon name="cloud" />
-            <span className="rain-full">{copy.rainFull}</span>
-            <span className="rain-short">{copy.rainShort}</span>
-          </span>
-
-          <label className="srch" id="searchBar" title={copy.search}>
-            <span className="srch-ic">
-              <Icon name="search" />
-            </span>
-            <input
-              id="q"
-              ref={props.searchRef}
-              type="search"
-              autoComplete="off"
-              aria-label={state.searchPurpose === 'destination' ? copy.whereTo : copy.search}
-              placeholder={state.searchPurpose === 'destination' ? copy.whereTo : copy.search}
-              value={state.query}
-              onFocus={props.onSearchFocus}
-              onChange={(event) => props.onQueryChange(event.target.value)}
-              onKeyDown={onKeyDown}
-            />
-          </label>
-
-          <button
-            className="tb-icon tb-soft tb-filter"
-            id="filtersBtn"
-            type="button"
-            aria-label={copy.filters}
-            title={copy.filters}
-            onClick={props.onToggleLayerPanel}
-          >
-            <Icon name="sliders" />
-          </button>
-
-          <button
-            className="tb-icon tb-theme"
-            id="themeBtn"
-            type="button"
-            aria-label={themeLabel}
-            aria-pressed={props.isDark}
-            title={themeLabel}
-            onClick={props.onToggleTheme}
-          >
-            <Icon name="sun" />
-          </button>
-
-          <button
-            className="profile-btn"
-            id="profileBtn"
-            ref={props.profileButtonRef}
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={accountOpen}
-            aria-label={copy.profile}
-            title={copy.profile}
-            onClick={props.onToggleAccount}
-          >
-            <svg className="prof-ic" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="9" r="3.5" />
-              <path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5" />
-            </svg>
-            <span className="prof-dot" aria-hidden="true" />
-          </button>
-        </div>
+        <button
+          className="profile-btn"
+          id="profileBtn"
+          ref={props.profileButtonRef}
+          type="button"
+          data-tour="profile"
+          aria-haspopup="menu"
+          aria-expanded={accountOpen}
+          aria-label={copy.profile}
+          title={copy.profile}
+          onClick={props.onToggleAccount}
+        >
+          <svg className="prof-ic" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="9" r="3.5" />
+            <path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5" />
+          </svg>
+          <span className="prof-dot" aria-hidden="true" />
+        </button>
       </header>
 
       <div className="profile-menu" id="profileMenu" role="menu" ref={menuRef} hidden={!accountOpen}>
@@ -185,6 +151,9 @@ export function TopBar(props: TopBarProps) {
         >
           <span>{copy.mapTheme}</span>
           <b>{props.isDark ? copy.themeToLight : copy.themeToDark}</b>
+        </button>
+        <button type="button" className="pm-row" id="menuGuide" role="menuitem" onClick={openGuide}>
+          <span>{copy.showGuide}</span>
         </button>
         <button type="button" className="pm-logout" id="profileLogout" role="menuitem" ref={logoutRef} onClick={props.onLogout}>
           {copy.logout}

@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap, LngLatBoundsLike } from 'maplibre-gl';
 import type { Layout, LatLng, RouteModel } from '../../types';
-import { HOME_CAMERA } from './constants';
+import { BUILDING_PITCH, HOME_CAMERA } from './constants';
 
 interface Padding {
   top: number;
@@ -9,8 +9,19 @@ interface Padding {
   left: number;
 }
 
+/** [[west, south], [east, north]] around both route options. */
+function routeBounds(route: RouteModel): [[number, number], [number, number]] {
+  return [...route.fast, ...route.dry].reduce<[[number, number], [number, number]]>(
+    (box, [lat, lng]) => [
+      [Math.min(box[0][0], lng), Math.min(box[0][1], lat)],
+      [Math.max(box[1][0], lng), Math.max(box[1][1], lat)],
+    ],
+    [[Infinity, Infinity], [-Infinity, -Infinity]],
+  );
+}
+
 /** Camera framing. `getLayout()` reports the current drawer/sheet geometry. */
-export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap | null; getLayout: () => Layout }) {
+export function createCamera({ getMap, getLayout, is3D }: { getMap: () => MapLibreMap | null; getLayout: () => Layout; is3D: () => boolean }) {
   /* MapLibre applies padding after the target zoom, so the same left/bottom
      padding keeps pins centered in the visible area at every zoom level. */
   function framePadding(): Padding {
@@ -19,10 +30,17 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     return { top: 0, right: 0, bottom: Math.round(layout.sheetPx || 0), left: 0 };
   }
 
-  function home(instant = false): void {
+  /* Explore opens framed on the preview route, clear of the floating top and bottom pieces. */
+  function home(instant = false, route: RouteModel | null = null): void {
     const map = getMap();
     if (!map) return;
-    const camera = { ...HOME_CAMERA, center: [...HOME_CAMERA.center] as [number, number], padding: framePadding() };
+    const pitch = is3D() ? BUILDING_PITCH : HOME_CAMERA.pitch;
+    let camera = { ...HOME_CAMERA, center: [...HOME_CAMERA.center] as [number, number], pitch, padding: framePadding() };
+    if (route) {
+      const padding = getLayout().wide ? { top: 150, left: 40, right: 110, bottom: 230 } : { top: 150, left: 24, right: 76, bottom: 230 };
+      const fit = fitCamera(routeBounds(route), padding, pitch, HOME_CAMERA.bearing);
+      if (fit) camera = { ...camera, center: fit.center as [number, number], zoom: fit.zoom, padding };
+    }
     if (instant) map.jumpTo(camera);
     else map.flyTo({ ...camera, duration: 900, essential: true });
   }
@@ -82,20 +100,13 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     const map = getMap();
     if (!map || !route) return;
     const layout = getLayout();
-    const coordinates = [...route.fast, ...route.dry].map(([lat, lng]) => [lng, lat] as [number, number]);
     const appHeight = layout.appHeight || innerHeight;
     /* Wide layouts frame the route in the strip right of the drawer. */
     const left = layout.wide ? Math.max(24, (layout.drawerOpen ? layout.drawerPx : 0) + 28) : 34;
     const right = layout.wide ? 100 : 34;
     const top = layout.wide ? 32 : Math.max(150, (layout.dirTopBottom || 160) + 20);
     const bottom = layout.wide ? 72 : Math.min(appHeight * 0.56, Math.max(180, (layout.sheetPx || appHeight * 0.4) + 30));
-    const bounds = coordinates.reduce<[[number, number], [number, number]]>(
-      (box, [lng, lat]) => [
-        [Math.min(box[0][0], lng), Math.min(box[0][1], lat)],
-        [Math.max(box[1][0], lng), Math.max(box[1][1], lat)],
-      ],
-      [[Infinity, Infinity], [-Infinity, -Infinity]],
-    );
+    const bounds = routeBounds(route);
     const pitch = map.getPitch();
     const bearing = map.getBearing();
     const fit = fitCamera(bounds, { top, left, right, bottom }, pitch, bearing);

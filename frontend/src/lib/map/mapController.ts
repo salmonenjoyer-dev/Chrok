@@ -6,7 +6,7 @@ import type { AppState, Layout, LatLng, NavRuntime, PlaceRecord, Ref, RouteKind,
 import type { RouteService } from '../routeService';
 import { ensureBuildings, setBuildingVisibility } from './buildings';
 import { createCamera } from './camera';
-import { HOME_CAMERA, MAP_BOUNDS, MAP_STYLES, supportsWebGL, type ThemeName } from './constants';
+import { BUILDING_PITCH, HOME_CAMERA, MAP_BOUNDS, MAP_STYLES, supportsWebGL, type ThemeName } from './constants';
 import { ensureFloodLayers } from './floodLayer';
 import { createMarkerManager } from './markers';
 import { createNavigationSim, type Rider } from './navigationSim';
@@ -54,7 +54,7 @@ export function createMapController(env: MapEnv) {
 
   const radar = createRadar(RAIN_CELLS);
   const markers = createMarkerManager(getMap);
-  const camera = createCamera({ getMap, getLayout: env.getLayout });
+  const camera = createCamera({ getMap, getLayout: env.getLayout, is3D: () => env.getState().lay.b3d });
   const sim = createNavigationSim({ getState: env.getState, getNav: env.getNav, getMap, rider, onProgress: env.onNavProgress });
   const scene = createScene({
     getState: env.getState,
@@ -237,11 +237,17 @@ export function createMapController(env: MapEnv) {
     draw,
     flyRoute: (route: RouteModel | null) => camera.flyRoute(route),
     flyTo: (latLng: LatLng, distance?: number) => camera.flyTo(latLng, distance),
-    home: (instant?: boolean) => camera.home(instant),
+    home: (instant?: boolean) => camera.home(instant, env.getState().view === 'explore' ? env.getState().R : null),
     init,
     isFailed: () => failed,
     resetCompass(): void {
-      map?.easeTo({ bearing: 0, pitch: map.getPitch() > 8 ? 0 : 52, duration: 650, essential: true });
+      map?.easeTo({ bearing: 0, pitch: map.getPitch() > 8 ? 0 : BUILDING_PITCH, duration: 650, essential: true });
+    },
+    set3D(enabled: boolean): void {
+      if (!map) return;
+      const pitch = enabled ? BUILDING_PITCH : 0;
+      if (Math.abs(map.getPitch() - pitch) < 0.5) return;
+      map.easeTo({ pitch, duration: 650, essential: true });
     },
     resize: () => map?.resize(),
     syncTheme,

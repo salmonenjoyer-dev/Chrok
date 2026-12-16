@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { COMPASS_SVG } from '../../../components/icons';
 import type { IconName } from '../../../components/icons';
@@ -23,13 +24,17 @@ interface MapControlsProps {
   onReport?: () => void;
 }
 
-/** Flood-depth legend, right-hand control stack, layers popover, and map attribution. */
+/** Collapsible flood-depth legend, right-hand control stack, layers popover, and map attribution. */
 export function MapControls(props: MapControlsProps) {
   const { state } = props;
   const { copy } = useView();
   const { view } = state;
   const searching = view === 'search';
   const navigating = view === 'nav';
+  /* Phones start with the legend collapsed to a Depth chip; wide screens show it open. */
+  const [legendOpen, setLegendOpen] = useState(
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 768px)').matches,
+  );
   const legendRows: { level: 'safe' | 'watch' | 'avoid'; color: string; range: string }[] = [
     { level: 'safe', color: 'var(--depth-dry)', range: '<10 cm' },
     { level: 'watch', color: 'var(--depth-watch)', range: '10–24 cm' },
@@ -38,16 +43,30 @@ export function MapControls(props: MapControlsProps) {
 
   return (
     <>
-      <div className="legend" id="legend" hidden={searching || navigating} role="group" aria-label={copy.floodDepth}>
-        <div className="legend-head">
+      <div
+        className={`legend${legendOpen ? ' open' : ''}`}
+        id="legend"
+        hidden={searching || navigating}
+        role="group"
+        aria-label={copy.floodDepth}
+      >
+        <button
+          className="legend-toggle"
+          id="legendToggle"
+          type="button"
+          aria-expanded={legendOpen}
+          aria-controls="legendRows"
+          onClick={() => setLegendOpen((open) => !open)}
+        >
           <span className="legend-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M3 8c2.2 0 2.2-1.6 4.5-1.6S9.7 8 12 8s2.2-1.6 4.5-1.6S18.8 8 21 8M3 12.5c2.2 0 2.2-1.6 4.5-1.6s2.2 1.6 4.5 1.6 2.2-1.6 4.5-1.6 2.3 1.6 4.5 1.6M3 17c2.2 0 2.2-1.6 4.5-1.6s2.2 1.6 4.5 1.6 2.2-1.6 4.5-1.6 2.3 1.6 4.5 1.6" />
             </svg>
           </span>
-          <span>{copy.floodDepth}</span>
-        </div>
-        <div className="legend-rows">
+          <span className="legend-title">{legendOpen ? copy.floodDepth : copy.depthChip}</span>
+          <Icon name="chevron" />
+        </button>
+        <div className="legend-rows" id="legendRows" hidden={!legendOpen}>
           {legendRows.map((row) => (
             <div className="legend-row" key={row.level}>
               <i style={{ background: row.color }} />
@@ -63,6 +82,7 @@ export function MapControls(props: MapControlsProps) {
           className="ctrl-btn"
           id="layBtn"
           type="button"
+          data-tour="layers"
           aria-label={copy.layers}
           title={copy.layers}
           aria-pressed={state.showLay}
@@ -74,7 +94,7 @@ export function MapControls(props: MapControlsProps) {
           className="ctrl-btn ctrl-weather"
           id="weatherBtn"
           type="button"
-          aria-label={copy.weather}
+          aria-label={copy.lRadar}
           title={copy.lRadar}
           aria-pressed={state.lay.radar}
           onClick={() => props.onToggleLayer('radar')}
@@ -90,6 +110,18 @@ export function MapControls(props: MapControlsProps) {
           onClick={props.onLocate}
         >
           <Icon name="locate" />
+        </button>
+        <span className="ctrl-sep" aria-hidden="true" />
+        <button
+          className="ctrl-btn ctrl-report"
+          id="reportBtn"
+          type="button"
+          data-tour="report"
+          aria-label={copy.reportFlood}
+          title={copy.reportFlood}
+          onClick={() => props.onReport?.()}
+        >
+          <Icon name="warn" />
         </button>
       </div>
 

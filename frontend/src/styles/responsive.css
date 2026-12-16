@@ -1,49 +1,16 @@
 /* Tablet (768–1279px) and phone (<768px) layout for the map screen panels. */
 
 @media (min-width:768px) and (max-width:1279px){
-  .brand img{height:39px}
-  .chips{left:16px;top:96px;width:380px}
+  .top{left:16px;right:16px}
+  .chips{left:12px;top:72px;max-width:calc(100% - 24px)}
   .legend{right:16px;top:96px}
-  .legend-head{font-size:14px;gap:7px}
-  .legend-ico{width:26px;height:26px}
-  .legend-ico svg{width:17px;height:17px}
-  .legend-row{font-size:14px;gap:10px}
-  .legend-row small{font-size:14px}
-  .ctrl-stack{right:16px;bottom:16px}
+  .ctrl-stack{right:16px}
   .layers{right:72px;top:96px;width:min(340px,calc(100% - 140px))}
 
-  .app[data-view="explore"] #pane{left:16px;right:auto;top:166px;bottom:auto;width:380px;padding:16px;border-radius:14px;gap:14px}
   .app[data-view="place"] #pane{left:16px;top:96px;width:380px;max-height:calc(100% - 112px)}
   .app[data-view="dir"] #pane{left:16px;width:380px;top:calc(var(--railY,240px) + 10px);max-height:calc(100% - var(--railY,240px) - 26px)}
   .dir-top{width:380px;margin-left:0;border-radius:14px}
   .spanel{left:16px;top:96px;width:380px;max-height:calc(100% - 112px);border-radius:14px}
-
-  .fc{display:grid;grid-template-columns:1fr auto;grid-template-areas:"lab pill" "seg seg";gap:10px;align-items:center}
-  .fc-lab{grid-area:lab;font-size:15px;gap:6px}
-  .fc-lab svg.i{width:19px;height:19px}
-  .fc-seg{grid-area:seg;width:100%}
-  .fc-seg button{flex:1;height:44px;padding:0 12px;font-size:14.5px}
-  .fc-pill{grid-area:pill;justify-self:end;margin-left:0;font-size:13.5px;padding:7px 12px 7px 10px}
-  .fc-pill svg.i{width:16px;height:16px}
-
-  .clr-row{display:flex;flex-direction:column;align-items:stretch;gap:14px}
-  .clr-div{width:100%;height:1px;align-self:auto}
-  .meter-card{width:100%}
-  .meter-head{font-size:40px}
-  .meter-head svg.i{width:28px;height:28px}
-  .clr-headline{justify-content:flex-start;gap:8px 10px}
-  .clr-route{font-size:15px;line-height:21px}
-  .clr-route b{font-size:15px}
-  .clr-status{font-size:12.5px}
-  .clr-status svg.i{width:15px;height:15px}
-  .clr-dry{font-size:13.5px;line-height:19px}
-  .clr-dry svg.i{width:15px;height:15px}
-  .actions{width:100%;flex-direction:row;gap:10px}
-  .btn-primary{flex:1.4}
-  .btn-soft{flex:1}
-
-  .nearby-card{left:16px;top:auto;bottom:16px;width:380px}
-  .nearby-body{max-height:calc(100dvh - 320px)}
 
   .navtop{left:16px;top:16px;width:380px;max-width:380px}
   .navbot{left:16px;bottom:16px;width:380px;border-radius:14px}
@@ -51,108 +18,30 @@
 }
 
 @media (max-width:767px){
-  /* top bar: logo mark, rain pill, search, profile */
-  .top{top:14px;left:12px;right:12px;--tb-h:56px;gap:8px}
-  .topbar{height:56px;border-radius:14px;padding:0 6px 0 8px;gap:8px}
-  .brand{height:36px;padding:0 4px 0 6px}
-  .brand span{height:36px}
-  .brand .logo-wordmark{display:none}
-  .brand .logo-mark{display:block}
-  .top-actions{display:contents}
-  .rain-pill{font-size:13px;line-height:16px;padding:8px 12px;gap:7px}
-  .rain-pill svg.i{width:17px;height:17px}
-  .rain-full{display:none}
-  .rain-short{display:inline}
-  .srch{margin-left:auto;width:44px;height:44px}
-  .srch-ic{width:44px;height:44px}
-  .srch:focus-within{width:min(300px,calc(100vw - 130px))}
-  .tb-filter,.tb-theme{display:none}
-  .profile-btn{width:44px;height:44px}
-  .app[data-view="search"] .brand,.app[data-view="search"] .rain-pill,.app[data-view="search"] .profile-btn{display:none}
-  .app[data-view="search"] .srch{flex:1;width:auto;margin-left:0}
-  .app[data-view="search"] .srch:focus-within{width:auto;flex:1}
-  .app[data-view="search"] .srch input{flex:1;opacity:1;padding:0 10px}
-  .profile-menu{top:calc(var(--tb-h) + 8px);width:min(260px,calc(100vw - 24px));padding:10px;border-radius:14px}
+  /* top: floating search pill with logo mark, round profile button, profile menu */
+  .top{top:12px;left:12px;right:12px;gap:10px}
+  .topbar{height:var(--tb-h);gap:20px}
+  .app[data-view="search"] .profile-btn{display:none}
+  .profile-menu{top:calc(var(--tb-h) + 12px);width:min(260px,calc(100vw - 24px));padding:10px;border-radius:14px}
   .dir-top{width:100%;margin-left:0;padding:10px 12px;border-radius:14px}
 
-  /* vehicle chips */
-  .chips{left:12px;top:80px;width:auto;gap:8px;align-items:center}
-  .vchip{height:44px;border-radius:999px;padding:0 14px;flex:0 0 auto!important}
+  /* vehicle chips: one scrollable row, name only */
+  .chips{left:8px;top:66px;max-width:calc(100% - 16px);gap:6px;align-items:center}
+  .vchip{height:44px;border-radius:999px;padding:0 9px;flex:0 0 auto!important}
   .vchip .vchip-in{flex-direction:row;align-items:center}
-  .vchip .vchip-name{font-size:15px;font-weight:500;gap:7px}
+  .vchip .vchip-name{font-size:14px;font-weight:500;gap:6px}
+  .vchip .vchip-name svg.i{width:17px;height:17px}
   .vchip .vchip-sub{display:none}
-  .vchip[aria-pressed="true"]{flex:0 0 auto!important;padding:0 14px;border-radius:999px}
+  .vchip[aria-pressed="true"]{flex:0 0 auto!important;padding:0 9px;border-radius:999px}
   .vchip[aria-pressed="true"] .vchip-name{font-weight:600}
 
-  /* compact horizontal flood legend */
-  .legend{right:12px;top:132px;width:232px;padding:10px 12px;gap:6px}
-  .legend-head{font-size:11px;gap:7px}
-  .legend-ico{width:23px;height:23px}
-  .legend-ico svg{width:14px;height:14px}
-  .legend-rows{flex-direction:row;gap:6px}
-  .legend-row{flex:1;min-width:0;flex-direction:column;align-items:stretch;gap:3px;font-size:11px;line-height:1.2}
-  .legend-row i{width:100%;height:8px}
-  .legend-row span{font-size:11px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
-  .legend-row small{font-size:10px;line-height:1.2}
+  /* flood-depth legend collapsed to a Depth chip; expands over the map */
+  .legend{right:12px;top:122px}
 
-  .ctrl-stack{right:12px;bottom:calc(var(--sheetH,392px) + 12px)}
-  .ctrl-weather{display:none}
+  .ctrl-stack{right:12px}
   .layers{right:12px;top:132px;width:min(300px,calc(100% - 24px));padding:10px;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;border-radius:14px}
   .layers .lay.trow,.layers .lay.compass-row{grid-column:1/-1}
   .attr{left:12px;bottom:calc(var(--sheetH,392px) + 12px);max-width:calc(100% - 120px);font-size:9px}
-
-  /* bottom sheet */
-  .sheet{
-    display:flex;flex-direction:column;gap:12px;position:absolute;z-index:10;left:0;right:0;bottom:0;
-    height:var(--sheetH,392px);padding:4px 20px 22px;border-radius:14px 14px 0 0;border-bottom:0;
-    overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;color:var(--ink);
-  }
-  .sheet::-webkit-scrollbar{display:none}
-  .handle{display:flex;align-items:center;justify-content:center;align-self:center;flex:none;width:64px;height:18px;position:relative;cursor:grab;touch-action:none}
-  .handle::after{content:"";position:absolute;left:-8px;right:-8px;top:-13px;bottom:-13px}
-  .handle:active{cursor:grabbing}
-  .handle-bar{width:40px;height:5px;border-radius:99px;background:var(--line-strong)}
-
-  .app .sheet #pane{position:static;left:auto;right:auto;top:auto;bottom:auto;width:auto;max-height:none;padding:0;border:0;border-radius:0;background:none;box-shadow:none;display:flex;flex-direction:column;gap:12px;overflow:visible;flex:none}
-  .app[data-view="explore"] .sheet #pane{display:contents}
-
-  .fc{display:grid;grid-template-columns:18px minmax(0,1fr);grid-template-areas:"lab seg" "pill pill";gap:8px;align-items:center}
-  .fc-lab{grid-area:lab;gap:0;font-size:0}
-  .fc-lab svg.i{width:18px;height:18px;color:var(--mute)}
-  .fc-lab>span{display:none}
-  .fc-seg{grid-area:seg;width:100%}
-  .fc-seg button{flex:1;height:44px;min-height:44px;padding:0 6px;font-size:13.5px}
-  .fc-pill{grid-area:pill;justify-self:start;margin-left:0;background:none;border:0;padding:0 0 0 2px;gap:6px;font-size:13px;line-height:18px;color:var(--mute)}
-  .fc-pill svg.i{width:16px;height:16px}
-
-  .clr-row{display:flex;flex-direction:column;gap:10px}
-  .clr-div{width:100%;height:1px;align-self:auto}
-  .clr-info{gap:4px}
-  .clr-headline{flex-direction:row;align-items:center;justify-content:space-between;gap:6px 8px}
-  .clr-route{font-size:14px;line-height:20px}
-  .clr-route b{font-size:14px}
-  .clr-status{font-size:12px;padding:5px 10px 5px 8px;gap:5px}
-  .clr-status svg.i{width:14px;height:14px}
-  .clr-fine{gap:4px 8px}
-  .clr-dry{font-size:13px;line-height:18px;gap:6px}
-  .clr-dry svg.i{width:14px;height:14px}
-  .meter-card{width:100%;gap:7px}
-  .meter-head{font-size:40px;gap:9px}
-  .meter-head svg.i{width:26px;height:26px}
-  .meter-sub{font-size:13px}
-  .meter-sub b{font-size:14px}
-  .meter{height:9px}
-  .meter-mark{top:-5px;bottom:-5px}
-  .actions{width:100%;flex-direction:row;gap:10px}
-  .btn-primary{flex:1.5;padding:0 10px;font-size:15px}
-  .btn-primary svg.i{width:19px;height:19px}
-  .btn-soft{flex:1;padding:0 10px;font-size:14px}
-  .btn-soft svg.i{width:18px;height:18px}
-
-  .nearby-card{position:static;width:auto;flex:none;border-radius:14px;box-shadow:none}
-  .nearby-head{min-height:64px;padding:0 8px 0 16px}
-  .app[data-view="explore"] .sheet .nearby-card{margin-top:4px}
-  .nearby-body{max-height:none;overflow:visible}
 
   .spanel{left:12px;right:12px;top:84px;width:auto;max-height:calc(100% - 100px);padding:14px;border-radius:14px}
   .navtop{left:8px;right:8px;top:8px;max-width:none}

@@ -12,11 +12,11 @@ interface VehicleChipsProps {
   onShelter?: () => void;
 }
 
-/** The Moto / Rickshaw / Car clearance selector; active chip shows its clearance. */
-export function VehicleChips({ vehicle, hidden, onSelect }: VehicleChipsProps) {
+/** The Moto / Rickshaw / Car clearance selector plus the Shelter action chip. */
+export function VehicleChips({ vehicle, hidden, onSelect, onShelter }: VehicleChipsProps) {
   const { copy } = useView();
   return (
-    <div className="chips" id="chips" role="group" aria-label={copy.vehicleType} hidden={hidden}>
+    <div className="chips" id="chips" role="group" aria-label={copy.vehicleType} hidden={hidden} data-tour="vehicles">
       {VEHICLES.map((option, index) => {
         const active = index === vehicle;
         return (
@@ -37,6 +37,21 @@ export function VehicleChips({ vehicle, hidden, onSelect }: VehicleChipsProps) {
           </button>
         );
       })}
+      <span className="chip-sep" aria-hidden="true" />
+      <button
+        type="button"
+        className="vchip vchip-shelter"
+        data-tour="shelter"
+        aria-label={copy.shelterChip}
+        onClick={onShelter}
+      >
+        <span className="vchip-in">
+          <span className="vchip-name">
+            <Icon name="shelter" />
+            {copy.shelterChip}
+          </span>
+        </span>
+      </button>
     </div>
   );
 }

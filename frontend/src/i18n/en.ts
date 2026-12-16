@@ -197,6 +197,32 @@ export const en = {search:'Search streets, dry shelters…',whereTo:'Where to?',
   },
   /* NAV lane */
   navWaterAhead: 'Water ahead',
+  /* TOP lane */
+  searchPlace: 'Search places',
+  showGuide: 'Show guide',
+  shelterChip: 'Shelter',
+  depthChip: 'Depth',
+  /* TOUR lane */
+  tour: {
+    label: 'Map guide',
+    back: 'Back',
+    next: 'Next',
+    done: 'Done',
+    skip: 'Skip',
+    steps: {
+      search: { title: 'Search places', body: 'Find a street, landmark, or shelter by name.' },
+      vehicles: { title: 'Pick your vehicle', body: 'Tap Moto, Rickshaw, or Car to set the floodwater depth you can cross.' },
+      shelter: { title: 'Nearest shelter', body: 'Tap Shelter to open a dry route to the nearest safe shelter.' },
+      layers: { title: 'Map layers', body: 'Open Layers to switch flood depth, rain radar, shelters, places, and 3D buildings.' },
+      forecast: { title: 'Forecast ahead', body: 'Pick Now, +15, +30, or +60 minutes to see rain and flooding before you ride.' },
+      route: { title: 'Your dry route', body: 'Tap the route card to see clearance details, then press Start when ready.' },
+      report: { title: 'Report a flood', body: 'Tap Report to flag flooding you can see on your way.' },
+      profile: { title: 'Profile and settings', body: 'Open your profile to change language, switch theme, show this guide again, or log out.' },
+    },
+  },
+  /* BOTTOM lane */
+  showRouteDetails: 'Show route details',
+  hideRouteDetails: 'Hide route details',
 };
 
 export type Copy = typeof en;

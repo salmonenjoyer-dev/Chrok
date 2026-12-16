@@ -82,17 +82,35 @@ test('theme toggle works', async ({ page }) => {
 
   const before = await effectiveTheme(page);
   const expected = before === 'light' ? 'dark' : 'light';
-  const themeButton = page.locator('#themeBtn');
-  await themeButton.click();
+  /* The theme switch lives in the profile menu. Skip the first-visit guide first. */
+  await page.locator('.tour-skip').click();
+  await page.locator('#profileBtn').click();
+  await page.locator('#menuTheme').click();
 
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
     .toBe(expected);
-  await expect(themeButton).toHaveAttribute('aria-pressed', String(expected === 'dark'));
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('chrok-theme')))
     .toBe(expected);
   await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+});
+
+test('first-visit guide shows once and can be replayed', async ({ page }) => {
+  await login(page);
+
+  await expect(page.locator('.tour-card')).toBeVisible();
+  await page.locator('.tour-skip').click();
+  await expect(page.locator('.tour-card')).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.tour-card')).toHaveCount(0);
+
+  await page.locator('#profileBtn').click();
+  await page.getByRole('menuitem', { name: 'Show guide' }).click();
+  await expect(page.locator('.tour-card')).toBeVisible();
 });
 
 test('offline reload still boots the app', async ({ page }) => {

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import maplibreCss from 'maplibre-gl/dist/maplibre-gl.css?inline';
 import tokensCss from '../../styles/tokens.css?inline';
 import baseCss from '../../styles/base.css?inline';
@@ -6,6 +6,7 @@ import chromeCss from '../../styles/chrome.css?inline';
 import panelsCss from '../../styles/panels.css?inline';
 import navCss from '../../styles/nav.css?inline';
 import responsiveCss from '../../styles/responsive.css?inline';
+import tourCss from '../../styles/tour.css?inline';
 import { STORM_TINT } from '../../lib/floodRisk';
 import { ClearancePanel } from './components/ClearancePanel';
 import { DirectionsPanel } from './components/DirectionsPanel';
@@ -16,6 +17,7 @@ import { PlacePanel } from './components/PlacePanel';
 import { SearchResults } from './components/SearchResults';
 import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
+import { Tour } from './components/Tour';
 import { VehicleChips } from './components/VehicleChips';
 import { useDashboard } from './useDashboard';
 import { ViewProvider } from './ViewContext';
@@ -26,8 +28,27 @@ export function MapPage() {
 
   const { state, commands, sheet, viewport } = dash;
   const { view } = state;
+  const { copy } = dash.viewContext;
   const searching = view === 'search';
   const navigating = view === 'nav';
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  /* The route card always starts collapsed when explore is entered. */
+  useEffect(() => {
+    if (state.view === 'explore') sheet.setExpanded(false);
+  }, [state.view, sheet.setExpanded]);
+
+  /* Explore sizes the sheet to its floating pieces; feed that height back to map padding and CSS vars. */
+  useEffect(() => {
+    const element = sheetRef.current;
+    if (!element || state.view !== 'explore') return undefined;
+    const report = () => sheet.setMeasuredHeight(element.getBoundingClientRect().height);
+    report();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(report);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [state.view, sheet.setMeasuredHeight]);
 
   const appStyle = {
     ...viewport.cssVars,
@@ -37,7 +58,7 @@ export function MapPage() {
   return (
     <ViewProvider value={dash.viewContext}>
       {/* The login page has its own stylesheet with clashing rules, so each page owns its CSS while mounted. */}
-      <style>{[maplibreCss, tokensCss, baseCss, chromeCss, panelsCss, responsiveCss, navCss].join('\n')}</style>
+      <style>{[maplibreCss, tokensCss, baseCss, chromeCss, panelsCss, responsiveCss, navCss, tourCss].join('\n')}</style>
       <div
         className={`app${navigating ? ' nav-mode' : ''}`}
         id="app"
@@ -82,7 +103,12 @@ export function MapPage() {
           onOpen={state.searchPurpose === 'destination' ? commands.openDirections : commands.openPlace}
         />
 
-        <VehicleChips vehicle={state.vehicle} hidden={view !== 'explore'} onSelect={commands.selectVehicle} />
+        <VehicleChips
+          vehicle={state.vehicle}
+          hidden={view !== 'explore'}
+          onSelect={commands.selectVehicle}
+          onShelter={commands.goToNearestShelter}
+        />
 
         <MapControls
           state={state}
@@ -91,20 +117,46 @@ export function MapPage() {
           onToggleLayer={commands.toggleLayer}
           onResetCompass={commands.resetCompass}
           onLocate={commands.locate}
+          onReport={commands.reportFlood}
         />
 
-        <div className={`sheet glass${sheet.dragging ? ' drag' : ''}`} id="sheet" hidden={searching || navigating}>
-          <div className="handle" id="handle" {...sheet.handleProps}>
+        <div
+          className={`sheet glass${sheet.dragging ? ' drag' : ''}`}
+          id="sheet"
+          ref={sheetRef}
+          hidden={searching || navigating}
+          data-open={sheet.expanded ? 'true' : 'false'}
+        >
+          <button
+            className="handle"
+            id="handle"
+            type="button"
+            aria-label={view === 'explore' && sheet.expanded ? copy.collapse : copy.expand}
+            aria-expanded={view === 'explore' ? sheet.expanded : undefined}
+            aria-controls={view === 'explore' ? 'routeCard' : undefined}
+            {...sheet.handleProps}
+          >
             <span className="handle-bar" aria-hidden="true" />
-          </div>
+          </button>
           <div className="pane glass" id="pane">
             {view === 'explore' && (
               <ClearancePanel
                 state={state}
+                open={sheet.expanded}
+                onToggle={sheet.toggleExpanded}
                 onSelectStep={(step) => commands.selectStep(step, false)}
                 onStart={() => commands.startNavigation()}
                 onReport={commands.reportFlood}
-              />
+              >
+                <NearbyCard
+                  category={state.cat}
+                  installAvailable={dash.installAvailable}
+                  defaultOpen
+                  onSelectCategory={commands.selectCategory}
+                  onOpen={commands.openPlace}
+                  onInstall={commands.install}
+                />
+              </ClearancePanel>
             )}
             {view === 'place' && state.cur && (
               <PlacePanel
@@ -129,19 +181,11 @@ export function MapPage() {
               />
             )}
           </div>
-          {view === 'explore' && (
-            <NearbyCard
-              category={state.cat}
-              installAvailable={dash.installAvailable}
-              onSelectCategory={commands.selectCategory}
-              onOpen={commands.openPlace}
-              onInstall={commands.install}
-            />
-          )}
         </div>
 
         <NavHud state={state} nav={dash.nav} tick={dash.navTick} onExit={commands.exitNavigation} onRecenter={commands.recenter} />
         <Toast message={dash.toast.message} hidden={dash.toast.hidden} visible={dash.toast.visible} />
+        <Tour />
       </div>
     </ViewProvider>
   );
