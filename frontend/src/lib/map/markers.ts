@@ -30,6 +30,7 @@ export function createMarkerManager(getMap: () => MapLibreMap | null) {
   let entries: Entry[] = [];
   let listened: MapLibreMap | null = null;
   let frame = 0;
+  let replace = false;
 
   /* The visible face of a marker, not its (larger) hit area. */
   const faceOf = (entry: Entry): Box => (entry.marker.getElement().firstElementChild || entry.marker.getElement()).getBoundingClientRect();
@@ -43,13 +44,15 @@ export function createMarkerManager(getMap: () => MapLibreMap | null) {
   }
 
   /* Put each route bubble on its own route, inside the visible unobstructed map,
-     nearest the middle of the route's visible part and clear of earlier bubbles. */
+     nearest the middle of the route's visible part and clear of earlier bubbles
+     and of the markers that outrank it (rider, destination), which would hide it. */
   function placeBubbles(map: MapLibreMap, obstacles: Box[]): void {
     const view = map.getContainer().getBoundingClientRect();
     const placed: Box[] = [];
     entries.forEach((entry) => {
       const { along } = entry;
       if (!along || along.length < 2) return;
+      const above = entries.filter((other) => !other.along && other.z > entry.z).map(faceOf);
       const face = faceOf(entry);
       const w = face.right - face.left;
       const h = face.bottom - face.top;
@@ -61,7 +64,7 @@ export function createMarkerManager(getMap: () => MapLibreMap | null) {
       }
       const total = lens[lens.length - 1] || 1;
       const samples = 120;
-      const points: { ll: LatLng; box: Box; inView: boolean; ok: boolean }[] = [];
+      const points: { ll: LatLng; box: Box; inView: boolean; ok: boolean; loose: boolean }[] = [];
       for (let n = 0, i = 1; n <= samples; n += 1) {
         const at = (total * n) / samples;
         while (i < along.length - 1 && lens[i] < at) i += 1;
@@ -72,14 +75,18 @@ export function createMarkerManager(getMap: () => MapLibreMap | null) {
         const cy = view.top + pt.y + offset.y;
         const box = { left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 };
         const inView = box.left >= view.left + EDGE && box.right <= view.right - EDGE && box.top >= view.top + EDGE && box.bottom <= view.bottom - EDGE;
-        const ok = inView && !obstacles.some((o) => overlaps(box, o, EDGE)) && !placed.some((o) => overlaps(box, o, 4));
-        points.push({ ll, box, inView, ok });
+        const clear = inView && !placed.some((o) => overlaps(box, o, 4)) && !above.some((o) => overlaps(box, o, 4));
+        const ok = clear && !obstacles.some((o) => overlaps(box, o, EDGE));
+        /* Short phone maps leave no spot with the full margin: touching-free is the next best. */
+        const loose = clear && !obstacles.some((o) => overlaps(box, o));
+        points.push({ ll, box, inView, ok, loose });
       }
       const visible = points.map((p, n) => (p.inView ? n : -1)).filter((n) => n >= 0);
       const middle = visible.length ? visible[Math.floor(visible.length / 2)] : Math.floor(samples / 2);
       const pool = points.map((p, n) => ({ p, n })).filter(({ p }) => p.ok);
       const fallback = points.map((p, n) => ({ p, n })).filter(({ p }) => p.inView);
-      const choices = pool.length ? pool : fallback.length ? fallback : points.map((p, n) => ({ p, n }));
+      const loosePool = points.map((p, n) => ({ p, n })).filter(({ p }) => p.loose);
+      const choices = pool.length ? pool : loosePool.length ? loosePool : fallback.length ? fallback : points.map((p, n) => ({ p, n }));
       const best = choices.reduce((a, b) => (Math.abs(b.n - middle) < Math.abs(a.n - middle) ? b : a));
       entry.marker.setLngLat([best.p.ll[1], best.p.ll[0]]);
       placed.push(best.p.box);
@@ -110,9 +117,15 @@ export function createMarkerManager(getMap: () => MapLibreMap | null) {
       });
   }
 
+  /* A pending frame keeps any re-place request made while it waits (moveend often lands right after a move). */
   function schedule(bubbles = false): void {
+    replace ||= bubbles;
     if (frame) return;
-    frame = requestAnimationFrame(() => updateVisibility(bubbles));
+    frame = requestAnimationFrame(() => {
+      const again = replace;
+      replace = false;
+      updateVisibility(again);
+    });
   }
 
   function listen(map: MapLibreMap): void {
