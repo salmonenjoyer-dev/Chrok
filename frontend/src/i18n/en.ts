@@ -206,7 +206,6 @@ export const en = {search:'Search streets, dry shelters…',whereTo:'Where to?',
   /* TOP lane */
   searchPlace: 'Search places',
   showGuide: 'Show guide',
-  shelterChip: 'Shelter',
   depthChip: 'Depth',
   /* TOUR lane */
   tour: {

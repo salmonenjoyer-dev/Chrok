@@ -208,7 +208,6 @@ export const km: Copy = {search:'ស្វែងរកផ្លូវ និង�
   /* TOP lane */
   searchPlace: 'ស្វែងរកកន្លែង',
   showGuide: 'បង្ហាញការណែនាំ',
-  shelterChip: 'ជម្រក',
   depthChip: 'ជម្រៅ',
   /* TOUR lane */
   tour: {

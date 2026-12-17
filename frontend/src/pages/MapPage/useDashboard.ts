@@ -8,7 +8,7 @@ import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { canInstall, promptInstall, subscribeInstall } from '../../lib/platform/pwa';
 import { createRouteService } from '../../lib/routeService';
 import { authService } from '../../services/authService';
-import { HOME, ROUTES, nearestShelter, places, resolveRecord, spots } from '../../services/floodData';
+import { HOME, ROUTES, places, resolveRecord, spots } from '../../services/floodData';
 import { useBottomSheet } from '../../hooks/useBottomSheet';
 import { useTheme } from '../../hooks/useTheme';
 import { useToast } from '../../hooks/useToast';
@@ -317,9 +317,6 @@ export function useDashboard() {
       if (!current.R) toast.show(copy.picksVehicleToast(copy.vehicles[vehicle], VEHICLES[vehicle].clearance));
     },
     reportFlood: () => toast.show(copy.reportNotSent),
-    goToNearestShelter() {
-      commands.openDirections(nearestShelter());
-    },
     toggleLayer: (name: LayerName) => dispatch({ type: 'toggleLayer', name }),
     toggleLayerPanel: () => dispatch({ type: 'toggleLayerPanel' }),
     closeLayerPanel: () => dispatch({ type: 'closeLayerPanel' }),

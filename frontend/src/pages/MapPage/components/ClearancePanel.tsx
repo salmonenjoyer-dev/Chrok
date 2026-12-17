@@ -1,4 +1,4 @@
-import { useEffect, type HTMLAttributes } from 'react';
+import type { HTMLAttributes } from 'react';
 import { Icon } from '../../../components/Icon';
 import { FORECAST_MINUTES, FORECAST_STEPS, forecastLabel } from '../../../lib/floodRisk';
 import { nearestShelter, spots } from '../../../services/floodData';
@@ -29,14 +29,6 @@ export function ClearancePanel({
   const view = useView();
   const { copy, step } = view;
   const sheltersFlooding = spots.filter((spot) => spot.d[step] >= 25).length;
-
-  /* The vehicle-row shelter chip is removed by another lane; until merge, keep
-     the guide's shelter step pointed at this dock row. */
-  useEffect(() => {
-    document.querySelectorAll('[data-tour="shelter"]').forEach((element) => {
-      if (!element.closest('.dock')) element.removeAttribute('data-tour');
-    });
-  }, []);
 
   return (
     <div className="dock">

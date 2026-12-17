@@ -9,8 +9,6 @@ interface VehicleChipsProps {
   vehicle: number;
   hidden: boolean;
   onSelect: (vehicle: number) => void;
-  /** Accepted while callers still pass it; the shelter action lives in the suggestions. */
-  onShelter?: () => void;
 }
 
 /** Segmented Moto / Rickshaw / Car clearance selector. */

@@ -115,7 +115,6 @@ export function MapPage() {
           vehicle={state.vehicle}
           hidden={view !== 'explore'}
           onSelect={commands.selectVehicle}
-          onShelter={commands.goToNearestShelter}
         />
 
         <MapControls
