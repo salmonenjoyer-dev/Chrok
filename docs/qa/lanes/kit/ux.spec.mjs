@@ -11,7 +11,7 @@ async function boot(page, w, h, theme) {
   await page.emulateMedia({ colorScheme: theme });
   await page.addInitScript((t) => { localStorage.setItem('chrok-theme', t); localStorage.setItem('chrok.tour.v1', '1'); }, theme);
   await page.goto('./');
-  await page.locator('.chk-marker').first().waitFor({ timeout: 30000 });
+  await page.locator('.chk-marker:visible').first().waitFor({ timeout: 30000 });
   await page.waitForTimeout(2500);
 }
 const centreY = (page, sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return r.height ? r.top + r.height / 2 : null; });
