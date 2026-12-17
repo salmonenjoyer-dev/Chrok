@@ -1,11 +1,68 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useView } from '../ViewContext';
 
 const STORAGE_KEY = 'chrok.tour.v1';
 const START_DELAY = 800;
-const GAP = 14;
+const GAP = 12;
 const MARGIN = 12;
+const CLEAR = 8;
+const CONTROL_SELECTOR =
+  'button, a[href], input, select, textarea, [role="button"], [role="tab"], [role="menuitem"], ' +
+  '[data-tour], .chips, .legend, .ctrl-stack, .layers, .navtop, .navbot, .attr, .profile-menu, .spanel';
 const TOUR_STEPS = ['search', 'vehicles', 'shelter', 'layers', 'forecast', 'route', 'report', 'profile'] as const;
+
+interface Rect { left: number; top: number; right: number; bottom: number }
+
+const overlaps = (a: Rect, b: Rect) =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+/** Visible controls and target, padded so the tour card never covers them. */
+function blockedRects(target: HTMLElement, card: HTMLElement): Rect[] {
+  const blocks: Rect[] = [];
+  const add = (r: DOMRect, pad: number) => {
+    blocks.push({ left: r.left - pad, top: r.top - pad, right: r.right + pad, bottom: r.bottom + pad });
+  };
+  add(target.getBoundingClientRect(), GAP);
+  document.querySelectorAll(CONTROL_SELECTOR).forEach((node) => {
+    if (node === target || card.contains(node)) return;
+    const el = node as HTMLElement;
+    if (el.closest('#map')) return;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return;
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') return;
+    add(r, CLEAR);
+  });
+  return blocks;
+}
+
+/** First candidate that clears every control: below, above, right, left of the target (centred or edge-aligned),
+ *  then slid up or down to sit just clear of whatever is in the way. */
+function placeCard(target: HTMLElement, card: HTMLElement, vw: number, vh: number): { top: number; left: number } {
+  const t = target.getBoundingClientRect();
+  const w = card.offsetWidth;
+  const h = card.offsetHeight;
+  const clamp = (v: number, max: number) => Math.min(Math.max(v, MARGIN), Math.max(MARGIN, max));
+  const blocks = blockedRects(target, card);
+  const beside = blocks.flatMap((b) => [b.left - w, b.right]).sort((a, b) => Math.abs(a - t.left) - Math.abs(b - t.left));
+  const across = [t.left + t.width / 2 - w / 2, t.left, t.right - w, ...beside, MARGIN];
+  const along = [t.top + t.height / 2 - h / 2, t.top, t.bottom - h];
+  const slid = blocks.flatMap((b) => [b.bottom, b.top - h]).sort((a, b) => Math.abs(a - t.bottom) - Math.abs(b - t.bottom));
+  const spots: [number, number][] = [
+    ...[t.bottom + GAP, t.top - GAP - h].flatMap((top) => across.map((left): [number, number] => [left, top])),
+    ...[t.right + GAP, t.left - GAP - w].flatMap((left) => along.map((top): [number, number] => [left, top])),
+    ...across.flatMap((left) => slid.map((top): [number, number] => [left, top])),
+  ];
+  for (const [x, y] of spots) {
+    const left = clamp(x, vw - w - MARGIN);
+    const top = clamp(y, vh - h - MARGIN);
+    const rect = { left, top, right: left + w, bottom: top + h };
+    if (!blocks.some((b) => overlaps(rect, b))) return { top, left };
+  }
+  /* Tiny screens: nothing clears every control, so stay on screen, below the target if it fits. */
+  return { top: clamp(t.bottom + GAP, vh - h - MARGIN), left: clamp(across[0], vw - w - MARGIN) };
+}
 
 function tourSeen(): boolean {
   try {
@@ -30,10 +87,13 @@ function targetElement(key: string, onScreenOnly: boolean): HTMLElement | null {
   const rect = el.getBoundingClientRect();
   if (!rect.width || !rect.height) return null;
   if (getComputedStyle(el).visibility === 'hidden') return null;
-  if (onScreenOnly && (rect.right <= 0 || rect.bottom <= 0 || rect.left >= window.innerWidth || rect.top >= window.innerHeight)) {
-    return null;
-  }
-  return el;
+  if (!onScreenOnly) return el;
+  if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= window.innerWidth || rect.top >= window.innerHeight) return null;
+  /* Skip targets another surface covers (an open panel or menu); the guide's own layer does not count. */
+  const x = Math.min(Math.max(rect.left + rect.width / 2, 1), window.innerWidth - 1);
+  const y = Math.min(Math.max(rect.top + rect.height / 2, 1), window.innerHeight - 1);
+  const top = document.elementsFromPoint(x, y).find((hit) => !hit.closest('.tour-layer'));
+  return top && el.contains(top) ? el : null;
 }
 
 /** Nearest visible step from `from` walking in `direction`, or -1 when none is left. */
@@ -126,16 +186,10 @@ export function Tour() {
         ring.style.left = `${r.left}px`;
         ring.style.width = `${r.width}px`;
         ring.style.height = `${r.height}px`;
-        ring.style.borderRadius = r.height <= 60 ? '999px' : '18px';
-        const belowRoom = vh - (r.top + r.height) - GAP - MARGIN;
-        const aboveRoom = r.top - GAP - MARGIN;
-        const below = belowRoom >= height || (aboveRoom < height && belowRoom >= aboveRoom);
-        const rawTop = below ? r.top + r.height + GAP : r.top - GAP - height;
-        const rawLeft = r.left + r.width / 2 - width / 2;
-        const maxTop = Math.max(MARGIN, vh - height - MARGIN);
-        const maxLeft = Math.max(MARGIN, vw - width - MARGIN);
-        card.style.top = `${Math.min(maxTop, Math.max(MARGIN, rawTop))}px`;
-        card.style.left = `${Math.min(maxLeft, Math.max(MARGIN, rawLeft))}px`;
+        ring.style.borderRadius = r.height <= 60 ? '999px' : '16px';
+        const { top, left } = placeCard(target, card, vw, vh);
+        card.style.top = `${top}px`;
+        card.style.left = `${left}px`;
       }
       card.style.visibility = 'visible';
       return true;
@@ -173,16 +227,34 @@ export function Tour() {
     }
   }, [open, step]);
 
-  /* Escape skips the guide before the map's own shortcut handler sees it. */
+  /* The guide is modal: Escape skips it before the map's shortcuts see it, Tab cycles inside the card,
+     and focus that strays outside is pulled back. */
   useLayoutEffect(() => {
+    const buttons = () => Array.from(cardRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!openRef.current || event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      finish();
+      if (!openRef.current) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        finish();
+      } else if (event.key === 'Tab') {
+        const list = buttons();
+        if (!list.length) return;
+        event.preventDefault();
+        const index = list.indexOf(document.activeElement as HTMLButtonElement);
+        const step = event.shiftKey ? -1 : 1;
+        list[index === -1 ? (event.shiftKey ? list.length - 1 : 0) : (index + step + list.length) % list.length].focus();
+      }
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      if (openRef.current && cardRef.current && !cardRef.current.contains(event.target as Node)) buttons()[0]?.focus();
     };
     window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('focusin', onFocusIn);
+    };
   }, [finish]);
 
   const next = () => {
@@ -196,6 +268,13 @@ export function Tour() {
     if (target !== -1) setStep(target);
   };
 
+  /* The dim layer swallows every pointer event; a tap inside the highlight counts as Next. */
+  const onLayerClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || !ringRef.current) return;
+    const r = ringRef.current.getBoundingClientRect();
+    if (event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom) next();
+  };
+
   if (!open) return null;
   const { title, body } = copy.tour.steps[TOUR_STEPS[step]];
   const total = TOUR_STEPS.length;
@@ -203,13 +282,13 @@ export function Tour() {
   const isLast = availableStep(step + 1, 1) === -1;
 
   return (
-    <div className="tour-layer">
+    <div className="tour-layer" onClick={onLayerClick} onPointerDown={(event) => event.stopPropagation()}>
       <div ref={ringRef} className="tour-ring" aria-hidden="true" />
       <section
         ref={cardRef}
         className="tour-card"
         role="dialog"
-        aria-modal="false"
+        aria-modal="true"
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
         lang={lang}

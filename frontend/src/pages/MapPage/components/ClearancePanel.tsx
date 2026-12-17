@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from 'react';
 import { Icon } from '../../../components/Icon';
-import { FORECAST_STEPS, forecastLabel } from '../../../lib/floodRisk';
+import { FORECAST_MINUTES, FORECAST_STEPS, forecastLabel } from '../../../lib/floodRisk';
 import { nearestShelter, spots } from '../../../services/floodData';
 import type { Ref } from '../../../types';
 import { useView } from '../ViewContext';
@@ -11,19 +11,39 @@ interface ClearancePanelProps {
   onOpenDestination: () => void;
   onOpenPick: (ref: Ref) => void;
   dragProps: HTMLAttributes<HTMLElement>;
+  handleProps: HTMLAttributes<HTMLButtonElement>;
+  expanded: boolean;
 }
 
 const QUICK_PICKS: Ref[] = [nearestShelter(), { kind: 'p', i: 1 }, { kind: 'p', i: 2 }];
 
-/** Forecast pill and the Where-to card with one-tap suggestions. */
-export function ClearancePanel({ onSelectStep, onOpenDestination, onOpenPick, dragProps }: ClearancePanelProps) {
+/** One explore dock card: forecast, Where-to, and one-tap suggestions. */
+export function ClearancePanel({
+  onSelectStep,
+  onOpenDestination,
+  onOpenPick,
+  dragProps,
+  handleProps,
+  expanded,
+}: ClearancePanelProps) {
   const view = useView();
   const { copy, step } = view;
-  const sheltersFlooding = spots.filter((spot) => spot.d[2] >= 25).length;
+  const sheltersFlooding = spots.filter((spot) => spot.d[step] >= 25).length;
 
   return (
     <div className="dock">
-      <section className="forecast-pill" data-tour="forecast" aria-label={copy.forecastTitle}>
+      <button
+        className="handle"
+        id="handle"
+        type="button"
+        aria-label={expanded ? copy.collapse : copy.expand}
+        aria-expanded={expanded}
+        {...handleProps}
+      >
+        <span className="handle-bar" aria-hidden="true" />
+      </button>
+
+      <section className="forecast-pill" data-tour="forecast" aria-label={copy.forecastTitle} {...dragProps}>
         <div className="fc-seg" role="group" aria-label={copy.forecastTime}>
           {FORECAST_STEPS.map((index) => (
             <button key={index} type="button" aria-pressed={index === step} onClick={() => onSelectStep(index)}>
@@ -38,7 +58,7 @@ export function ClearancePanel({ onSelectStep, onOpenDestination, onOpenPick, dr
           </span>
           <span className="fc-note">
             <Icon name="trend" />
-            {copy.streetsFlood(sheltersFlooding)}
+            {copy.streetsFlood(sheltersFlooding, FORECAST_MINUTES[step] ?? 0)}
           </span>
         </div>
       </section>
@@ -52,8 +72,14 @@ export function ClearancePanel({ onSelectStep, onOpenDestination, onOpenPick, dr
         <div className="whereto-picks" role="group" aria-label={copy.picksSuggestions}>
           <div className="sec">{copy.picksSuggestions}</div>
           <div className="list">
-            {QUICK_PICKS.map((ref) => (
-              <PlaceRow key={ref.kind + ref.i} target={ref} onOpen={onOpenPick} />
+            {QUICK_PICKS.map((ref, index) => (
+              <PlaceRow
+                key={ref.kind + ref.i}
+                target={ref}
+                nearest={index === 0}
+                right={index === 0 ? null : undefined}
+                onOpen={onOpenPick}
+              />
             ))}
           </div>
         </div>

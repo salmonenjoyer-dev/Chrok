@@ -9,11 +9,10 @@ interface VehicleChipsProps {
   vehicle: number;
   hidden: boolean;
   onSelect: (vehicle: number) => void;
-  onShelter?: () => void;
 }
 
-/** The Moto / Rickshaw / Car clearance selector plus the Shelter action chip. */
-export function VehicleChips({ vehicle, hidden, onSelect, onShelter }: VehicleChipsProps) {
+/** Segmented Moto / Rickshaw / Car clearance selector. */
+export function VehicleChips({ vehicle, hidden, onSelect }: VehicleChipsProps) {
   const { copy } = useView();
   return (
     <div className="chips" id="chips" role="group" aria-label={copy.vehicleType} hidden={hidden} data-tour="vehicles">
@@ -37,21 +36,6 @@ export function VehicleChips({ vehicle, hidden, onSelect, onShelter }: VehicleCh
           </button>
         );
       })}
-      <span className="chip-sep" aria-hidden="true" />
-      <button
-        type="button"
-        className="vchip vchip-shelter"
-        data-tour="shelter"
-        aria-label={copy.shelterChip}
-        onClick={onShelter}
-      >
-        <span className="vchip-in">
-          <span className="vchip-name">
-            <Icon name="shelter" />
-            {copy.shelterChip}
-          </span>
-        </span>
-      </button>
     </div>
   );
 }

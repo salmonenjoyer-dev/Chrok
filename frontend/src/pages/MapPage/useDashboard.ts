@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { stormMessage } from '../../components/stormMessage';
 import { clockText, copyFor, formatDistance, nameOf as nameInLanguage } from '../../i18n';
 import { distanceMeters, pathOf } from '../../lib/geometry';
@@ -8,7 +8,7 @@ import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { canInstall, promptInstall, subscribeInstall } from '../../lib/platform/pwa';
 import { createRouteService } from '../../lib/routeService';
 import { authService } from '../../services/authService';
-import { HOME, ROUTES, nearestShelter, places, resolveRecord, spots } from '../../services/floodData';
+import { HOME, ROUTES, places, resolveRecord, spots } from '../../services/floodData';
 import { useBottomSheet } from '../../hooks/useBottomSheet';
 import { useTheme } from '../../hooks/useTheme';
 import { useToast } from '../../hooks/useToast';
@@ -18,6 +18,8 @@ import { createInitialState, reducer } from './state';
 import type { ViewContextValue } from './ViewContext';
 
 const DEFAULT_TARGET: Ref = { kind: 'p', i: 1 };
+
+const isOverlayEntry = () => (history.state as { chk?: string } | null)?.chk === 'overlay';
 
 /**
  * The dashboard's brain: state, the map controller, the bottom sheet, and every
@@ -41,6 +43,8 @@ export function useDashboard() {
   });
   const stateRef = useRef(state);
   stateRef.current = state;
+  const overlayRef = useRef(false);
+  const skipPopRef = useRef(0);
 
   const nav = useRef<NavRuntime>({ path: null, progress: 0, arrived: false });
   const mapController = useRef<MapController | null>(null);
@@ -136,6 +140,10 @@ export function useDashboard() {
   }, [state.drawerOpen, viewport.cssVars]);
 
   /* ---------- document-level effects ---------- */
+  useEffect(() => {
+    document.title = 'Chrok';
+  }, []);
+
   useEffect(() => {
     document.documentElement.lang = state.lang === 'km' ? 'km' : 'en';
     const label = document.querySelector('#map .map-fallback b');
@@ -309,9 +317,6 @@ export function useDashboard() {
       if (!current.R) toast.show(copy.picksVehicleToast(copy.vehicles[vehicle], VEHICLES[vehicle].clearance));
     },
     reportFlood: () => toast.show(copy.reportNotSent),
-    goToNearestShelter() {
-      commands.openDirections(nearestShelter());
-    },
     toggleLayer: (name: LayerName) => dispatch({ type: 'toggleLayer', name }),
     toggleLayerPanel: () => dispatch({ type: 'toggleLayerPanel' }),
     closeLayerPanel: () => dispatch({ type: 'closeLayerPanel' }),
@@ -372,6 +377,37 @@ export function useDashboard() {
   const commandsRef = useRef(commands);
   commandsRef.current = commands;
   toggleDrawerRef.current = commands.toggleDrawer;
+
+  /* ---------- browser back ---------- */
+  /* One history entry stands in for any open overlay (sheet view or layers panel).
+     In-app closes consume it so Back at explore leaves the app normally. */
+  useLayoutEffect(() => {
+    const active = state.view !== 'explore' || state.showLay;
+    const wasActive = overlayRef.current;
+    overlayRef.current = active;
+    if (active) {
+      if (!isOverlayEntry()) history.pushState({ chk: 'overlay' }, '');
+      return;
+    }
+    if (wasActive && isOverlayEntry()) {
+      skipPopRef.current += 1;
+      history.back();
+    }
+  }, [state.view, state.showLay]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (skipPopRef.current > 0) {
+        skipPopRef.current -= 1;
+        return;
+      }
+      const live = stateRef.current;
+      if (live.showLay) commandsRef.current.closeLayerPanel();
+      else if (live.view !== 'explore') commandsRef.current.back();
+    };
+    addEventListener('popstate', onPopState);
+    return () => removeEventListener('popstate', onPopState);
+  }, []);
 
   /* ---------- keyboard ---------- */
   useEffect(() => {

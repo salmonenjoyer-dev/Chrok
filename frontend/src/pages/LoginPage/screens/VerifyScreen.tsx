@@ -60,6 +60,7 @@ export function VerifyScreen({ channel, active, masked, recoveryFlow, onResend }
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (digits.join('').length !== 6) {
+      setStatus(null);
       setMessage(copy.verify.message);
       firstInput.current?.querySelector('input')?.focus();
       return;
@@ -113,7 +114,7 @@ export function VerifyScreen({ channel, active, masked, recoveryFlow, onResend }
         <StatusBanner className="verify-status" status={status} />
         <PrimaryButton label={text.submit} />
         <p className="switch-copy">
-          <a href="#forgot">{text.other}</a>
+          <a href="#register">{text.other}</a>
         </p>
       </form>
     </ScreenSection>

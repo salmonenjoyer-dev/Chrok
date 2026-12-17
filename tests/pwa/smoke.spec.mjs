@@ -39,26 +39,97 @@ async function login(page) {
   await page.locator('#loginEmail').fill('demo@example.com');
   await page.locator('#loginPassword').fill('demo-password');
   await page.locator('#loginForm button[type="submit"]').click();
-  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
 }
 
 test('first visit opens the map without signing in', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
   await expect(page.locator('#loginForm')).toHaveCount(0);
+});
+
+test.describe('map chunk failure', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('shows the error screen and Try again reloads the app', async ({ page }) => {
+    await page.route(/MapPage-.*\.js/, (route) => route.abort('failed'), { times: 1 });
+
+    await page.goto('./');
+    await expect(page.getByRole('heading', { name: "Couldn't load the map." })).toBeVisible();
+    await expect(page.getByText('Check your connection and try again.')).toBeVisible();
+    const retry = page.getByRole('button', { name: 'Try again' });
+    await expect(retry).toBeVisible();
+    await retry.click();
+    await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  });
+});
+
+test('browser Back closes overlays instead of leaving the app', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
+  await page.goto('./');
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+
+  /* A place sheet: browser Back returns to explore and keeps the app loaded. */
+  await page.locator('.chk-marker:visible .map-pin').first().click({ force: true });
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'place');
+  await page.goBack();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'explore');
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible();
+
+  /* Directions opened from a place suggestion: browser Back returns to explore. */
+  await page.locator('.whereto-picks .row').nth(1).click();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'dir');
+  await page.goBack();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'explore');
+
+  /* Layers panel: browser Back closes it. */
+  await page.locator('#layBtn').click();
+  await expect(page.locator('#layers')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#layers')).toBeHidden();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'explore');
+
+  /* In-app back consumes its history entry and still works. */
+  await page.locator('.chk-marker:visible .map-pin').first().click({ force: true });
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'place');
+  await page.locator('#sBack').click();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'explore');
+  await expect.poll(() => page.evaluate(() => history.state?.chk ?? null)).toBeNull();
+
+  /* The Escape path also returns to explore and consumes its entry. */
+  await page.locator('.whereto-picks .row').nth(1).click();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'dir');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'explore');
+  await expect.poll(() => page.evaluate(() => history.state?.chk ?? null)).toBeNull();
+});
+
+test('document title returns to Chrok when Back opens the map again', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
+  await page.goto('./');
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page).toHaveTitle('Chrok');
+
+  await page.goto('./#login');
+  await expect(page.locator('#loginForm')).toBeVisible();
+  await expect(page).not.toHaveTitle('Chrok');
+
+  await page.goBack();
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page).toHaveTitle('Chrok');
 });
 
 test('guest can sign in from the profile menu and returns to the map', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
   await page.goto('./');
-  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
   await page.locator('#profileBtn').click();
   await page.getByRole('menuitem', { name: 'Sign in' }).click();
   await expect(page.locator('#loginForm')).toBeVisible();
   await page.locator('#loginEmail').fill('demo@example.com');
   await page.locator('#loginPassword').fill('x');
   await page.locator('#loginForm button[type="submit"]').click();
-  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
   await page.locator('#profileBtn').click();
   await expect(page.locator('#profileLogout')).toBeVisible();
   await expect(page.locator('#profileLogout')).toHaveText('Log out');
@@ -78,7 +149,7 @@ test('first load has no errors, registers the service worker, and renders the ma
 
   /* Markers are DOM markers added after MapLibre style.load, so this also
      proves the map finished booting. The session survives the reload. */
-  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
 });
 
 test('the CSP allows the app, fonts, map, and worker with no violations', async ({ page }) => {
@@ -115,7 +186,7 @@ test('theme toggle works', async ({ page }) => {
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('chrok-theme')))
     .toBe(expected);
-  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
 });
 
 test('first-visit guide shows once and can be replayed', async ({ page }) => {
@@ -126,7 +197,7 @@ test('first-visit guide shows once and can be replayed', async ({ page }) => {
   await expect(page.locator('.tour-card')).toHaveCount(0);
 
   await page.reload();
-  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
   await page.waitForTimeout(1500);
   await expect(page.locator('.tour-card')).toHaveCount(0);
 
@@ -151,7 +222,7 @@ test('offline reload still boots the app', async ({ page }) => {
   await expect
     .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
     .toBe(true);
-  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
 
   await page.context().setOffline(true);
   await page.reload();
@@ -235,7 +306,7 @@ test('phone: control stack never overlaps the bottom dock', async ({ page }) => 
   for (const [width, height] of [[360, 640], [412, 780]]) {
     await page.setViewportSize({ width, height });
     await page.goto('./');
-    await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+    await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
     const boxes = await page.evaluate(() => {
       const rect = (selector) => {
         const box = document.querySelector(selector)?.getBoundingClientRect();
@@ -256,7 +327,7 @@ test('phone: directions sheet drags open to show all its content, and back down'
   await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./');
-  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page.locator('.chk-marker:visible').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
   await page.locator('.whereto-picks .row').first().click();
   await expect(page.locator('#pane .route')).toHaveCount(2);
   await expect(page.locator('#go')).toBeVisible();
@@ -285,4 +356,78 @@ test('phone: directions sheet drags open to show all its content, and back down'
   await page.mouse.move(centerAgain.x, centerAgain.y + 400, { steps: 12 });
   await page.mouse.up();
   await expect.poll(sheetHeight).toBeLessThan(grown);
+});
+
+test('login skip link stays on the auth screen and focuses main', async ({ page }) => {
+  await page.goto('./#login');
+  await expect(page.locator('#loginForm')).toBeVisible();
+  await page.locator('.skip-link').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#loginForm')).toBeVisible();
+  const state = await page.evaluate(() => {
+    const active = document.activeElement;
+    return {
+      hash: location.hash,
+      activeId: active?.id ?? '',
+      insideMain: Boolean(active && document.getElementById('authMain')?.contains(active)),
+    };
+  });
+  expect(state.hash).toBe('#login');
+  expect(state.activeId === 'authMain' || state.insideMain).toBe(true);
+});
+
+test('login control padding and icon focus the input', async ({ page }) => {
+  await page.goto('./#login');
+  const control = page.locator('.auth-control').first();
+  const box = await control.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.click(box.x + box.width - 12, box.y + 6);
+  await expect(page.locator('#loginEmail')).toBeFocused();
+  await page.locator('#loginPassword').blur();
+  await page.locator('.auth-control svg').first().click();
+  await expect(page.locator('#loginEmail')).toBeFocused();
+});
+
+test('auth screens: verify status, register targets, terms and toast copy', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('./#verify-email');
+  await expect(page.locator('#verifyEmailTitle')).toBeVisible();
+  for (let i = 0; i < 6; i++) await page.locator('.otp input').nth(i).fill(String(i + 1));
+  await page.locator('[data-screen="verify-email"] button[type="submit"]').click();
+  const verifyStatus = page.locator('[data-screen="verify-email"] .status-banner');
+  await expect(verifyStatus).toBeVisible();
+  await page.locator('.otp input').nth(5).fill('');
+  await page.locator('[data-screen="verify-email"] button[type="submit"]').click();
+  await expect(verifyStatus).toBeHidden();
+  await expect(page.locator('[data-screen="verify-email"] .otp-message')).not.toBeEmpty();
+  await page.locator('[data-screen="verify-email"] .switch-copy a').click();
+  await expect(page).toHaveURL(/#register$/);
+  await expect(page.locator('#registerForm')).toBeVisible();
+
+  const boxes = await page.evaluate(() => {
+    const rect = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, height: b.height }; };
+    return {
+      terms: rect(document.querySelector('#terms')),
+      links: [...document.querySelectorAll('.inline-link')].map(rect),
+    };
+  });
+  expect(boxes.terms.height).toBeGreaterThanOrEqual(44);
+  boxes.links.forEach((link) => expect(link.height).toBeGreaterThanOrEqual(44));
+  const all = [boxes.terms, ...boxes.links];
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i];
+      const b = all[j];
+      const overlaps = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      expect(overlaps, `auth target ${i} overlaps ${j}`).toBe(false);
+    }
+  }
+
+  await page.locator('[data-screen="register"] button[type="submit"]').click();
+  await expect(page.locator('#termsMsg')).not.toBeEmpty();
+  await page.locator('label.check').click();
+  await expect(page.locator('#termsMsg')).toBeEmpty();
+
+  await page.locator('.inline-link').last().click();
+  await expect(page.locator('.toast')).toHaveText('The Privacy Policy page is not connected in this prototype.');
 });

@@ -14,16 +14,17 @@ export const km: Copy = {search:'ស្វែងរកផ្លូវ និង�
   steps:['ទៅខាងជើងតាមផ្លូវ ២៨៩','បត់ស្តាំចូលមហាវិថីសហព័ន្ធរុស្ស៊ី','ទៅឆ្វេងហួសផ្សារធំថ្មី','បត់ស្តាំចូលមហាវិថីនរោត្តម','ដល់'],m:'ម',km:'គម',
   rerouted:'មានទឹកលិចខាងមុខ · បន្តផ្លូវស្ងួត',storm:'ការព្យាករណ៍ភ្លៀង',stormNow:'កំពុងភ្លៀង · ទឹកនៅតែឡើង',mapUnavailable:'ផែនទីមិនអាចប្រើបាន',profile:'ប្រវត្តិរូប',demoSession:'វគ្គសាកល្បង',demoAccess:'ការចូលប្រើសាកល្បង',logout:'ចាកចេញ',guest:'ភ្ញៀវ',guestStatus:'ចូលគណនីដើម្បីរក្សាទុកកន្លែង និងទទួលការជូនដំណឹង',signIn:'ចូលគណនី',
   vehicles:['ម៉ូតូ','រីកសៅ','ឡាន'],vehicleType:'ប្រភេទយានយន្ត',
-  activeClearance:(cm: number)=>`សកម្ម • គម្លាត ${cm}cm`,
+  activeClearance:(cm: number)=>`គម្លាត ${cm} cm`,
   nearbyTitle:'ជម្រក និងចំណុចទឹកនៅជិត',nearbySub:'សូចនាករដីស្ងួត',
   showNearby:'បង្ហាញជម្រក និងចំណុចទឹកនៅជិត',hideNearby:'បិទជម្រក និងចំណុចទឹកនៅជិត',
   floodDepth:'ជម្រៅទឹកលិច',forecastTitle:'ការព្យាករណ៍',forecastTime:'ពេលវេលាព្យាករណ៍',
-  streetsFlood:(n: number)=>`+30 នាទី: ${n} ផ្លូវលិច`,
+  streetsFlood:(n: number,min: number)=>!n?'គ្មានផ្លូវលិច':min===0?`ផ្លូវលិច ${n} ឥឡូវនេះ`:`+${min} នាទី: ផ្លូវលិច ${n}`,
   clearanceTitle:(name: string)=>`គម្លាត ${name}`,
   safeToPass:'អាចឆ្លងបាន',unsafeToPass:'មិនអាចឆ្លងបាន',
   toSpare:(cm: number)=>`នៅសល់ ${cm} cm`,overDepth:(cm: number)=>`លើស ${cm} cm`,
   routeVia:'ផ្លូវតាម Chrok',
   dryShelter:(name: string,distance: string)=>`ជម្រកស្ងួត៖ ${name} · ${distance}`,
+  nearestShelterSub:(distance: string)=>`ជម្រកស្ងួតជិតបំផុត · ${distance}`,
   waterWord:'ទឹក',clearanceWord:'គម្លាត',
   meterLabel:(water: number,clearance: number,safe: boolean)=>`ទឹក ${water} cm ${safe?'ក្រោម':'លើស'}គម្លាតយាន ${clearance} cm`,
   demoData:'ទិន្នន័យសាកល្បង',startNavigation:'ចាប់ផ្តើមនាំផ្លូវ',reportFlood:'រាយការណ៍ទឹកលិច',
@@ -207,7 +208,6 @@ export const km: Copy = {search:'ស្វែងរកផ្លូវ និង�
   /* TOP lane */
   searchPlace: 'ស្វែងរកកន្លែង',
   showGuide: 'បង្ហាញការណែនាំ',
-  shelterChip: 'ជម្រក',
   depthChip: 'ជម្រៅ',
   /* TOUR lane */
   tour: {
@@ -219,7 +219,7 @@ export const km: Copy = {search:'ស្វែងរកផ្លូវ និង�
     steps: {
       search: { title: 'ស្វែងរកកន្លែង', body: 'រកផ្លូវ ទីតាំងសំគាល់ ឬជម្រកបានរហ័សដោយវាយឈ្មោះរបស់វា។' },
       vehicles: { title: 'ជ្រើសរើសយានយន្ត', body: 'ចុច ម៉ូតូ រីកសៅ ឬឡាន ដើម្បីកំណត់ជម្រៅទឹកដែលអ្នកអាចឆ្លងបានដោយសុវត្ថិភាព។' },
-      shelter: { title: 'ជម្រកជិតបំផុត', body: 'ចុច ទីជម្រក ដើម្បីបើកផ្លូវស្ងួតទៅកាន់ជម្រកសុវត្ថិភាពដែលនៅជិតបំផុត។' },
+      shelter: { title: 'ជម្រកជិតបំផុត', body: 'ជម្រកជិតបំផុត៖ ចុចវាដើម្បីមើលផ្លូវស្ងួតទៅកាន់ជម្រកជិតបំផុត។' },
       layers: { title: 'ស្រទាប់ផែនទី', body: 'បើកស្រទាប់ ដើម្បីបិទ ឬបើកជម្រៅទឹកលិច រ៉ាដាភ្លៀង ជម្រក ចំណុចសំគាល់ និងអាគារ 3D។' },
       forecast: { title: 'ព្យាករណ៍ខាងមុខ', body: 'ជ្រើស ឥឡូវ +15 +30 ឬ +60 នាទី ដើម្បីមើលភ្លៀង និងទឹកលិចជាមុន។' },
       route: { title: 'ទៅទីណា?', body: 'ចុចទីនេះដើម្បីជ្រើសរើសកន្លែងដែលអ្នកចង់ទៅ។ Chrok ពិនិត្យទឹកលើផ្លូវរបស់អ្នក។' },
