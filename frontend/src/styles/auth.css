@@ -164,9 +164,10 @@ html[lang="km"] .hero-headline{font-size:clamp(30px,3.6vw,52px);line-height:1.38
 .hero-bike-spoke{fill:none;stroke:var(--a-ink);stroke-width:1;opacity:.7}
 .hero-bike-hub{fill:var(--a-ink)}
 .hero-bike-body{fill:var(--a-ink)}
+.hero-bike-seat{fill:var(--a-muted)}
 .hero-bike-muted{fill:var(--a-muted)}
 .hero-bike-fender{fill:none;stroke:var(--a-ink);stroke-width:5;stroke-linecap:round}
-.hero-bike-rack{fill:none;stroke:var(--a-ink);stroke-width:2.4;stroke-linecap:round}
+.hero-bike-rack{fill:none;stroke:var(--a-ink);stroke-width:1.8;stroke-linecap:round}
 .hero-bike-tube{fill:none;stroke:var(--a-ink);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 .hero-bike-inner,.hero-bike-seam{fill:none;stroke:var(--a-card-solid);stroke-linecap:round;opacity:.55}
 .hero-bike-inner{stroke-width:1.8}

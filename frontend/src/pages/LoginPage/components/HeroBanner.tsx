@@ -211,6 +211,10 @@ function Motorbike({
 
       <path
         className="hero-bike-fender"
+        d="M-24.02 33.2C-19.67 42.53 -10.3 48.5 0 48.5C10.3 48.5 19.67 42.53 24.02 33.2"
+      />
+      <path
+        className="hero-bike-fender"
         d="M95.98 33.2C100.33 42.53 109.7 48.5 120 48.5C130.3 48.5 139.67 42.53 144.02 33.2"
       />
 
@@ -225,17 +229,23 @@ function Motorbike({
       <path className="hero-bike-seam" d={`M16 ${clearanceLocal + 4.75}H37`} />
       <circle className="hero-bike-inner" cx="58" cy="23.5" r="4.5" />
 
-      {/* One closed body: rear cowl and fender arch, seat, step-through floor, leg shield and steering head. */}
+      {/* Slim rear side panel sweeping into the floor, leg shield and steering head, all one closed body. */}
       <path
         className="hero-bike-body"
-        d="M-30.5 57C-32.5 59 -32 62 -28.5 64C-24.5 65.5 -20.5 65.5 -18.5 68C-17 71 -13 72.6 -8 73C8 73.8 30 73 48 71.5C54 71 58.5 68 60 63C61 58 62 50 66 43C68 38 71 35.5 76 35.5L88 35.5C90 35.5 92 36.5 93.5 39.5C96 49 98.5 63 104 75C106 80 111 83 117 84C119.5 85 121 83.5 121 80C118 74 114.5 67 110.5 58C107.5 51 103 43 99 36C98 33.5 97 31 95 29.5L70 28.5C63 28.5 53 31.5 42 33L20.79 34C16.5 41.43 8.57 46 0 46C-8.57 46 -16.5 41.43 -20.79 34C-23.5 35.5 -27 41 -28.5 47C-30 51 -31 54 -30.5 57Z"
+        d="M-25 63.5C-8 64.3 20 64.3 38 63.5C45 63 51 56 56 47.5C60 40.5 67 36.5 76 35.5L88 35.5C90 35.5 92 36.5 93.5 39.5C96 49 98.5 63 104 75C106 80 111 83 117 84C119.5 85 121 83.5 121 80C118 74 114.5 67 110.5 58C107.5 51 103 43 99 36C98 33.5 97 31 95 29.5L70 28.5C65 28.5 60 29.5 56 32.5C51 36 47.5 41.5 43 46.5C39 50.5 34 51.5 28 50.5C21 50.5 12 50.2 5 50C-3 50.2 -11 49.4 -17 47.2C-21.5 53 -25 58 -25 63.5Z"
       />
       <path className="hero-bike-inner" d="M96.5 42C98.5 53 101.5 65 107 75" />
-      <path className="hero-bike-seam" d="M-13 65.5C8 66.5 32 65 55 60.5" />
       <path className="hero-bike-seam" d="M73 32H88" />
 
-      <path className="hero-bike-rack" d="M-31 66H-13M-30 70H-15M-30 70L-29 62M-16 70L-15 65.5" />
-      <ellipse className="hero-bike-tail" cx="-29.8" cy="59" rx="1.8" ry="4" />
+      <path className="hero-bike-rack" d="M-30.5 65.5H-24M-29.5 68.5H-24M-30.5 65.5V68.5M-30 65.5L-25 63.2" />
+      <ellipse className="hero-bike-tail" cx="-22.8" cy="55" rx="1.4" ry="3.6" />
+
+      {/* Long low padded seat resting directly on the rear panel. */}
+      <path
+        className="hero-bike-seat"
+        d="M-25.5 63C-27.8 65 -26.8 68.2 -23 69.4C-11 71.6 11 72.5 26 72.1C32 71.9 36.2 70.7 38.6 68.5C40 66.8 39 64.3 36.5 63.3C24 63 5 63 -12 63C-17 63 -22 63 -25.5 63Z"
+      />
+      <path className="hero-bike-seam" d="M-22 63.2C-6 63.5 20 63.5 36.5 63.2" />
 
       <path className="hero-bike-tube" d="M118 84L120 22" />
       <path className="hero-bike-tube" d="M118 84L109 99L93 101" />
