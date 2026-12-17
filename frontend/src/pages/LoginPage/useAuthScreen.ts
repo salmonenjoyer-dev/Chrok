@@ -16,7 +16,6 @@ export function useAuthScreen(titles: Record<ScreenName, string>): ScreenName {
     const route = () => {
       const name = fromHash();
       if (name) setScreen(name);
-      else location.hash = 'login';
     };
     addEventListener('hashchange', route);
     route();

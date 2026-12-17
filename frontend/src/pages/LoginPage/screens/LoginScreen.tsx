@@ -66,8 +66,9 @@ export function LoginScreen({ active }: LoginScreenProps) {
     });
   };
 
-  const continueAsGuest = () => {
-    authService.startSession({ mode: 'demo', startedAt: new Date().toISOString() });
+  const backToMap = () => {
+    history.replaceState(null, '', location.pathname + location.search);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
   };
 
   const identifierError = form.messages.email?.error ?? '';
@@ -149,8 +150,8 @@ export function LoginScreen({ active }: LoginScreenProps) {
           <span>{copy.login.or}</span>
           <span className="line" />
         </div>
-        <button className="auth-guest" type="button" onClick={continueAsGuest}>
-          {copy.login.guest}
+        <button className="auth-guest" type="button" onClick={backToMap}>
+          {copy.login.backToMap}
         </button>
         <p className="auth-switch">
           {copy.login.newTo}

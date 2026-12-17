@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import logoMark from '../../../assets/logo-mark.svg?raw';
 import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
+import { useSession } from '../../../hooks/useSession';
 import type { AppState, Ref, RouteModel } from '../../../types';
 import { useView } from '../ViewContext';
 
@@ -31,6 +32,7 @@ interface TopBarProps {
 /** Floating search pill, round profile button and menu, and the directions header. */
 export function TopBar(props: TopBarProps) {
   const { state, accountOpen, profileButtonRef } = props;
+  const session = useSession();
   const view = useView();
   const { copy } = view;
   const searching = state.view === 'search';
@@ -125,10 +127,10 @@ export function TopBar(props: TopBarProps) {
 
       <div className="profile-menu" id="profileMenu" role="menu" ref={menuRef} hidden={!accountOpen}>
         <div className="profile-menu-head">
-          <span className="profile-avatar">C</span>
+          <span className="profile-avatar">{session ? 'C' : 'G'}</span>
           <span>
-            <b id="profileLabel">{copy.demoAccess}</b>
-            <small id="profileStatus">{copy.demoSession}</small>
+            <b id="profileLabel">{session ? copy.demoAccess : copy.guest}</b>
+            <small id="profileStatus">{session ? copy.demoSession : copy.guestStatus}</small>
           </span>
         </div>
         <button
@@ -155,9 +157,24 @@ export function TopBar(props: TopBarProps) {
         <button type="button" className="pm-row" id="menuGuide" role="menuitem" onClick={openGuide}>
           <span>{copy.showGuide}</span>
         </button>
-        <button type="button" className="pm-logout" id="profileLogout" role="menuitem" ref={logoutRef} onClick={props.onLogout}>
-          {copy.logout}
-        </button>
+        {session ? (
+          <button type="button" className="pm-logout" id="profileLogout" role="menuitem" ref={logoutRef} onClick={props.onLogout}>
+            {copy.logout}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="pm-logout"
+            id="profileSignIn"
+            role="menuitem"
+            ref={logoutRef}
+            onClick={() => {
+              location.hash = 'login';
+            }}
+          >
+            {copy.signIn}
+          </button>
+        )}
       </div>
 
       <div className="dir-top" id="dirTop" ref={props.dirTopRef} hidden={state.view !== 'dir'}>

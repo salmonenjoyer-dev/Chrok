@@ -1,20 +1,32 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSession } from './hooks/useSession';
 import { LoginPage } from './pages/LoginPage/LoginPage';
+import { SCREENS } from './pages/LoginPage/useAuthScreen';
 
-/* The map engine is the bulk of the bundle, so it only loads after sign-in. */
+/* The map engine is the bulk of the bundle, so it only loads when the map opens. */
 const MapPage = lazy(() => import('./pages/MapPage/MapPage').then((module) => ({ default: module.MapPage })));
 
-/** Signed out: login page. Signed in: the map. There is no way past login without a session. */
+/** Guests see the map straight away; only auth hashes open the login page. */
 export function App() {
   const session = useSession();
+  const [hash, setHash] = useState(() => location.hash.slice(1));
+
+  useEffect(() => {
+    const onHash = () => setHash(location.hash.slice(1));
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, []);
 
   useEffect(() => {
     /* Drop the login screen's #hash once the app is open. */
-    if (session && location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (session && location.hash) {
+      history.replaceState(null, '', location.pathname + location.search);
+      setHash('');
+    }
   }, [session]);
 
-  if (!session) return <LoginPage />;
+  const authScreen = !session && (SCREENS as readonly string[]).includes(hash);
+  if (authScreen) return <LoginPage />;
   return (
     <Suspense fallback={<div role="status" aria-label="Loading Chrok" style={{ minHeight: '100dvh', background: '#0A1322' }} />}>
       <MapPage />

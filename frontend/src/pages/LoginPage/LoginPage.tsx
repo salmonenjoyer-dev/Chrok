@@ -68,7 +68,7 @@ export function LoginPage() {
       </a>
 
       <main className="auth-root" id="authMain">
-        <HeroBanner headline={pageCopy.heroHeadline} clearance={pageCopy.heroClearance(12)} water={pageCopy.heroWater(7)} />
+        <HeroBanner headline={pageCopy.heroHeadline} clearance={pageCopy.heroClearance(12)} water={pageCopy.heroWater(7)} rain={pageCopy.rainShort} />
 
         <div className="glass-card" id="authCard">
           <div className="auth-brand">

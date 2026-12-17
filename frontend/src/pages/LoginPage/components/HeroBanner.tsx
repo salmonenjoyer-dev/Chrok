@@ -1,27 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useAuthCopy } from '../copy';
+import { LiveConditions } from './LiveConditions';
 
 /* Field-instrument scene: a 0-50 cm staff gauge, a 7 cm flood and a step-through
    scooter whose 12 cm clearance and the water line line up with the gauge. */
 const GAUGE_CM = 50;
 const WATER_CM = 7;
 const CLEARANCE_CM = 12;
-
-const FEATURE_ICONS = [
-  <>
-    <path d="M2 7c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
-    <path d="M2 12c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
-    <path d="M2 17c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
-  </>,
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v5l3 2" />
-  </>,
-  <>
-    <path d="M21 3 3 10.5l7.5 3 3 7.5z" />
-    <path d="m10.5 13.5 4-4" />
-  </>,
-];
 
 interface Shop {
   x: number;
@@ -224,37 +208,45 @@ function Motorbike({
         className="hero-bike-spoke"
         d="M109.5 22H130.5 M120 32.5V11.5 M112.6 29.4L127.4 14.6 M112.6 14.6L127.4 29.4"
       />
+
+      <path
+        className="hero-bike-fender"
+        d="M95.98 33.2C100.33 42.53 109.7 48.5 120 48.5C130.3 48.5 139.67 42.53 144.02 33.2"
+      />
+
+      <path className="hero-bike-swingarm" d="M0 22L48 24.3" />
+      {/* Engine and exhaust bottoms sit on local y = clearanceLocal so the gauge's 12 cm line touches them. */}
+      <rect className="hero-bike-muted" x="46" y={clearanceLocal} width="26" height={34 - clearanceLocal} rx="4" />
+      <rect className="hero-bike-muted" x="8" y={clearanceLocal} width="34" height="9.5" rx="4.75" />
+      <path
+        className="hero-bike-muted-stroke"
+        d={`M49 ${clearanceLocal + 4.9}C45 ${clearanceLocal + 4.3} 44 ${clearanceLocal + 4.4} 40 ${clearanceLocal + 4.5}`}
+      />
+      <path className="hero-bike-seam" d={`M16 ${clearanceLocal + 4.75}H37`} />
+      <circle className="hero-bike-inner" cx="58" cy="23.5" r="4.5" />
+
+      {/* One closed body: rear cowl and fender arch, seat, step-through floor, leg shield and steering head. */}
+      <path
+        className="hero-bike-body"
+        d="M-30.5 57C-32.5 59 -32 62 -28.5 64C-24.5 65.5 -20.5 65.5 -18.5 68C-17 71 -13 72.6 -8 73C8 73.8 30 73 48 71.5C54 71 58.5 68 60 63C61 58 62 50 66 43C68 38 71 35.5 76 35.5L88 35.5C90 35.5 92 36.5 93.5 39.5C96 49 98.5 63 104 75C106 80 111 83 117 84C119.5 85 121 83.5 121 80C118 74 114.5 67 110.5 58C107.5 51 103 43 99 36C98 33.5 97 31 95 29.5L70 28.5C63 28.5 53 31.5 42 33L20.79 34C16.5 41.43 8.57 46 0 46C-8.57 46 -16.5 41.43 -20.79 34C-23.5 35.5 -27 41 -28.5 47C-30 51 -31 54 -30.5 57Z"
+      />
+      <path className="hero-bike-inner" d="M96.5 42C98.5 53 101.5 65 107 75" />
+      <path className="hero-bike-seam" d="M-13 65.5C8 66.5 32 65 55 60.5" />
+      <path className="hero-bike-seam" d="M73 32H88" />
+
+      <path className="hero-bike-rack" d="M-31 66H-13M-30 70H-15M-30 70L-29 62M-16 70L-15 65.5" />
+      <ellipse className="hero-bike-tail" cx="-29.8" cy="59" rx="1.8" ry="4" />
+
+      <path className="hero-bike-tube" d="M118 84L120 22" />
+      <path className="hero-bike-tube" d="M118 84L109 99L93 101" />
+      <path className="hero-bike-muted-stroke" d="M110.5 97L112.5 106.6" />
+      <ellipse className="hero-bike-body" cx="112.5" cy="109" rx="3.6" ry="2.6" />
+
+      <circle className="hero-bike-lens" cx="126.5" cy="82" r="8.5" />
+      <circle className="hero-bike-lens-inner" cx="126.5" cy="82" r="2.8" />
+
       <circle className="hero-bike-hub" cx="0" cy="22" r="3.4" />
       <circle className="hero-bike-hub" cx="120" cy="22" r="3.4" />
-
-      <path className="hero-bike-fender" d="M-26 32Q-25 50 0 51Q25 50 26 32" />
-      <path className="hero-bike-fender" d="M94 32Q95 50 120 51Q145 50 146 32" />
-
-      <path className="hero-bike-rack" d="M-30 61H0 M-30 65H0 M-24 61L-20 50 M-6 61L-2 51" />
-      <rect className="hero-bike-body" x="-32" y="57" width="5" height="7" rx="1.6" />
-
-      <path className="hero-bike-tube" d="M120 22L113 78" />
-
-      <path className="hero-bike-body" d="M86 34L89 58Q92 74 104 81L122 84L112 54L104 32Z" />
-      <path className="hero-bike-inner" d="M93 39Q95 58 104 68Q110 75 117 78" />
-
-      <path className="hero-bike-body" d="M44 31L90 34L94 39L46 37Z" />
-      <path className="hero-bike-body" d="M0 65L44 66L50 58Q47 47 34 45L14 46Q2 51 0 60Z" />
-
-      <rect className="hero-bike-muted" x="50" y="17" width="28" height="15" rx="5" />
-      {/* Lowest part of the engine/exhaust sits exactly on the 12 cm clearance line. */}
-      <rect className="hero-bike-muted" x="10" y={clearanceLocal} width="38" height="8" rx="3.5" />
-      <path className="hero-bike-muted-stroke" d="M46 16H58" />
-
-      <path className="hero-bike-body" d="M-5 66L52 67Q60 67 62 72L61 77Q59 80 53 80L4 79Q-5 78 -6 72Z" />
-      <path className="hero-bike-seam" d="M2 73H54" />
-
-      <path className="hero-bike-tube" d="M118 82L113 98L98 101" />
-      <path className="hero-bike-muted-stroke" d="M113 98L115 107" />
-      <ellipse className="hero-bike-body" cx="115" cy="109" rx="3.6" ry="2.6" />
-
-      <circle className="hero-bike-lens" cx="126" cy="80" r="8.5" />
-      <circle className="hero-bike-lens-inner" cx="126" cy="80" r="2.8" />
     </g>
   );
 }
@@ -520,7 +512,7 @@ function WideScene({
       ref={ref}
       className={`hero-art hero-art-${variant}`}
       viewBox={tablet ? '0 0 760 520' : '0 145 640 440'}
-      preserveAspectRatio={tablet ? 'xMidYMax slice' : 'xMidYMid meet'}
+      preserveAspectRatio={tablet ? 'xMidYMax slice' : 'xMinYMax meet'}
       aria-hidden="true"
       focusable="false"
     >
@@ -574,12 +566,11 @@ interface HeroBannerProps {
   headline: string;
   clearance: string;
   water: string;
+  rain: string;
 }
 
-/** Decorative field-instrument hero art, headline and feature chips for the auth screens. */
-export function HeroBanner({ headline, clearance, water }: HeroBannerProps) {
-  const copy = useAuthCopy();
-
+/** Decorative field-instrument hero art, headline and live conditions card for the auth screens. */
+export function HeroBanner({ headline, clearance, water, rain }: HeroBannerProps) {
   return (
     <div className="hero-banner">
       <div className="hero-copy">
@@ -591,18 +582,7 @@ export function HeroBanner({ headline, clearance, water }: HeroBannerProps) {
         <WideScene variant="wide" clearance={clearance} water={water} />
       </div>
 
-      <aside className="auth-features" aria-label={copy.featuresLabel}>
-        {copy.features.map((label, index) => (
-          <div className="auth-feature" key={label}>
-            <span className="auth-feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                {FEATURE_ICONS[index]}
-              </svg>
-            </span>
-            {label}
-          </div>
-        ))}
-      </aside>
+      <LiveConditions rain={rain} />
     </div>
   );
 }

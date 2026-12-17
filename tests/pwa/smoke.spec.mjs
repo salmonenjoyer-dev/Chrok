@@ -35,12 +35,34 @@ const effectiveTheme = (page) =>
 
 /** Sign in through the demo login with any valid email and non-empty password. */
 async function login(page) {
-  await page.goto('./');
+  await page.goto('./#login');
   await page.locator('#loginEmail').fill('demo@example.com');
   await page.locator('#loginPassword').fill('demo-password');
   await page.locator('#loginForm button[type="submit"]').click();
   await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
 }
+
+test('first visit opens the map without signing in', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page.locator('#loginForm')).toHaveCount(0);
+});
+
+test('guest can sign in from the profile menu and returns to the map', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
+  await page.goto('./');
+  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await page.locator('#profileBtn').click();
+  await page.getByRole('menuitem', { name: 'Sign in' }).click();
+  await expect(page.locator('#loginForm')).toBeVisible();
+  await page.locator('#loginEmail').fill('demo@example.com');
+  await page.locator('#loginPassword').fill('x');
+  await page.locator('#loginForm button[type="submit"]').click();
+  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await page.locator('#profileBtn').click();
+  await expect(page.locator('#profileLogout')).toBeVisible();
+  await expect(page.locator('#profileLogout')).toHaveText('Log out');
+});
 
 test('first load has no errors, registers the service worker, and renders the map', async ({ page }) => {
   await login(page);
