@@ -16,7 +16,7 @@ const STATES = {
   directions: async (page) => { await page.locator('.whereto-picks .row, [data-pick]').first().click({ force: true }).catch(async () => {
       await page.locator('#handle').click(); await settle(page, 600); await page.locator('.whereto-picks .row').first().click(); }); await settle(page, 2500); },
   nav: async (page) => { await STATES.directions(page); await page.locator('#go').click(); await settle(page, 3000); },
-  place: async (page) => { await page.locator('.chk-marker:visible .map-pin').first().click({ force: true }); await settle(page, 2000); },
+  place: async (page) => { await page.locator('.chk-marker:visible').first().click({ force: true }); await settle(page, 2000); },
   tour: async (page) => { await page.evaluate(() => { sessionStorage.setItem('keepTour','1'); localStorage.removeItem('chrok.tour.v1'); }); await page.reload(); await page.locator('.chk-marker:visible').first().waitFor({ timeout: 30000 }); await settle(page, 4000); },
   tour3: async (page) => { await STATES.tour(page); for (let i = 0; i < 2; i++) { await page.locator('.tour-next').click(); await settle(page, 600); } },
   login: async (page) => { await page.goto('./#login'); await settle(page, 2500); },
