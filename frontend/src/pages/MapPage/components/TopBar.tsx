@@ -37,12 +37,32 @@ export function TopBar(props: TopBarProps) {
   const { copy } = view;
   const searching = state.view === 'search';
   const place = state.view === 'place' && Boolean(state.cur);
-  const logoutRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuItems = () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
 
   useEffect(() => {
-    if (accountOpen) logoutRef.current?.focus();
+    if (accountOpen) menuItems()[0]?.focus();
   }, [accountOpen]);
+
+  /* On phones the Layers panel would cover the menu, so opening the menu closes it. */
+  const toggleAccount = () => {
+    if (!accountOpen && state.showLay && window.matchMedia('(max-width: 767px)').matches) props.onToggleLayerPanel();
+    props.onToggleAccount();
+  };
+
+  const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const items = menuItems();
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      items[(index + step + items.length) % items.length]?.focus();
+    } else if (event.key === 'Tab') {
+      event.preventDefault();
+      props.onCloseAccount();
+      profileButtonRef.current?.focus();
+    }
+  };
 
   /* Close on an outside press. The latest callback is read through a ref so the
      listener is not re-added (and focus not stolen) on every render. */
@@ -115,7 +135,7 @@ export function TopBar(props: TopBarProps) {
           aria-expanded={accountOpen}
           aria-label={copy.profile}
           title={copy.profile}
-          onClick={props.onToggleAccount}
+          onClick={toggleAccount}
         >
           <svg className="prof-ic" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="9" r="3.5" />
@@ -125,7 +145,7 @@ export function TopBar(props: TopBarProps) {
         </button>
       </header>
 
-      <div className="profile-menu" id="profileMenu" role="menu" ref={menuRef} hidden={!accountOpen}>
+      <div className="profile-menu" id="profileMenu" role="menu" ref={menuRef} onKeyDown={onMenuKeyDown} hidden={!accountOpen}>
         <div className="profile-menu-head">
           <span className="profile-avatar">{session ? 'C' : 'G'}</span>
           <span>
@@ -158,7 +178,7 @@ export function TopBar(props: TopBarProps) {
           <span>{copy.showGuide}</span>
         </button>
         {session ? (
-          <button type="button" className="pm-logout" id="profileLogout" role="menuitem" ref={logoutRef} onClick={props.onLogout}>
+          <button type="button" className="pm-logout" id="profileLogout" role="menuitem" onClick={props.onLogout}>
             {copy.logout}
           </button>
         ) : (
@@ -167,7 +187,7 @@ export function TopBar(props: TopBarProps) {
             className="pm-logout"
             id="profileSignIn"
             role="menuitem"
-            ref={logoutRef}
+           
             onClick={() => {
               location.hash = 'login';
             }}
@@ -221,9 +241,6 @@ function DirectionsHeader({ route, destination, mode, onBack, onSelectMode, onEd
             <span className="field-txt">{view.nameOf(view.resolve(destination))}</span>
           </button>
         </div>
-        <button className="ibtn" id="dSwap" type="button" aria-label={copy.swap} disabled>
-          <Icon name="swap" />
-        </button>
       </div>
       <div className="modes">
         {MODE_ICONS.map((icon, index) => {
