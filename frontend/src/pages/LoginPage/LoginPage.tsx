@@ -6,7 +6,7 @@ import authCss from '../../styles/auth.css?inline';
 import { Brand } from './components/Brand';
 import { HeroBanner } from './components/HeroBanner';
 import { GoogleDialog } from './components/GoogleDialog';
-import { AuthCopyContext } from './copy';
+import { AuthCopyContext, authCopyFor } from './copy';
 import { ForgotScreen } from './screens/ForgotScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { RegisterScreen } from './screens/RegisterScreen';
@@ -26,7 +26,7 @@ function maskEmail(email: string): string {
 export function LoginPage() {
   const lang = getPreference('lang', 'en') === 'km' ? 'km' : 'en';
   const pageCopy = copyFor(lang);
-  const copy = pageCopy.auth;
+  const copy = authCopyFor(lang, pageCopy.auth);
   const screen = useAuthScreen(copy.titles);
   const { isDark } = useTheme();
   const [googleOpen, setGoogleOpen] = useState(false);
@@ -44,6 +44,12 @@ export function LoginPage() {
       if (previous) meta?.setAttribute('content', previous);
     };
   }, [lang, isDark]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const card = document.getElementById('authCard');
+    if (card) card.scrollTop = 0;
+  }, [screen]);
 
   const notify = (message: string) => {
     const id = ++toastId.current;
@@ -63,11 +69,18 @@ export function LoginPage() {
   return (
     <AuthCopyContext.Provider value={copy}>
       <style>{authCss}</style>
-      <a className="skip-link" href="#authMain">
+      <a
+        className="skip-link"
+        href="#authMain"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('authMain')?.focus();
+        }}
+      >
         {copy.skipToForm}
       </a>
 
-      <main className="auth-root" id="authMain">
+      <main className="auth-root" id="authMain" tabIndex={-1}>
         <HeroBanner headline={pageCopy.heroHeadline} clearance={pageCopy.heroClearance(12)} water={pageCopy.heroWater(7)} rain={pageCopy.rainShort} />
 
         <div className="glass-card" id="authCard">

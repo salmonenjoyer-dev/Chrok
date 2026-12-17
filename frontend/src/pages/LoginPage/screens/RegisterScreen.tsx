@@ -42,6 +42,13 @@ export function RegisterScreen({ active, onGoogle, onLegal }: RegisterScreenProp
     ['confirm'],
   );
 
+  const termsLabel = `${copy.register.agree}${copy.register.termsLink}${copy.register.and}${copy.register.privacy}${copy.register.period}`;
+
+  const onTermsChange = (checked: boolean) => {
+    setTerms(checked);
+    if (termsMessage) setTermsMessage(checked ? '' : copy.messages.terms);
+  };
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const invalid = form.validate();
@@ -89,21 +96,23 @@ export function RegisterScreen({ active, onGoogle, onLegal }: RegisterScreenProp
         <PasswordField id="registerPassword" name="password" label={copy.register.password} autoComplete="new-password" placeholder={copy.register.passwordPlaceholder} value={form.values.password} message={form.messages.password} onChange={(v) => form.set('password', v)} />
         <PasswordStrength value={form.values.password} />
         <PasswordField id="confirmPassword" name="confirm" label={copy.register.confirm} autoComplete="new-password" placeholder={copy.register.confirmPlaceholder} value={form.values.confirm} message={form.messages.confirm} onChange={(v) => form.set('confirm', v)} />
-        <label className="check">
-          <input id="terms" type="checkbox" checked={terms} onChange={(event) => setTerms(event.target.checked)} />
-          <span />
-          <span>
-            {copy.register.agree}
+        <div className="legal-row">
+          <label className="check">
+            <input id="terms" type="checkbox" checked={terms} aria-label={termsLabel} onChange={(event) => onTermsChange(event.target.checked)} />
+            <span aria-hidden="true" />
+          </label>
+          <p className="legal-text">
+            <span>{copy.register.agree}</span>
             <button type="button" className="inline-link" onClick={() => onLegal(copy.register.termsLink)}>
               {copy.register.termsLink}
             </button>
-            {copy.register.and}
+            <span>{copy.register.and}</span>
             <button type="button" className="inline-link" onClick={() => onLegal(copy.register.privacy)}>
               {copy.register.privacy}
             </button>
-            {copy.register.period}
-          </span>
-        </label>
+            <span>{copy.register.period}</span>
+          </p>
+        </div>
         <span className="field-message standalone" id="termsMsg">
           {termsMessage}
         </span>
