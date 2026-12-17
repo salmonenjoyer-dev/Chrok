@@ -138,16 +138,17 @@ export function MapPage() {
           hidden={searching || navigating}
           data-open={sheet.expanded ? 'true' : 'false'}
         >
-          <button
-            className="handle"
-            id="handle"
-            type="button"
-            aria-label={view === 'explore' && sheet.expanded ? copy.collapse : copy.expand}
-            aria-expanded={view === 'explore' ? sheet.expanded : undefined}
-            {...sheet.handleProps}
-          >
-            <span className="handle-bar" aria-hidden="true" />
-          </button>
+          {view !== 'explore' && (
+            <button
+              className="handle"
+              id="handle"
+              type="button"
+              aria-label={copy.expand}
+              {...sheet.handleProps}
+            >
+              <span className="handle-bar" aria-hidden="true" />
+            </button>
+          )}
           <div className="pane glass" id="pane">
             {view === 'explore' && (
               <ClearancePanel
@@ -155,6 +156,8 @@ export function MapPage() {
                 onOpenDestination={commands.openDestinationSearch}
                 onOpenPick={commands.openDirections}
                 dragProps={sheet.exploreCardProps}
+                handleProps={sheet.handleProps}
+                expanded={sheet.expanded}
               />
             )}
             {view === 'place' && state.cur && (

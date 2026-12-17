@@ -1,6 +1,6 @@
-/* Field instrument panels: forecast pill, collapsed/expandable route card,
-   bottom sheet, nearby card, detail panels, place rows, buttons, navigation
-   HUD and toast. Solid surfaces only. Mobile-first: desktop rules at the end. */
+/* Field instrument panels: explore dock card, bottom sheet, nearby card, detail
+   panels, place rows, buttons, navigation HUD and toast. Solid surfaces only.
+   Mobile-first: desktop rules at the end. */
 
 /* ---------- bottom sheet, handle, dock (phone base) ---------- */
 .sheet{
@@ -20,22 +20,27 @@
 
 .pane{display:flex;flex-direction:column;gap:12px;color:var(--ink)}
 
-/* Explore: transparent bottom wrapper with two separate floating pieces. */
+/* Explore: one floating dock card inside a transparent bottom wrapper. */
 .app[data-view="explore"] .sheet{
   height:auto;max-height:calc(100% - 176px);gap:0;
   padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));
   background:none;border:0;border-radius:0;box-shadow:none;pointer-events:none;
 }
-/* Explore expands from the route card itself; a lone handle floated over the map. */
-.app[data-view="explore"] .sheet .handle{display:none}
+.app[data-view="explore"] .sheet > .handle{display:none}
 .app[data-view="explore"] #pane{display:contents}
 
-.dock{display:flex;flex-direction:column;gap:8px;min-width:0;pointer-events:auto}
-
-/* ---------- forecast pill ---------- */
-.forecast-pill{
-  display:flex;flex-direction:column;gap:2px;padding:5px 6px 6px;border-radius:18px;color:var(--ink);flex:none;
+.dock{
+  display:flex;flex-direction:column;gap:0;min-width:0;pointer-events:auto;color:var(--ink);
+  padding:0 8px 6px;border-radius:16px;
   background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow);
+}
+.dock .handle{display:flex;padding-top:8px;align-items:flex-start}
+.dock .handle:focus-visible{outline-offset:-2px}
+
+/* ---------- forecast segment ---------- */
+.forecast-pill{
+  display:flex;flex-direction:column;gap:2px;padding:0 0 2px;border-radius:0;color:var(--ink);flex:none;
+  background:none;border:0;box-shadow:none;
 }
 .fc-seg{display:flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:var(--track)}
 .fc-seg button{
@@ -45,50 +50,12 @@
 .fc-seg button:hover:not([aria-pressed="true"]){background:var(--surface)}
 .fc-seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-on);font-weight:700}
 .fc-meta{
-  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1px 10px;padding:0 8px;
-  font:600 12px/1.35 var(--f-b);color:var(--mute);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1px 10px;padding:0 6px;
+  font:600 12px/1.3 var(--f-b);color:var(--mute);
 }
 .fc-rain,.fc-note{display:inline-flex;align-items:center;gap:5px;min-width:0}
 .fc-rain{color:var(--ink-2)}
 .fc-rain svg.i,.fc-note svg.i{width:14px;height:14px;flex:none;color:var(--mute)}
-
-/* ---------- route card: collapsed header + expandable clearance details ---------- */
-.route-card{
-  display:flex;flex-direction:column;min-width:0;border-radius:16px;overflow:hidden;color:var(--ink);
-  background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow);
-}
-.rc-head{display:flex;align-items:center;gap:10px;min-height:96px;padding:10px 12px 10px 14px;cursor:pointer}
-.rc-toggle{
-  flex:1;min-width:0;min-height:64px;display:flex;align-items:center;gap:6px;padding:4px;border-radius:12px;
-  text-align:left;color:var(--ink);cursor:pointer;transition:background-color .2s ease;
-}
-.rc-toggle:hover{background:var(--soft-bg)}
-.rc-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.rc-spare{
-  font:700 clamp(22px,6.6vw,28px)/1.15 var(--f-num);letter-spacing:-.015em;font-variant-numeric:tabular-nums;
-  overflow-wrap:anywhere;
-}
-.rc-route{
-  font:500 13.5px/1.3 var(--f-b);color:var(--mute);font-variant-numeric:tabular-nums;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.rc-chev{
-  flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
-  background:var(--chip);border:1px solid var(--line);color:var(--ink);
-}
-.rc-chev svg.i{width:18px;height:18px;transition:transform .2s ease}
-.route-card.open .rc-chev svg.i{transform:rotate(180deg)}
-.rc-start{
-  flex:none;height:48px;min-height:48px;padding:0 16px;border-radius:14px;display:inline-flex;align-items:center;gap:7px;
-  background:var(--brand);color:var(--brand-on);font:700 15px/1 var(--f-b);white-space:nowrap;
-  transition:filter .2s ease,transform .12s ease;
-}
-.rc-start:hover{filter:brightness(1.08)}
-.rc-start:active{transform:scale(.98)}
-.rc-start svg.i{width:18px;height:18px}
-.rc-body{
-  display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;border-top:1px solid var(--divider);min-height:0;
-}
 
 .divider{height:1px;background:var(--divider);flex:none}
 
@@ -134,34 +101,6 @@
 .btn-soft svg.i{width:18px;height:18px}
 .btn-soft:hover{background:color-mix(in srgb,var(--ink) 6%,var(--surface-2))}
 .btn-primary:active,.btn-soft:active{transform:scale(.98)}
-
-/* ---------- nearby card embedded in the expanded route card ---------- */
-.route-card .nearby-card{
-  position:static;width:auto;flex:none;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;
-  background:var(--surface-2);border:1px solid var(--line);box-shadow:none;color:var(--ink);
-}
-.route-card .nearby-head{min-height:58px;padding:0 6px 0 14px;gap:10px}
-.route-card .nearby-copy h2{margin:0;font:700 15px/1.25 var(--f-num);color:var(--ink)}
-.route-card .nearby-sub{font-size:13px;line-height:1.3;color:var(--mute)}
-.route-card .nearby-toggle{
-  flex:none;width:44px;height:44px;border-radius:50%;background:var(--chip);border:1px solid var(--line);
-  color:var(--ink);display:grid;place-items:center;transition:background-color .2s ease,border-color .2s ease;
-}
-.route-card .nearby-toggle:hover{background:var(--surface);border-color:var(--line-strong)}
-.route-card .nearby-toggle svg.i{width:22px;height:22px;transition:transform .2s ease}
-.route-card .nearby-toggle[aria-expanded="true"] svg.i{transform:rotate(180deg)}
-.route-card .nearby-body{
-  padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px;max-height:none;overflow:visible;
-  border-top:1px solid var(--divider);
-}
-.route-card .nearby-tabs{display:flex;flex-wrap:wrap;gap:6px}
-.route-card .ntab{
-  min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);
-  color:var(--ink);font:600 13.5px/1 var(--f-b);white-space:nowrap;transition:background-color .2s ease,border-color .2s ease;
-}
-.route-card .ntab:hover{background:var(--chip);border-color:var(--line-strong)}
-.route-card .ntab[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-on)}
-.route-card .ntab[aria-pressed="true"]:hover{filter:brightness(.94)}
 
 /* ---------- directions header controls: equal-width mode cells, ellipsis fields ---------- */
 .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:visible}
@@ -310,25 +249,23 @@
     padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;display:flex;
   }
   .app[data-view="explore"] .sheet #pane{display:contents}
-  /* Explore's handle is the discoverable drag/tap grip for the floating dock. */
-  .app[data-view="explore"] .sheet .handle{display:flex;pointer-events:auto}
-  .app[data-view="explore"] .whereto-card{
-    touch-action:none;
-    transition:padding .18s ease,min-height .18s ease,gap .18s ease;
-  }
+  /* Explore's dock drags from its card; the handle sits inside the card top edge. */
+  .app[data-view="explore"] .forecast-pill,
+  .app[data-view="explore"] .whereto-card{touch-action:none}
   .app[data-view="explore"] .whereto-hint,
   .app[data-view="explore"] .whereto-picks{
-    overflow:hidden;
     transition:max-height .18s ease,opacity .15s ease,margin .18s ease,visibility .18s ease;
   }
-  .app[data-view="explore"] .whereto-hint{max-height:60px}
-  .app[data-view="explore"] .whereto-picks{max-height:200px}
-  /* Collapsed explore dock: forecast pill + one slim Where-are-you-going row. */
-  .sheet[data-open="false"] .whereto-card{min-height:0;padding:2px 8px;gap:0}
-  .sheet[data-open="false"] .whereto-btn{white-space:nowrap}
-  .sheet[data-open="false"] .whereto-btn span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .sheet[data-open="false"] .whereto-hint,
-  .sheet[data-open="false"] .whereto-picks{max-height:0;opacity:0;margin:0;visibility:hidden;pointer-events:none}
+  .app[data-view="explore"] .whereto-hint{max-height:60px;overflow:hidden}
+  .app[data-view="explore"] .whereto-picks{max-height:220px}
+  /* Collapsed explore dock: handle, forecast, Where-to and the nearest shelter only. */
+  .sheet[data-open="false"] .whereto-hint{
+    max-height:0;opacity:0;padding-top:0;padding-bottom:0;margin:0;visibility:hidden;pointer-events:none;
+  }
+  .sheet[data-open="false"] .whereto-picks{margin-top:0}
+  .sheet[data-open="false"] .whereto-picks .sec{display:none}
+  .sheet[data-open="false"] .whereto-picks .list>.row:nth-child(n+2){display:none}
+  .sheet[data-open="false"] .whereto-picks .list>.row:first-child{border-bottom-color:transparent}
 
   /* Directions and place are draggable sheets driven by --sheetH on phones. */
   .app[data-view="dir"] .sheet,
@@ -361,17 +298,19 @@
 /* Short landscape phones: the dock goes side by side so the map controls still fit above it. */
 @media (max-width:767px) and (max-height:520px){
   .app[data-view="explore"] .dock{
-    display:grid;grid-template-columns:minmax(0,0.63fr) minmax(0,1fr);gap:8px;align-items:end;
+    display:grid;grid-template-columns:minmax(0,0.63fr) minmax(0,1fr);gap:2px 8px;align-items:start;
   }
+  .app[data-view="explore"] .dock .handle{grid-column:1/-1;justify-self:center}
   .app[data-view="explore"] .sheet[data-open="true"] .whereto-card{
     display:grid;grid-template-columns:minmax(0,0.8fr) minmax(0,1.2fr);
     grid-template-areas:"btn picks" "hint picks";align-content:center;gap:0 10px;
-    min-height:0;padding:8px 10px;
+    min-height:0;padding:4px 0 0;border-top:0;
   }
   .sheet[data-open="true"] .whereto-btn{grid-area:btn;min-height:44px;font-size:14px;line-height:1.2;gap:6px}
   .sheet[data-open="true"] .whereto-btn svg.i{width:18px;height:18px}
   .sheet[data-open="true"] .whereto-hint{grid-area:hint;font-size:12px;line-height:1.3}
   .sheet[data-open="true"] .whereto-picks{grid-area:picks;margin:0;min-width:0}
+  .sheet[data-open="true"] .whereto-picks .sec{display:none}
   .sheet[data-open="true"] .whereto-picks .list{flex-direction:row;gap:4px}
   .sheet[data-open="true"] .whereto-picks .list>.row{flex:1 1 0;min-width:0;min-height:44px;padding:4px;gap:6px}
   .sheet[data-open="true"] .whereto-card .row .r,
@@ -387,17 +326,17 @@
   .app[data-view="explore"] .sheet{display:contents}
 
   .dock{
-    position:absolute;z-index:7;left:20px;bottom:20px;width:min(400px,calc(100vw - 40px));
-    display:flex;flex-direction:column;gap:10px;max-height:calc(100% - 180px);pointer-events:none;
+    position:absolute;z-index:7;left:16px;bottom:16px;width:420px;max-width:calc(100% - 32px);
+    display:flex;flex-direction:column;gap:0;max-height:calc(100% - 180px);
+    padding:8px 10px 10px;pointer-events:auto;
   }
-  .dock>*{pointer-events:auto}
-  .forecast-pill{flex:none;padding:5px 6px 7px}
-  .fc-meta{font-size:12px;padding:0 10px}
-  .route-card{flex:0 1 auto;min-height:0;width:100%}
-  .rc-head{min-height:100px;padding:12px 14px 12px 16px;gap:12px}
-  .rc-spare{font-size:28px}
-  .rc-route{font-size:14px}
-  .route-card.open .rc-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .dock .handle{display:none}
+  .forecast-pill{flex:none;padding:0 0 2px}
+  .fc-meta{font-size:12px;padding:0 8px}
+  .whereto-card{padding-top:4px}
+  /* Short landscape tablets: the card scrolls inside the dock so Where-to stays visible. */
+  .dock .whereto-card{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .dock .whereto-card>*{flex:none}
 
   .app[data-view="place"] #pane,.app[data-view="dir"] #pane{
     position:absolute;z-index:11;left:20px;top:96px;width:392px;max-height:calc(100% - 116px);padding:16px 18px 18px;
@@ -409,50 +348,57 @@
   .navbot{left:20px;bottom:20px}
 }
 
+@media (min-width:768px) and (max-height:500px){
+  .dock .whereto-hint{display:none}
+}
+
+@media (min-width:1280px){
+  .dock{left:20px;bottom:20px;max-width:calc(100% - 40px)}
+}
+
 @media (prefers-reduced-motion:reduce){
-  .fc-seg button,.handle-bar,.rc-toggle,.rc-chev svg.i,.row,.act,.btn-primary,.btn-soft,.rc-start,.nearby-toggle svg.i,.route,.ctrl-btn,.mode,.toast,#stormTint,.go,.exit,.then,.whereto-card,.whereto-hint,.whereto-picks{transition:none}
+  .fc-seg button,.handle-bar,.row,.act,.btn-primary,.btn-soft,.nearby-toggle svg.i,.route,.ctrl-btn,.mode,.toast,#stormTint,.go,.exit,.then,.whereto-card,.whereto-hint,.whereto-picks{transition:none}
   .toast{transition:opacity .01s linear}
 }
 
 /* NO-ROUTE lane */
 .whereto-card{
-  display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;min-height:98px;
-  padding:12px 14px;border-radius:16px;overflow:hidden;color:var(--ink);
-  background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow);
+  display:flex;flex-direction:column;justify-content:flex-start;gap:0;min-width:0;min-height:0;
+  padding:3px 0 0;border-radius:0;overflow:visible;color:var(--ink);
+  background:none;border:0;border-top:1px solid var(--divider);box-shadow:none;
 }
 .whereto-btn{
-  display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 4px;border-radius:12px;
-  color:var(--ink);text-align:left;font:700 17px/1.25 var(--f-num);cursor:pointer;
+  display:flex;align-items:center;gap:10px;width:100%;height:44px;min-height:44px;padding:0 6px;border-radius:12px;
+  color:var(--ink);text-align:left;font:700 16px/1.25 var(--f-num);cursor:pointer;
   transition:background-color .2s ease,transform .12s ease;
 }
 .whereto-btn:hover{background:var(--soft-bg)}
 .whereto-btn:active{transform:scale(.99)}
 .whereto-btn svg.i{width:22px;height:22px;color:var(--brand-ink)}
-.whereto-hint{margin:0;padding:0 4px;font:500 12.5px/1.35 var(--f-b);color:var(--mute)}
-@media (min-width:768px){
-  .whereto-card{min-height:102px;padding:14px 16px}
-}
+.whereto-btn span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.whereto-hint{margin:0;padding:0 6px 4px;font:500 12.5px/1.35 var(--f-b);color:var(--mute);overflow:hidden;max-height:60px}
 @media (prefers-reduced-motion:reduce){
   .whereto-btn{transition:none}
 }
 
 /* PICKS lane */
 .whereto-picks{display:flex;flex-direction:column;gap:2px;min-width:0;margin-top:2px}
-.whereto-picks .sec{margin:0;padding:0 4px}
-.whereto-card .row{
-  min-height:44px;margin:0;width:100%;padding:4px 6px;gap:9px;border-radius:10px;
+.whereto-picks .sec{
+  margin:0;padding:0 6px;font-family:var(--f-b);font-size:12px;font-weight:700;line-height:1.3;
+  letter-spacing:0;text-transform:none;color:var(--mute);
 }
+.whereto-card .row{
+  min-height:44px;margin:0;width:100%;padding:4px 6px;gap:9px;border-radius:12px;
+}
+.whereto-card .row:focus-visible{outline-offset:-2px}
 .whereto-card .row>span:nth-child(2){flex:1;min-width:0}
-.whereto-card .row .ic{width:32px;height:32px;border-radius:9px}
+.whereto-card .row .ic{width:32px;height:32px;border-radius:10px}
+.whereto-card .row.nearest .ic{background:var(--safe-soft);color:var(--safe-icon)}
 .whereto-card .row .ic svg.i{width:17px;height:17px}
 .whereto-card .row .t{font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.whereto-card .row .m{font-size:11.5px;line-height:1.2;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whereto-card .row .m{font-size:12px;line-height:1.25;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .whereto-card .row .r{font-size:12.5px;line-height:1.2}
-@media (max-width:767px){
-  /* Three 44px rows push the card past ~210px on phones; keep two. */
-  .whereto-picks .list>.row:nth-child(3){display:none}
-}
 @media (min-width:768px){
-  /* Keep the toast clear of the taller bottom-left dock. */
+  /* Keep the toast clear of the bottom-left dock. */
   .app[data-view="explore"] .toast{left:calc(50% + 210px)}
 }

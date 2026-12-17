@@ -19,9 +19,7 @@ interface SheetOptions {
 export function useBottomSheet({ appRef, wide, onToggleDrawer }: SheetOptions) {
   const [sheetPx, setSheetPx] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const [expanded, setExpanded] = useState(
-    () => typeof window === 'undefined' || window.innerWidth >= 768 || window.innerHeight >= 720,
-  );
+  const [expanded, setExpanded] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768);
   const heightRef = useRef(0);
   const viewRef = useRef<View>('explore');
   const drag = useRef({
