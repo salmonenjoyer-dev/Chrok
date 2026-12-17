@@ -39,7 +39,7 @@
 
 /* ---------- forecast segment ---------- */
 .forecast-pill{
-  display:flex;flex-direction:column;gap:2px;padding:0 0 2px;border-radius:0;color:var(--ink);flex:none;
+  display:flex;flex-direction:column;gap:6px;padding:0 0 8px;border-radius:0;color:var(--ink);flex:none;
   background:none;border:0;box-shadow:none;
 }
 .fc-seg{display:flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:var(--track)}
@@ -331,7 +331,7 @@
     padding:8px 10px 10px;pointer-events:auto;
   }
   .dock .handle{display:none}
-  .forecast-pill{flex:none;padding:0 0 2px}
+  .forecast-pill{flex:none;padding:0 0 8px}
   .fc-meta{font-size:12px;padding:0 8px}
   .whereto-card{padding-top:4px}
   /* Short landscape tablets: the card scrolls inside the dock so Where-to stays visible. */
