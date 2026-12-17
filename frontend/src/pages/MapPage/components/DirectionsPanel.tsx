@@ -4,7 +4,6 @@ import { spots } from '../../../services/floodData';
 import type { RouteKind, RouteModel } from '../../../types';
 import { useView } from '../ViewContext';
 import { ForecastSegment } from './ForecastSegment';
-import { useSheetHeightVar } from './PlacePanel';
 
 const DEPTH = { safe: 'var(--depth-dry)', watch: 'var(--depth-watch)', avoid: 'var(--depth-flooded)' } as const;
 
@@ -45,7 +44,6 @@ function RouteCard({ route, kind, selected, onSelect }: { route: RouteModel; kin
 /** The directions panel: forecast selector, both route cards, and Start. */
 export function DirectionsPanel({ route, selected, onSelectRoute, onSelectStep, onStart }: DirectionsPanelProps) {
   const { copy } = useView();
-  useSheetHeightVar();
   return (
     <>
       <ForecastSegment onSelect={onSelectStep} />

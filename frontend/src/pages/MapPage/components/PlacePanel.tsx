@@ -1,4 +1,3 @@
-import { useLayoutEffect } from 'react';
 import { Icon } from '../../../components/Icon';
 import { forecastLabel, levelOf } from '../../../lib/floodRisk';
 import { distanceMeters } from '../../../lib/geometry';
@@ -34,30 +33,10 @@ function nearestSpot(record: PlaceRecord): FloodSpot {
   return best;
 }
 
-/** Phone: mirror the content-fitted sheet height so the attribution can sit just above it. */
-export function useSheetHeightVar() {
-  useLayoutEffect(() => {
-    if (innerWidth >= 768) return undefined;
-    const sheet = document.getElementById('sheet');
-    const app = document.getElementById('app');
-    if (!sheet || !app) return undefined;
-    const report = () => app.style.setProperty('--sheetHActual', `${Math.round(sheet.getBoundingClientRect().height)}px`);
-    report();
-    if (typeof ResizeObserver === 'undefined') return () => app.style.removeProperty('--sheetHActual');
-    const observer = new ResizeObserver(report);
-    observer.observe(sheet);
-    return () => {
-      observer.disconnect();
-      app.style.removeProperty('--sheetHActual');
-    };
-  }, []);
-}
-
 /** Place detail: title, flood status, actions, and the 4-step depth forecast. */
 export function PlacePanel({ target, saved, alertsOn, onDirections, onStart, onSave, onAlert, onShare, onSelectStep }: PlacePanelProps) {
   const view = useView();
   const { copy, step } = view;
-  useSheetHeightVar();
   const record = view.resolve(target);
   const kind = target.kind;
   const spot = kind === 's' ? (record as FloodSpot) : nearestSpot(record);

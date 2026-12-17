@@ -1,3 +1,4 @@
+import type { HTMLAttributes } from 'react';
 import { Icon } from '../../../components/Icon';
 import { FORECAST_STEPS, forecastLabel } from '../../../lib/floodRisk';
 import { nearestShelter, spots } from '../../../services/floodData';
@@ -9,12 +10,13 @@ interface ClearancePanelProps {
   onSelectStep: (step: number) => void;
   onOpenDestination: () => void;
   onOpenPick: (ref: Ref) => void;
+  dragProps: HTMLAttributes<HTMLElement>;
 }
 
 const QUICK_PICKS: Ref[] = [nearestShelter(), { kind: 'p', i: 1 }, { kind: 'p', i: 2 }];
 
 /** Forecast pill and the Where-to card with one-tap suggestions. */
-export function ClearancePanel({ onSelectStep, onOpenDestination, onOpenPick }: ClearancePanelProps) {
+export function ClearancePanel({ onSelectStep, onOpenDestination, onOpenPick, dragProps }: ClearancePanelProps) {
   const view = useView();
   const { copy, step } = view;
   const sheltersFlooding = spots.filter((spot) => spot.d[2] >= 25).length;
@@ -41,7 +43,7 @@ export function ClearancePanel({ onSelectStep, onOpenDestination, onOpenPick }: 
         </div>
       </section>
 
-      <section className="route-card whereto-card" data-tour="route">
+      <section className="route-card whereto-card" data-tour="route" {...dragProps}>
         <button className="whereto-btn" type="button" onClick={onOpenDestination}>
           <Icon name="search" />
           <span>{copy.whereGoing}</span>

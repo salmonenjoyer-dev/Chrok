@@ -18,6 +18,7 @@ import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
 import { Tour } from './components/Tour';
 import { VehicleChips } from './components/VehicleChips';
+import { usePhoneLayout } from '../../hooks/usePhoneLayout';
 import { useDashboard } from './useDashboard';
 import { ViewProvider } from './ViewContext';
 
@@ -31,6 +32,13 @@ export function MapPage() {
   const searching = view === 'search';
   const navigating = view === 'nav';
   const sheetRef = useRef<HTMLDivElement>(null);
+  const phone = usePhoneLayout({
+    active: !searching && !navigating,
+    explore: view === 'explore',
+    expanded: sheet.expanded,
+    setExpanded: sheet.setExpanded,
+    sheetPx: sheet.sheetPx,
+  });
 
   /* Explore sizes the sheet to its floating pieces; feed that height back to map padding and CSS vars. */
   useEffect(() => {
@@ -38,11 +46,16 @@ export function MapPage() {
     if (!element || state.view !== 'explore') return undefined;
     const report = () => sheet.setMeasuredHeight(element.getBoundingClientRect().height);
     report();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(report);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [state.view, sheet.setMeasuredHeight]);
+    element.addEventListener('transitionend', report);
+    const timer = window.setTimeout(report, 240);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(report);
+    observer?.observe(element);
+    return () => {
+      window.clearTimeout(timer);
+      element.removeEventListener('transitionend', report);
+      observer?.disconnect();
+    };
+  }, [state.view, sheet.expanded, sheet.setMeasuredHeight]);
 
   const appStyle = {
     ...viewport.cssVars,
@@ -60,6 +73,7 @@ export function MapPage() {
         style={appStyle}
         data-drawer={state.drawerOpen ? 'open' : 'closed'}
         data-view={view}
+        data-stack={phone.stackLayout}
       >
         <div
           id="map"
@@ -112,6 +126,9 @@ export function MapPage() {
           onResetCompass={commands.resetCompass}
           onLocate={commands.locate}
           onReport={commands.reportFlood}
+          stackLayout={phone.stackLayout}
+          legendHidden={phone.hideLegend}
+          attrHidden={phone.hideAttr}
         />
 
         <div
@@ -121,7 +138,14 @@ export function MapPage() {
           hidden={searching || navigating}
           data-open={sheet.expanded ? 'true' : 'false'}
         >
-          <button className="handle" id="handle" type="button" aria-label={copy.expand} {...sheet.handleProps}>
+          <button
+            className="handle"
+            id="handle"
+            type="button"
+            aria-label={view === 'explore' && sheet.expanded ? copy.collapse : copy.expand}
+            aria-expanded={view === 'explore' ? sheet.expanded : undefined}
+            {...sheet.handleProps}
+          >
             <span className="handle-bar" aria-hidden="true" />
           </button>
           <div className="pane glass" id="pane">
@@ -130,6 +154,7 @@ export function MapPage() {
                 onSelectStep={(step) => commands.selectStep(step, false)}
                 onOpenDestination={commands.openDestinationSearch}
                 onOpenPick={commands.openDirections}
+                dragProps={sheet.exploreCardProps}
               />
             )}
             {view === 'place' && state.cur && (

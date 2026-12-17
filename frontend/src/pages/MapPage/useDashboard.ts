@@ -177,7 +177,7 @@ export function useDashboard() {
       const view = stateRef.current.view;
       if (view === 'search' || view === 'nav') return;
       if (view === 'explore') sheet.setHeight(Math.round(nextHeight * 0.465));
-      else sheet.setHeight(sheet.snapPoints(view)[view === 'dir' ? 1 : 0]);
+      else sheet.setHeight(sheet.snapPoints(view)[view === 'dir' ? ((nextHeight < 520 && !viewport.isWide()) ? 0 : 1) : 0]);
     });
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -204,6 +204,8 @@ export function useDashboard() {
   /* ---------- commands ---------- */
   const snap = (view: View, index: number) => sheet.snapPoints(view)[index];
   const wideNow = () => viewport.isWide();
+  /* Short landscape phones open directions on the peek snap so the controls still fit. */
+  const dirSnap = () => ((appRef.current?.clientHeight ?? innerHeight) < 520 && !wideNow() ? 0 : 1);
 
   const commands = {
     openPlace(ref: Ref) {
@@ -222,7 +224,7 @@ export function useDashboard() {
       const route = routeService.buildRoute(ref);
       dispatch({ type: 'openDirections', ref, route, wide: wideNow() });
       /* Route cards and Start must be visible immediately on phones. */
-      sheet.setHeight(snap('dir', 1));
+      sheet.setHeight(snap('dir', dirSnap()));
       afterCommit(() => map()?.flyRoute(route));
       return route;
     },
@@ -249,7 +251,7 @@ export function useDashboard() {
     exitNavigation() {
       nav.current = { path: null, progress: 0, arrived: false };
       dispatch({ type: 'exitNavigation', wide: wideNow() });
-      sheet.setHeight(snap('dir', 1));
+      sheet.setHeight(snap('dir', dirSnap()));
       afterCommit(() => map()?.flyRoute(stateRef.current.R));
     },
 

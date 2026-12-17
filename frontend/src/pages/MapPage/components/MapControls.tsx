@@ -3,6 +3,7 @@ import { Icon } from '../../../components/Icon';
 import { COMPASS_SVG } from '../../../components/icons';
 import type { IconName } from '../../../components/icons';
 import { MAP_ATTRIBUTION } from '../../../lib/map/constants';
+import type { StackLayout } from '../../../hooks/usePhoneLayout';
 import type { AppState, LayerName } from '../../../types';
 import { useView } from '../ViewContext';
 
@@ -22,6 +23,9 @@ interface MapControlsProps {
   onResetCompass: () => void;
   onLocate: () => void;
   onReport?: () => void;
+  stackLayout?: StackLayout;
+  legendHidden?: boolean;
+  attrHidden?: boolean;
 }
 
 /** Collapsible flood-depth legend, right-hand control stack, layers popover, and map attribution. */
@@ -37,10 +41,27 @@ export function MapControls(props: MapControlsProps) {
   );
   const legendRef = useRef<HTMLDivElement>(null);
   const [attrOpen, setAttrOpen] = useState(false);
+  const attrRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setAttrOpen(false);
   }, [state.view]);
+
+  useEffect(() => {
+    if (!attrOpen) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!attrRef.current?.contains(event.target as Node)) setAttrOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAttrOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [attrOpen]);
 
   /* Phone legend is a popover: outside taps (including the map) and Escape dismiss it. */
   useEffect(() => {
@@ -74,6 +95,7 @@ export function MapControls(props: MapControlsProps) {
         hidden={searching || navigating}
         role="group"
         aria-label={copy.floodDepth}
+        style={props.legendHidden ? { visibility: 'hidden' } : undefined}
       >
         <button
           className="legend-toggle"
@@ -107,7 +129,12 @@ export function MapControls(props: MapControlsProps) {
         </div>
       </div>
 
-      <div className="ctrl-stack" id="ctrlStack" hidden={searching || navigating}>
+      <div
+        className="ctrl-stack"
+        id="ctrlStack"
+        hidden={searching || navigating || props.stackLayout === 'none'}
+        data-layout={props.stackLayout === 'grid' || props.stackLayout === 'row' ? props.stackLayout : undefined}
+      >
         <button
           className="ctrl-btn"
           id="layBtn"
@@ -200,30 +227,23 @@ export function MapControls(props: MapControlsProps) {
         </button>
       </div>
 
-      <div
-        className={`attr${attrOpen ? ' open' : ''}`}
-        id="attr"
-        hidden={navigating || props.mapFailed}
-        role="button"
-        tabIndex={0}
-        aria-expanded={attrOpen}
-        aria-label={copy.attribution}
-        onClick={(event) => {
-          if ((event.target as HTMLElement).closest('a')) return;
-          if (attrOpen) {
-            setAttrOpen(false);
-            event.currentTarget.blur();
-          } else {
-            setAttrOpen(true);
-          }
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter' && event.key !== ' ') return;
-          event.preventDefault();
-          setAttrOpen((open) => !open);
-        }}
-        dangerouslySetInnerHTML={{ __html: MAP_ATTRIBUTION }}
-      />
+      <div className="attr" id="attr" ref={attrRef} hidden={navigating || props.mapFailed}
+        style={props.attrHidden ? { visibility: 'hidden' } : undefined}
+      >
+        <button
+          className="attr-btn"
+          id="attrToggle"
+          type="button"
+          aria-label={copy.attribution}
+          title={copy.attribution}
+          aria-expanded={attrOpen}
+          aria-controls="attrPanel"
+          onClick={() => setAttrOpen((open) => !open)}
+        >
+          ©
+        </button>
+        <div className="attr-panel" id="attrPanel" hidden={!attrOpen} dangerouslySetInnerHTML={{ __html: MAP_ATTRIBUTION }} />
+      </div>
     </>
   );
 }

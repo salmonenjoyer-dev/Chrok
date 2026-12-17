@@ -210,10 +210,22 @@
 .layers .lay.compass-row .sq svg{width:24px;height:24px;display:block;stroke:none;filter:grayscale(1)}
 
 .attr{
-  position:absolute;z-index:3;left:20px;bottom:272px;max-width:280px;padding:3px 10px;border-radius:10px;
-  background:var(--surface);border:1px solid var(--line);font-size:10.5px;line-height:1.4;color:var(--mute);pointer-events:none;
+  position:absolute;z-index:4;left:436px;bottom:20px;
+  display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px;pointer-events:none;
 }
-.attr a{color:inherit;text-decoration:underline;text-underline-offset:2px;pointer-events:auto}
+.attr-btn{
+  position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow);color:var(--ink);
+  font:700 17px/1 var(--f-num);pointer-events:auto;transition:background-color .2s ease,border-color .2s ease;
+}
+.attr-btn::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+.attr-btn:hover{background:var(--surface-2);border-color:var(--line-strong)}
+.attr-panel{
+  pointer-events:auto;max-width:min(280px,calc(100vw - 436px - 92px));
+  padding:6px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);
+  box-shadow:var(--glass-shadow);font-size:12px;line-height:1.45;color:var(--mute);
+}
+.attr-panel a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 
 /* ---------- search results panel ---------- */
 .spanel{

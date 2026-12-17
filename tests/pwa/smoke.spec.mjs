@@ -208,3 +208,76 @@ test('first quick pick opens directions with a route card', async ({ page }) => 
   await expect(page.locator('#go')).toBeVisible();
   await expect(page.locator('.whereto-card')).toHaveCount(0);
 });
+
+test('map credit is a collapsed © button that toggles', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
+  await login(page);
+
+  const toggle = page.locator('#attrToggle');
+  await expect(toggle).toHaveText('©');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#attrPanel a')).toHaveCount(2);
+  await expect(page.locator('#attrPanel a').first()).toBeHidden();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#attrPanel a').first()).toBeVisible();
+  await expect(page.locator('#attrPanel a').last()).toBeVisible();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#attrPanel a').first()).toBeHidden();
+});
+
+test('phone: control stack never overlaps the bottom dock', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
+  for (const [width, height] of [[360, 640], [412, 780]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+    const boxes = await page.evaluate(() => {
+      const rect = (selector) => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+        return box ? { left: box.left, right: box.right, top: box.top, bottom: box.bottom } : null;
+      };
+      return { stack: rect('#ctrlStack'), sheet: rect('#sheet'), chips: rect('#chips') };
+    });
+    expect(boxes.stack, 'control stack is rendered').not.toBeNull();
+    expect(boxes.sheet, 'bottom dock is rendered').not.toBeNull();
+    expect(boxes.chips, 'vehicle chips are rendered').not.toBeNull();
+    const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    expect(intersects(boxes.stack, boxes.sheet), `stack intersects sheet at ${width}x${height}`).toBe(false);
+    expect(intersects(boxes.stack, boxes.chips), `stack intersects chips at ${width}x${height}`).toBe(false);
+  }
+});
+
+test('phone: directions sheet drags to full height', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await page.locator('.whereto-picks .row').first().click();
+  await expect(page.locator('#pane .route')).toHaveCount(2);
+  await expect(page.locator('#go')).toBeVisible();
+
+  const handle = await page.locator('#handle').boundingBox();
+  expect(handle, 'sheet handle is visible').not.toBeNull();
+  const center = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
+  const sheetHeight = async () => (await page.locator('#sheet').boundingBox()).height;
+
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.down();
+  await page.mouse.move(center.x, center.y - 400, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(sheetHeight).toBeGreaterThan(844 * 0.7);
+  const grown = await sheetHeight();
+
+  const handleAgain = await page.locator('#handle').boundingBox();
+  const centerAgain = { x: handleAgain.x + handleAgain.width / 2, y: handleAgain.y + handleAgain.height / 2 };
+  await page.mouse.move(centerAgain.x, centerAgain.y);
+  await page.mouse.down();
+  await page.mouse.move(centerAgain.x, centerAgain.y + 400, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(sheetHeight).toBeLessThan(grown);
+});

@@ -66,31 +66,37 @@
   }
   .legend-head{display:block;margin:0 0 2px;font:700 11px/1.2 var(--f-num);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 
-  .ctrl-stack{right:12px}
-  /* right edge = stack left edge - 8px (12px inset + 60px stack + 8px gap) */
+  /* Directions header fills the top-right corner on phones; keep the legend out of its way. */
+  .app[data-view="dir"] .legend{display:none}
+  /* Bottom-anchored above the sheet; compact layouts kick in when height is tight. */
+  .ctrl-stack{
+    right:12px;top:auto;transform:none;
+    bottom:calc(var(--sheetH,392px) + 12px);
+  }
+  .ctrl-stack[data-layout="grid"]{display:grid;grid-template-columns:repeat(2,44px);gap:4px;padding:4px}
+  .ctrl-stack[data-layout="row"]{display:grid;grid-template-columns:repeat(4,44px);gap:4px;padding:4px}
+  .ctrl-stack[data-layout="grid"] .ctrl-btn,
+  .ctrl-stack[data-layout="row"] .ctrl-btn{width:44px;height:44px;border-radius:10px}
+  .ctrl-stack[data-layout="grid"] .ctrl-btn svg.i,
+  .ctrl-stack[data-layout="row"] .ctrl-btn svg.i{width:20px;height:20px}
+  .ctrl-stack[data-layout="grid"] .ctrl-sep,
+  .ctrl-stack[data-layout="row"] .ctrl-sep{display:none}
+  /* right edge = stack left edge - 8px (12px inset + stack width + 8px gap) */
   .layers{
     right:80px;width:min(300px,calc(100% - 92px));max-height:calc(100% - 252px);overflow-y:auto;overscroll-behavior:contain;
     padding:8px;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border-radius:14px;
   }
+  .app[data-stack="grid"] .layers{right:122px;width:min(300px,calc(100% - 134px))}
+  .app[data-stack="row"] .layers{
+    right:12px;top:auto;transform:none;bottom:calc(var(--sheetH,392px) + 12px + 54px + 8px);
+    width:min(300px,calc(100% - 24px));max-height:calc(100% - 20px);
+  }
   .layers .lay{gap:5px}
   .layers .lay .sq{width:42px;height:42px;border-radius:11px}
   .layers .lay.trow,.layers .lay.compass-row{grid-column:1/-1}
-  /* Attribution: compact (i) credit above the sheet; expands on hover/focus to show links. */
-  .attr{
-    left:12px;bottom:calc(var(--sheetHActual,var(--sheetH,392px)) + 12px);
-    width:28px;height:28px;max-width:none;padding:0;border-radius:50%;overflow:hidden;
-    display:flex;align-items:center;justify-content:center;
-    font-size:0;line-height:0;white-space:nowrap;pointer-events:auto;cursor:pointer;box-shadow:var(--glass-shadow);
-  }
-  .attr::before{content:"i";font:700 13px/1 var(--f-num);color:var(--ink)}
-  .attr.open,.attr:has(a:focus){
-    width:auto;height:auto;max-width:calc(100% - 24px);padding:4px 9px;border-radius:10px;
-    display:block;font-size:10px;line-height:1.4;color:var(--mute);cursor:default;overflow:visible;
-  }
-  .attr.open::before,.attr:has(a:focus)::before{content:none}
-  .attr:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-  .attr a{pointer-events:none}
-  .attr.open a,.attr:has(a:focus) a{pointer-events:auto}
+  /* Attribution sits above the sheet, clear of the right-hand control stack. */
+  .attr{left:12px;bottom:calc(var(--sheetH,392px) + 12px)}
+  .attr-panel{max-width:calc(100vw - 96px)}
   .layers .lay.trow{padding:5px 8px;gap:8px}
   .layers .lay.trow .sq{width:36px;height:36px}
   .layers .lay.compass-row{padding:4px 8px;gap:8px}
@@ -104,15 +110,18 @@
   .navbot{left:8px;right:8px;width:auto;bottom:0;border-radius:14px 14px 0 0;border-bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px))}
   .recenter{bottom:calc(110px + env(safe-area-inset-bottom,0px))}
   .toast{bottom:calc(var(--sheetH,392px) + 14px);left:12px;right:12px;max-width:calc(100% - 24px);width:max-content;margin-inline:auto;transform:none;font-size:12px;padding:10px 14px}
-}
-
-@media (max-width:767px) and (hover:hover){
-  .attr:hover{
-    width:auto;height:auto;max-width:calc(100% - 24px);padding:4px 9px;border-radius:10px;
-    display:block;font-size:10px;line-height:1.4;color:var(--mute);cursor:default;overflow:visible;
-  }
-  .attr:hover::before{content:none}
-  .attr:hover a{pointer-events:auto}
+  /* Phone labels stay at 12px minimum; tablet/desktop keep their existing type scale. */
+  .app .sec,.app .spanel .sec,.app .nearby-card .sec,.app .note,.app .bar,.app .route .eta small,
+  .app .whereto-card .row .m,.app .field-from,.app .legend-head,.app .attr-panel,
+  .app .route-bub small,.app .layers .lay,.app .layers .lay.trow .tx small{font-size:12px}
 }
 
 .app[data-view="nav"] .top,.app[data-view="nav"] .chips{display:none}
+
+@media (max-width:767px) and (max-height:520px){
+  /* Short landscape: the directions header becomes one compact row so the sheet and controls fit. */
+  .dir-top{flex-direction:row;align-items:center;gap:8px;padding:6px 10px}
+  .dir-top .dir-row{flex:1 1 42%;min-width:0}
+  .dir-top .modes{flex:1 1 58%;min-width:0}
+  .dir-top .mode{padding:0 4px;gap:3px;font-size:12px}
+}
