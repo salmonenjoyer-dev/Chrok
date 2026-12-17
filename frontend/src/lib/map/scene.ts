@@ -84,9 +84,9 @@ export function createScene(env: SceneEnv) {
           `<span class="flood-lbl ${level}" style="--c:${color};${ring}">${iconSvg(level === 'safe' ? 'check' : 'warn')}<span>${depth} cm</span></span>`,
           {
             click: () => env.callbacks.openPlace({ kind: 's', i: index }),
-            title: `${env.nameOf(spot)} · ${depth} cm`,
+            title: `${env.nameOf(spot)}, ${depth} cm, ${copy[level]}`,
             offset: atDestination ? [-58, 0] : undefined,
-            z: 200 + index,
+            z: 600 + index,
           },
         );
       });
@@ -100,7 +100,7 @@ export function createScene(env: SceneEnv) {
         markers.add(place.p, `<span class="map-pin place${selected ? ' on' : ''}">${iconSvg('pin')}</span>`, {
           click: () => env.callbacks.openPlace({ kind: 'p', i: index }),
           title: env.nameOf(place),
-          z: 320 + index,
+          z: 300 + index,
         });
       });
     }
@@ -114,7 +114,7 @@ export function createScene(env: SceneEnv) {
         markers.add(
           shelter.p,
           `<span class="map-pin${selected ? ' on' : ''}" style="--c:${SHELTER_COLORS[shelter.ty]}">${iconSvg(SHICON[shelter.ty] as 'mall' | 'fuel' | 'market')}</span>`,
-          { click: () => env.callbacks.openPlace({ kind: 'h', i: index }), title: env.nameOf(shelter), z: 340 + index },
+          { click: () => env.callbacks.openPlace({ kind: 'h', i: index }), title: env.nameOf(shelter), z: 400 + index },
         );
       });
     }
@@ -129,7 +129,7 @@ export function createScene(env: SceneEnv) {
           markers.add(
             routeMidpoint(route[kind]),
             `<button class="route-bub${kind === sel ? ' on' : ''}" style="--c:${tone}" aria-pressed="${kind === sel}" aria-label="${label}, ${minutes} ${copy.min}"><b>${minutes} ${copy.min}</b><small>${copy[levelOf(water)]}</small></button>`,
-            { click: () => env.callbacks.selectRoute(kind), title: label, offset: [0, -12], z: 520 },
+            { click: () => env.callbacks.selectRoute(kind), title: label, offset: [0, -12], z: 800, along: route[kind] },
           );
         });
       }
