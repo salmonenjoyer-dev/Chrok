@@ -15,7 +15,7 @@
      survives releases so offline map coverage is not wiped by a deploy, and
      is trimmed to MAP_MAX_ENTRIES, oldest first. */
 const PREFIX = 'chrok-';
-const SHELL = 'chrok-shell-ab985bee999c';
+const SHELL = 'chrok-shell-375b5b09a43e';
 const MAP = 'chrok-map-v1';
 const MAP_MAX_ENTRIES = 2000;
 const NAV_TIMEOUT_MS = 3000;
@@ -23,7 +23,7 @@ const NAV_TIMEOUT_MS = 3000;
 /* The complete local app shell, injected by the Vite build. EVERY built asset
    is mandatory: if any of them fails to cache the install is rejected, so the
    previously working worker (and its complete cache) stays in control. */
-const PRECACHE = ["./","./assets/MapPage-cYtu02vD.js","./assets/index-B8GzecWK.js","./assets/index-BFQDZurO.css","./assets/rolldown-runtime-Dl_DZoUm.js","./fonts/OFL-Inter.txt","./fonts/OFL-KantumruyPro.txt","./fonts/OFL-SpaceGrotesk.txt","./fonts/inter-latin.woff2","./fonts/kantumruy-pro-khmer.woff2","./fonts/kantumruy-pro-latin.woff2","./fonts/space-grotesk-latin.woff2","./icon-180.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./index.html","./manifest.webmanifest","./sw.js"];
+const PRECACHE = ["./","./assets/MapPage-CsF4tnD2.js","./assets/index-BFQDZurO.css","./assets/index-D_Zx9jS7.js","./assets/rolldown-runtime-Dl_DZoUm.js","./fonts/OFL-Inter.txt","./fonts/OFL-KantumruyPro.txt","./fonts/OFL-SpaceGrotesk.txt","./fonts/inter-latin.woff2","./fonts/kantumruy-pro-khmer.woff2","./fonts/kantumruy-pro-latin.woff2","./fonts/space-grotesk-latin.woff2","./icon-180.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./index.html","./manifest.webmanifest","./sw.js"];
 
 /* The two OpenFreeMap styles are tiny and optional: a transient failure must
    not block the shell install. If they are cached, the map boots offline too. */
@@ -168,11 +168,12 @@ const cachedPage = async (request) =>
 
 /* Navigations are network-first so a deploy that only changes index.html
    reaches users on their next load. If the network has not answered within
-   NAV_TIMEOUT_MS (or fails), the cached page is served; a late network answer
-   still refreshes the cache for next time. */
+   NAV_TIMEOUT_MS, fails, or returns a 5xx error page, the cached page is
+   served; with no cache a 5xx is passed through. A late network answer still
+   refreshes the cache for next time. */
 function navigationResponse(request, event) {
   const network = fetch(request).then(async (response) => {
-    await putIfCacheable(SHELL, request, response);
+    if (response.status < 500) await putIfCacheable(SHELL, request, response);
     return response;
   });
   event.waitUntil(network.catch(() => null));
@@ -190,12 +191,18 @@ function navigationResponse(request, event) {
     };
     const timer = setTimeout(fallback, NAV_TIMEOUT_MS);
     network.then(
-      (response) => {
+      async (response) => {
         clearTimeout(timer);
-        if (!settled) {
+        if (settled) return;
+        if (response.status >= 500) {
+          await fallback();
+          if (settled) return;
           settled = true;
           resolve(response);
+          return;
         }
+        settled = true;
+        resolve(response);
       },
       async (error) => {
         clearTimeout(timer);
