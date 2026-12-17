@@ -6,7 +6,7 @@ import authCss from '../../styles/auth.css?inline';
 import { Brand } from './components/Brand';
 import { HeroBanner } from './components/HeroBanner';
 import { GoogleDialog } from './components/GoogleDialog';
-import { AuthCopyContext, authCopyFor } from './copy';
+import { AuthCopyContext } from './copy';
 import { ForgotScreen } from './screens/ForgotScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { RegisterScreen } from './screens/RegisterScreen';
@@ -26,7 +26,7 @@ function maskEmail(email: string): string {
 export function LoginPage() {
   const lang = getPreference('lang', 'en') === 'km' ? 'km' : 'en';
   const pageCopy = copyFor(lang);
-  const copy = authCopyFor(lang, pageCopy.auth);
+  const copy = pageCopy.auth;
   const screen = useAuthScreen(copy.titles);
   const { isDark } = useTheme();
   const [googleOpen, setGoogleOpen] = useState(false);

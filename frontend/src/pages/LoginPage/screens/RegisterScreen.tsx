@@ -107,10 +107,12 @@ export function RegisterScreen({ active, onGoogle, onLegal }: RegisterScreenProp
               {copy.register.termsLink}
             </button>
             <span>{copy.register.and}</span>
-            <button type="button" className="inline-link" onClick={() => onLegal(copy.register.privacy)}>
-              {copy.register.privacy}
-            </button>
-            <span>{copy.register.period}</span>
+            <span className="nowrap">
+              <button type="button" className="inline-link" onClick={() => onLegal(copy.register.privacy)}>
+                {copy.register.privacy}
+              </button>
+              {copy.register.period}
+            </span>
           </p>
         </div>
         <span className="field-message standalone" id="termsMsg">
