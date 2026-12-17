@@ -30,7 +30,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .maplibregl-ctrl-attrib{display:none!important}
 .maplibregl-marker{will-change:transform}
 .chk-marker{line-height:0;pointer-events:auto}
-.chk-marker[role="button"]{min-width:44px;min-height:44px;display:grid;place-items:center}
+.chk-marker.hit{min-width:44px;min-height:44px;display:grid;place-items:center}
 #stormTint{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(115% 85% at 50% -8%,color-mix(in srgb,var(--crimson) 62%,transparent),transparent 62%);transition:opacity .55s ease}
 
 .map-fallback{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:32px;text-align:center;font-weight:600;color:var(--mute);pointer-events:none;background:var(--bg)}
@@ -49,13 +49,17 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .flood-lbl svg.i{width:14px;height:14px;stroke-width:3}
 .flood-lbl.safe{background:var(--glass-gradient);border-color:var(--glass-border);box-shadow:var(--glass-shadow);color:var(--ink)}
 .flood-lbl.safe svg.i{color:var(--safe-icon)}
-.flood-lbl.watch{background:var(--warn-soft);color:var(--warn-ink)}
-.flood-lbl.avoid{background:var(--danger-soft);color:var(--danger-ink)}
+.flood-lbl.watch{background:var(--warn-soft);color:#5e2d03}
+.flood-lbl.avoid{background:var(--danger-soft);color:#8a0f0f}
 .flood-lbl.avoid svg.i{color:var(--danger-icon)}
+/* Light-mode badge inks are darker than the shared tokens to clear 7:1; dark mode keeps the tokens. */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .flood-lbl.watch{color:var(--warn-ink)}:root:not([data-theme="light"]) .flood-lbl.avoid{color:var(--danger-ink)}}
+:root[data-theme="dark"] .flood-lbl.watch{color:var(--warn-ink)}
+:root[data-theme="dark"] .flood-lbl.avoid{color:var(--danger-ink)}
 .flood-lbl b{font-weight:700}
 .route-bub{pointer-events:auto;display:block;font:700 12px/1.2 var(--font);border-radius:10px;padding:4px 8px;border:2px solid var(--c);background:var(--gsolid);color:var(--ink);white-space:nowrap;box-shadow:0 4px 12px -4px var(--gsh)}
 .route-bub.on{background:var(--c);color:#fff}
-.route-bub small{display:block;font-weight:500;font-size:10px;opacity:.85;margin-top:1px}
+.route-bub small{display:block;font-weight:500;font-size:12px;opacity:.85;margin-top:1px}
 .dest-pin{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#EA4335;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.45)}
 .dest-pin svg.i{width:16px;height:16px}
 .me-mark{position:relative;width:30px;height:30px;display:grid;place-items:center}
