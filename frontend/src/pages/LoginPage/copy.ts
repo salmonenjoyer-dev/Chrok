@@ -10,3 +10,4 @@ export function useAuthCopy(): AuthCopy {
   if (!copy) throw new Error('useAuthCopy must be used inside <AuthCopyContext.Provider>');
   return copy;
 }
+

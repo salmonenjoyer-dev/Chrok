@@ -71,6 +71,11 @@ export function LoginScreen({ active }: LoginScreenProps) {
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   };
 
+  const focusControl = (event: React.MouseEvent<HTMLSpanElement>) => {
+    if ((event.target as HTMLElement).closest('button')) return;
+    event.currentTarget.querySelector('input')?.focus();
+  };
+
   const identifierError = form.messages.email?.error ?? '';
   const passwordError = form.messages.password?.error ?? '';
 
@@ -87,7 +92,7 @@ export function LoginScreen({ active }: LoginScreenProps) {
           <label className="auth-label" htmlFor="loginEmail">
             {copy.login.emailOrPhone}
           </label>
-          <span className="auth-control">
+          <span className="auth-control" onClick={focusControl}>
             <MailIcon />
             <input
               id="loginEmail"
@@ -111,7 +116,7 @@ export function LoginScreen({ active }: LoginScreenProps) {
           <label className="auth-label" htmlFor="loginPassword">
             {copy.login.password}
           </label>
-          <span className="auth-control">
+          <span className="auth-control" onClick={focusControl}>
             <LockIcon />
             <input
               id="loginPassword"

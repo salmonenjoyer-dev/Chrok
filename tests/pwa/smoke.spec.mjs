@@ -357,3 +357,77 @@ test('phone: directions sheet drags open to show all its content, and back down'
   await page.mouse.up();
   await expect.poll(sheetHeight).toBeLessThan(grown);
 });
+
+test('login skip link stays on the auth screen and focuses main', async ({ page }) => {
+  await page.goto('./#login');
+  await expect(page.locator('#loginForm')).toBeVisible();
+  await page.locator('.skip-link').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#loginForm')).toBeVisible();
+  const state = await page.evaluate(() => {
+    const active = document.activeElement;
+    return {
+      hash: location.hash,
+      activeId: active?.id ?? '',
+      insideMain: Boolean(active && document.getElementById('authMain')?.contains(active)),
+    };
+  });
+  expect(state.hash).toBe('#login');
+  expect(state.activeId === 'authMain' || state.insideMain).toBe(true);
+});
+
+test('login control padding and icon focus the input', async ({ page }) => {
+  await page.goto('./#login');
+  const control = page.locator('.auth-control').first();
+  const box = await control.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.click(box.x + box.width - 12, box.y + 6);
+  await expect(page.locator('#loginEmail')).toBeFocused();
+  await page.locator('#loginPassword').blur();
+  await page.locator('.auth-control svg').first().click();
+  await expect(page.locator('#loginEmail')).toBeFocused();
+});
+
+test('auth screens: verify status, register targets, terms and toast copy', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('./#verify-email');
+  await expect(page.locator('#verifyEmailTitle')).toBeVisible();
+  for (let i = 0; i < 6; i++) await page.locator('.otp input').nth(i).fill(String(i + 1));
+  await page.locator('[data-screen="verify-email"] button[type="submit"]').click();
+  const verifyStatus = page.locator('[data-screen="verify-email"] .status-banner');
+  await expect(verifyStatus).toBeVisible();
+  await page.locator('.otp input').nth(5).fill('');
+  await page.locator('[data-screen="verify-email"] button[type="submit"]').click();
+  await expect(verifyStatus).toBeHidden();
+  await expect(page.locator('[data-screen="verify-email"] .otp-message')).not.toBeEmpty();
+  await page.locator('[data-screen="verify-email"] .switch-copy a').click();
+  await expect(page).toHaveURL(/#register$/);
+  await expect(page.locator('#registerForm')).toBeVisible();
+
+  const boxes = await page.evaluate(() => {
+    const rect = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, height: b.height }; };
+    return {
+      terms: rect(document.querySelector('#terms')),
+      links: [...document.querySelectorAll('.inline-link')].map(rect),
+    };
+  });
+  expect(boxes.terms.height).toBeGreaterThanOrEqual(44);
+  boxes.links.forEach((link) => expect(link.height).toBeGreaterThanOrEqual(44));
+  const all = [boxes.terms, ...boxes.links];
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i];
+      const b = all[j];
+      const overlaps = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      expect(overlaps, `auth target ${i} overlaps ${j}`).toBe(false);
+    }
+  }
+
+  await page.locator('[data-screen="register"] button[type="submit"]').click();
+  await expect(page.locator('#termsMsg')).not.toBeEmpty();
+  await page.locator('label.check').click();
+  await expect(page.locator('#termsMsg')).toBeEmpty();
+
+  await page.locator('.inline-link').last().click();
+  await expect(page.locator('.toast')).toHaveText('The Privacy Policy page is not connected in this prototype.');
+});

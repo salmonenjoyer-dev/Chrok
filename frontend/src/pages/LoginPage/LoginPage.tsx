@@ -45,6 +45,12 @@ export function LoginPage() {
     };
   }, [lang, isDark]);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const card = document.getElementById('authCard');
+    if (card) card.scrollTop = 0;
+  }, [screen]);
+
   const notify = (message: string) => {
     const id = ++toastId.current;
     setToasts((current) => [...current, { id, message }]);
@@ -63,11 +69,18 @@ export function LoginPage() {
   return (
     <AuthCopyContext.Provider value={copy}>
       <style>{authCss}</style>
-      <a className="skip-link" href="#authMain">
+      <a
+        className="skip-link"
+        href="#authMain"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('authMain')?.focus();
+        }}
+      >
         {copy.skipToForm}
       </a>
 
-      <main className="auth-root" id="authMain">
+      <main className="auth-root" id="authMain" tabIndex={-1}>
         <HeroBanner headline={pageCopy.heroHeadline} clearance={pageCopy.heroClearance(12)} water={pageCopy.heroWater(7)} rain={pageCopy.rainShort} />
 
         <div className="glass-card" id="authCard">
