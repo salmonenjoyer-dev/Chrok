@@ -168,11 +168,12 @@ const cachedPage = async (request) =>
 
 /* Navigations are network-first so a deploy that only changes index.html
    reaches users on their next load. If the network has not answered within
-   NAV_TIMEOUT_MS (or fails), the cached page is served; a late network answer
-   still refreshes the cache for next time. */
+   NAV_TIMEOUT_MS, fails, or returns a 5xx error page, the cached page is
+   served; with no cache a 5xx is passed through. A late network answer still
+   refreshes the cache for next time. */
 function navigationResponse(request, event) {
   const network = fetch(request).then(async (response) => {
-    await putIfCacheable(SHELL, request, response);
+    if (response.status < 500) await putIfCacheable(SHELL, request, response);
     return response;
   });
   event.waitUntil(network.catch(() => null));
@@ -190,12 +191,18 @@ function navigationResponse(request, event) {
     };
     const timer = setTimeout(fallback, NAV_TIMEOUT_MS);
     network.then(
-      (response) => {
+      async (response) => {
         clearTimeout(timer);
-        if (!settled) {
+        if (settled) return;
+        if (response.status >= 500) {
+          await fallback();
+          if (settled) return;
           settled = true;
           resolve(response);
+          return;
         }
+        settled = true;
+        resolve(response);
       },
       async (error) => {
         clearTimeout(timer);

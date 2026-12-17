@@ -48,6 +48,77 @@ test('first visit opens the map without signing in', async ({ page }) => {
   await expect(page.locator('#loginForm')).toHaveCount(0);
 });
 
+test.describe('map chunk failure', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('shows the error screen and Try again reloads the app', async ({ page }) => {
+    await page.route(/MapPage-.*\.js/, (route) => route.abort('failed'), { times: 1 });
+
+    await page.goto('./');
+    await expect(page.getByRole('heading', { name: "Couldn't load the map." })).toBeVisible();
+    await expect(page.getByText('Check your connection and try again.')).toBeVisible();
+    const retry = page.getByRole('button', { name: 'Try again' });
+    await expect(retry).toBeVisible();
+    await retry.click();
+    await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  });
+});
+
+test('browser Back closes overlays instead of leaving the app', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
+  await page.goto('./');
+  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+
+  /* A place sheet: browser Back returns to explore and keeps the app loaded. */
+  await page.locator('.chk-marker .map-pin').first().click({ force: true });
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'place');
+  await page.goBack();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'explore');
+  await expect(page.locator('.chk-marker').first()).toBeVisible();
+
+  /* Directions opened from a place suggestion: browser Back returns to explore. */
+  await page.locator('.whereto-picks .row').nth(1).click();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'dir');
+  await page.goBack();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'explore');
+
+  /* Layers panel: browser Back closes it. */
+  await page.locator('#layBtn').click();
+  await expect(page.locator('#layers')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#layers')).toBeHidden();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'explore');
+
+  /* In-app back consumes its history entry and still works. */
+  await page.locator('.chk-marker .map-pin').first().click({ force: true });
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'place');
+  await page.locator('#sBack').click();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'explore');
+  await expect.poll(() => page.evaluate(() => history.state?.chk ?? null)).toBeNull();
+
+  /* The Escape path also returns to explore and consumes its entry. */
+  await page.locator('.whereto-picks .row').nth(1).click();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'dir');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'explore');
+  await expect.poll(() => page.evaluate(() => history.state?.chk ?? null)).toBeNull();
+});
+
+test('document title returns to Chrok when Back opens the map again', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
+  await page.goto('./');
+  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page).toHaveTitle('Chrok');
+
+  await page.goto('./#login');
+  await expect(page.locator('#loginForm')).toBeVisible();
+  await expect(page).not.toHaveTitle('Chrok');
+
+  await page.goBack();
+  await expect(page.locator('.chk-marker').first()).toBeVisible({ timeout: MARKER_TIMEOUT });
+  await expect(page).toHaveTitle('Chrok');
+});
+
 test('guest can sign in from the profile menu and returns to the map', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
   await page.goto('./');

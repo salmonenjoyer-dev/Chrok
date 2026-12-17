@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { ErrorBoundary, MapLoading } from './components/ErrorBoundary';
 import { useSession } from './hooks/useSession';
 import { LoginPage } from './pages/LoginPage/LoginPage';
 import { SCREENS } from './pages/LoginPage/useAuthScreen';
@@ -28,8 +29,10 @@ export function App() {
   const authScreen = !session && (SCREENS as readonly string[]).includes(hash);
   if (authScreen) return <LoginPage />;
   return (
-    <Suspense fallback={<div role="status" aria-label="Loading Chrok" style={{ minHeight: '100dvh', background: '#0A1322' }} />}>
-      <MapPage />
-    </Suspense>
+    <ErrorBoundary>
+      <Suspense fallback={<MapLoading />}>
+        <MapPage />
+      </Suspense>
+    </ErrorBoundary>
   );
 }
