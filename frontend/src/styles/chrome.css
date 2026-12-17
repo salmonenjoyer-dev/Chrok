@@ -173,7 +173,7 @@
 .layers{
   /* Right edge sits 8px left of the 60px control stack (20px inset + 60px stack + 8px gap). */
   position:absolute;z-index:14;right:88px;top:50%;transform:translateY(-50%);width:min(356px,calc(100% - 108px));box-sizing:border-box;
-  padding:12px;border-radius:16px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;color:var(--ink);
+  padding:12px;border-radius:16px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 2px;color:var(--ink);
   background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow);
 }
 #layers{border-radius:16px}
@@ -207,7 +207,8 @@
 .layers .lay.compass-row .sq{width:36px;height:36px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
 .layers .lay.compass-row .sq svg{width:24px;height:24px;display:block;stroke:none;filter:grayscale(1)}
 /* Tilted map: keep the needle readable and mark the tile active with the brand border, not a fill. */
-.layers .lay.compass-row[aria-pressed="true"] .sq,.layers .lay.compass-row[aria-pressed="true"]:hover .sq{background:var(--surface);color:var(--ink);border-color:var(--brand);filter:none}
+.layers .lay.compass-row[aria-pressed="true"] .sq,.layers .lay.compass-row[aria-pressed="true"]:hover .sq{background:var(--surface);color:var(--ink);border-color:var(--brand);box-shadow:0 0 0 1px var(--brand);filter:none}
+.layers .lay.compass-row[aria-pressed="true"] .sq svg{filter:none}
 
 .attr{
   position:absolute;z-index:4;left:436px;bottom:20px;

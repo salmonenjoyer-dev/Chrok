@@ -23,7 +23,7 @@
   .top{top:16px;left:16px;right:16px}
   .chips{left:16px;top:76px;width:min(420px,calc(100% - 92px))}
   .side-col{top:76px;right:16px}
-  .stack-wrap .layers{width:min(340px,calc(100vw - 104px))}
+  .stack-wrap .layers{width:min(356px,calc(100vw - 104px))}
   .attr{right:16px;bottom:16px}
 
   .app[data-view="place"] #pane{left:16px;top:96px;width:380px;max-height:calc(100% - 112px)}

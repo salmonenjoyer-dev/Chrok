@@ -37,66 +37,31 @@ function blockedRects(target: HTMLElement, card: HTMLElement): Rect[] {
   return blocks;
 }
 
-/** Prefer below, then above, then right, then left; shift clear of controls, staying on screen. */
+/** First candidate that clears every control: below, above, right, left of the target (centred or edge-aligned),
+ *  then slid up or down to sit just clear of whatever is in the way. */
 function placeCard(target: HTMLElement, card: HTMLElement, vw: number, vh: number): { top: number; left: number } {
   const t = target.getBoundingClientRect();
-  const width = card.offsetWidth;
-  const height = card.offsetHeight;
-  const maxLeft = Math.max(MARGIN, vw - width - MARGIN);
-  const maxTop = Math.max(MARGIN, vh - height - MARGIN);
-  const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+  const w = card.offsetWidth;
+  const h = card.offsetHeight;
+  const clamp = (v: number, max: number) => Math.min(Math.max(v, MARGIN), Math.max(MARGIN, max));
   const blocks = blockedRects(target, card);
-  const cardRect = (left: number, top: number): Rect => ({ left, top, right: left + width, bottom: top + height });
-  const firstHit = (left: number, top: number) => blocks.find((b) => overlaps(cardRect(left, top), b));
-
-  const resolve = (
-    startLeft: number,
-    startTop: number,
-    moves: { up?: boolean; down?: boolean; left?: boolean; right?: boolean },
-  ): { top: number; left: number } | null => {
-    if (startLeft < MARGIN || startLeft > maxLeft || startTop < MARGIN || startTop > maxTop) return null;
-    const queue: { left: number; top: number; cost: number }[] = [{ left: startLeft, top: startTop, cost: 0 }];
-    const seen = new Set<string>();
-    while (queue.length && seen.size < 240) {
-      let best = 0;
-      for (let i = 1; i < queue.length; i += 1) if (queue[i].cost < queue[best].cost) best = i;
-      const current = queue.splice(best, 1)[0];
-      const key = `${current.left},${current.top}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const hit = firstHit(current.left, current.top);
-      if (!hit) return { left: current.left, top: current.top };
-      const next: { left: number; top: number }[] = [];
-      if (moves.down) next.push({ left: current.left, top: hit.bottom });
-      if (moves.up) next.push({ left: current.left, top: hit.top - height });
-      if (moves.left) next.push({ left: hit.left - width, top: current.top });
-      if (moves.right) next.push({ left: hit.right, top: current.top });
-      for (const option of next) {
-        if (option.left < MARGIN || option.left > maxLeft || option.top < MARGIN || option.top > maxTop) continue;
-        const cost = current.cost + Math.abs(option.left - current.left) + Math.abs(option.top - current.top);
-        queue.push({ ...option, cost });
-      }
-    }
-    return null;
-  };
-
-  const centerLeft = clamp(t.left + t.width / 2 - width / 2, MARGIN, maxLeft);
-  const centerTop = clamp(t.top + t.height / 2 - height / 2, MARGIN, maxTop);
-  const placed =
-    resolve(centerLeft, t.bottom + GAP, { down: true, left: true, right: true }) ??
-    resolve(centerLeft, t.top - GAP - height, { up: true, left: true, right: true }) ??
-    resolve(t.right + GAP, centerTop, { right: true, up: true, down: true }) ??
-    resolve(t.left - GAP - width, centerTop, { left: true, up: true, down: true });
-  if (placed) return placed;
-
-  /* Tiny screens: keep the card inside the viewport and off the target if possible. */
-  const left = clamp(t.left + t.width / 2 - width / 2, MARGIN, maxLeft);
-  const targetBlock = { left: t.left - GAP, top: t.top - GAP, right: t.right + GAP, bottom: t.bottom + GAP };
-  const below = clamp(t.bottom + GAP, MARGIN, maxTop);
-  if (!overlaps(cardRect(left, below), targetBlock)) return { top: below, left };
-  const above = clamp(t.top - GAP - height, MARGIN, maxTop);
-  if (!overlaps(cardRect(left, above), targetBlock)) return { top: above, left };
-  return { top: maxTop, left };
+  const beside = blocks.flatMap((b) => [b.left - w, b.right]).sort((a, b) => Math.abs(a - t.left) - Math.abs(b - t.left));
+  const across = [t.left + t.width / 2 - w / 2, t.left, t.right - w, ...beside, MARGIN];
+  const along = [t.top + t.height / 2 - h / 2, t.top, t.bottom - h];
+  const slid = blocks.flatMap((b) => [b.bottom, b.top - h]).sort((a, b) => Math.abs(a - t.bottom) - Math.abs(b - t.bottom));
+  const spots: [number, number][] = [
+    ...[t.bottom + GAP, t.top - GAP - h].flatMap((top) => across.map((left): [number, number] => [left, top])),
+    ...[t.right + GAP, t.left - GAP - w].flatMap((left) => along.map((top): [number, number] => [left, top])),
+    ...across.flatMap((left) => slid.map((top): [number, number] => [left, top])),
+  ];
+  for (const [x, y] of spots) {
+    const left = clamp(x, vw - w - MARGIN);
+    const top = clamp(y, vh - h - MARGIN);
+    const rect = { left, top, right: left + w, bottom: top + h };
+    if (!blocks.some((b) => overlaps(rect, b))) return { top, left };
+  }
+  /* Tiny screens: nothing clears every control, so stay on screen, below the target if it fits. */
+  return { top: clamp(t.bottom + GAP, vh - h - MARGIN), left: clamp(across[0], vw - w - MARGIN) };
 }
 
 function tourSeen(): boolean {

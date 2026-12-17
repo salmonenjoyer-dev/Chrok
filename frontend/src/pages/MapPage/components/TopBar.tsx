@@ -187,7 +187,6 @@ export function TopBar(props: TopBarProps) {
             className="pm-logout"
             id="profileSignIn"
             role="menuitem"
-           
             onClick={() => {
               location.hash = 'login';
             }}
