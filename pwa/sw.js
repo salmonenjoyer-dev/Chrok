@@ -15,7 +15,7 @@
      survives releases so offline map coverage is not wiped by a deploy, and
      is trimmed to MAP_MAX_ENTRIES, oldest first. */
 const PREFIX = 'chrok-';
-const SHELL = 'chrok-shell-bb9c65ed7c31';
+const SHELL = 'chrok-shell-8e6fb909d1db';
 const MAP = 'chrok-map-v1';
 const MAP_MAX_ENTRIES = 2000;
 const NAV_TIMEOUT_MS = 3000;
@@ -23,7 +23,7 @@ const NAV_TIMEOUT_MS = 3000;
 /* The complete local app shell, injected by the Vite build. EVERY built asset
    is mandatory: if any of them fails to cache the install is rejected, so the
    previously working worker (and its complete cache) stays in control. */
-const PRECACHE = ["./","./assets/MapPage-BG5nrdb1.js","./assets/index-BFQDZurO.css","./assets/index-CvllqW2r.js","./fonts/OFL-Inter.txt","./fonts/OFL-KantumruyPro.txt","./fonts/OFL-SpaceGrotesk.txt","./fonts/inter-latin.woff2","./fonts/kantumruy-pro-khmer.woff2","./fonts/kantumruy-pro-latin.woff2","./fonts/space-grotesk-latin.woff2","./icon-180.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./index.html","./manifest.webmanifest","./sw.js"];
+const PRECACHE = ["./","./assets/MapPage-DL6oB-ts.js","./assets/index-BFQDZurO.css","./assets/index-cVCwA7XS.js","./assets/rolldown-runtime-Dl_DZoUm.js","./fonts/OFL-Inter.txt","./fonts/OFL-KantumruyPro.txt","./fonts/OFL-SpaceGrotesk.txt","./fonts/inter-latin.woff2","./fonts/kantumruy-pro-khmer.woff2","./fonts/kantumruy-pro-latin.woff2","./fonts/space-grotesk-latin.woff2","./icon-180.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./index.html","./manifest.webmanifest","./sw.js"];
 
 /* The two OpenFreeMap styles are tiny and optional: a transient failure must
    not block the shell install. If they are cached, the map boots offline too. */
