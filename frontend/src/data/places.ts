@@ -2,6 +2,16 @@ import type { LatLng, Place, Shelter, ShelterType } from '../types';
 
 export const HOME: LatLng = [11.5720,104.8970];
 
+/** Khmer forms of the English `sub` descriptors, keyed by the English text. */
+export const SUB_KM: Record<string, string> = {
+ 'Chamkar Mon':'ចំការមន',
+ 'Daun Penh':'ដូនពេញ',
+ 'Sothearos Blvd':'មហាវិថីសុធារស',
+ 'Sisowath Quay':'ផ្លូវសីសុវត្ថិ',
+ 'Norodom × Sihanouk':'នរោត្តម × សីហនុ',
+ 'Tuol Tompoung':'ទួលទំពូង',
+};
+
 export const places: Place[] = [
  {n:'Toul Kork',k:'ទួលគោក',p:HOME},
  {n:'BKK1',k:'បឹងកេងកង១',p:[11.5500,104.9240],sub:'Chamkar Mon'},
