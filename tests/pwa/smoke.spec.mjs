@@ -252,7 +252,7 @@ test('phone: control stack never overlaps the bottom dock', async ({ page }) => 
   }
 });
 
-test('phone: directions sheet drags to full height', async ({ page }) => {
+test('phone: directions sheet drags open to show all its content, and back down', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('chrok.tour.v1', '1'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./');
@@ -265,12 +265,17 @@ test('phone: directions sheet drags to full height', async ({ page }) => {
   expect(handle, 'sheet handle is visible').not.toBeNull();
   const center = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
   const sheetHeight = async () => (await page.locator('#sheet').boundingBox()).height;
+  const peek = await sheetHeight();
 
   await page.mouse.move(center.x, center.y);
   await page.mouse.down();
   await page.mouse.move(center.x, center.y - 400, { steps: 12 });
   await page.mouse.up();
-  await expect.poll(sheetHeight).toBeGreaterThan(844 * 0.7);
+  await expect.poll(sheetHeight).toBeGreaterThan(peek);
+  /* Fully open, the Start button and the demo note are inside the sheet. */
+  const sheetBottom = async () => { const box = await page.locator('#sheet').boundingBox(); return box.y + box.height; };
+  const goBox = await page.locator('#go').boundingBox();
+  expect(goBox.y + goBox.height).toBeLessThanOrEqual(await sheetBottom());
   const grown = await sheetHeight();
 
   const handleAgain = await page.locator('#handle').boundingBox();
