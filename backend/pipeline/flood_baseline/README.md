@@ -10,6 +10,16 @@ It answers two questions.
 - `GET /flood/level`: today's level. Code in `app/services/flood_level.py`, past rain in `models/flood_rain_days.csv`.
 - `GET /flood/risk-streets`: the top 10% of streets, as map lines. File: `models/flood_risk_streets.geojson`.
 
+## Checking it against real days
+
+The server saves each day's highest level in the `flood_days` table. The `flood_day_reports` view puts
+that day's rider reports next to it (demo reports left out). A day with no reports is not a dry day.
+
+```sql
+SELECT day, level, count(*) FILTER (WHERE kind IN ('water', 'blocked')) AS wet_reports
+FROM flood_day_reports GROUP BY day, level ORDER BY day;
+```
+
 ## Train it again
 
 Add reports to `data/flood_reports.geojson`. Then:

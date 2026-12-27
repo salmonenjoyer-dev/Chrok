@@ -50,6 +50,25 @@ async def init_postgres(database_url: str | None) -> asyncpg.Pool | None:
                 CREATE INDEX IF NOT EXISTS user_events_flood_reports ON user_events(occurred_at) WHERE action = 'flood_report';
                 """
             )
+            # One row per day, and a view that puts that day's rider reports next to it. No rider is named.
+            await conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS flood_days (
+                    day DATE PRIMARY KEY,
+                    level TEXT NOT NULL,
+                    rain_score DOUBLE PRECISION NOT NULL,
+                    rain_mm DOUBLE PRECISION[] NOT NULL,
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                );
+                CREATE OR REPLACE VIEW flood_day_reports AS
+                SELECT d.day, d.level, d.rain_score, d.rain_mm, r.occurred_at, r.lat, r.lng,
+                       r.payload::json ->> 'kind' AS kind, r.payload::json ->> 'depth' AS depth
+                FROM flood_days d
+                LEFT JOIN (SELECT * FROM user_events WHERE action = 'flood_report' OFFSET 0) r
+                    ON (r.occurred_at AT TIME ZONE 'Asia/Phnom_Penh')::date = d.day
+                    AND r.payload::json ->> 'demo' IS DISTINCT FROM 'true';
+                """
+            )
             await conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS auth_sessions (

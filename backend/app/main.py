@@ -16,6 +16,7 @@ from app.routes import auth, events, flood, health, place_labels, places, routes
 from app.services.cache import CachedPayload, TTLCache, make_cached_payload
 from app.services.db import init_postgres, init_redis
 from app.services.departure_reminders import reminder_loop
+from app.services.flood_days import flood_day_loop
 from app.services.poi_search import PoiSearch
 from app.services.weather import fallback_nowcast, phnom_penh_time, refresh_rain_nowcast
 
@@ -124,13 +125,15 @@ async def lifespan(app: FastAPI):
     pred_task = asyncio.create_task(live_prediction_loop(st))
     weather_task = asyncio.create_task(live_weather_loop(st))
     reminder_task = asyncio.create_task(reminder_loop(st.db, telegram_auth.bot_call))
+    flood_day_task = asyncio.create_task(flood_day_loop(st))
     try:
         yield
     finally:
         pred_task.cancel()
         weather_task.cancel()
         reminder_task.cancel()
-        await asyncio.gather(pred_task, weather_task, reminder_task, return_exceptions=True)
+        flood_day_task.cancel()
+        await asyncio.gather(pred_task, weather_task, reminder_task, flood_day_task, return_exceptions=True)
         st.pois.close()
         await st.http.aclose()
         if st.redis is not None:
