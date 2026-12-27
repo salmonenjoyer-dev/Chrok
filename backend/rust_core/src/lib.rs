@@ -11,7 +11,7 @@ use std::{
     time::Instant,
 };
 
-use pyo3::exceptions::PyRuntimeError;
+use pyo3::exceptions::{PyFileNotFoundError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use serde::Serialize;
 
@@ -184,6 +184,8 @@ struct EngineInner {
     impact_zones: Vec<ImpactZoneSeed>,
     pp_data: PhnomPenhData,
     cache: RwLock<LiveEdgeCache>,
+    /// Read only. Never written into `cache`.
+    replay: Option<Vec<u8>>,
 }
 
 impl EngineInner {
@@ -240,6 +242,20 @@ impl EngineInner {
     }
 }
 
+/// Times in the 3 July 2023 replay file: 60 to 360 minutes by 30.
+const REPLAY_STEPS: usize = 11;
+
+/// u8 depths, one row of `edge_count` for each time. A missing file or one made for another graph
+/// gives None: only replay requests fail then, never the live app.
+fn load_replay(path: &Path, edge_count: usize) -> Option<Vec<u8>> {
+    let bytes = std::fs::read(path).ok()?;
+    if bytes.len() != REPLAY_STEPS * edge_count {
+        eprintln!("[chrok] {} refused: {} bytes, expected {}", path.display(), bytes.len(), REPLAY_STEPS * edge_count);
+        return None;
+    }
+    Some(bytes)
+}
+
 #[pyclass(frozen)]
 pub struct ChrokEngine {
     inner: Arc<EngineInner>,
@@ -269,7 +285,9 @@ impl ChrokEngine {
             load_json(&dir.join("phnom_penh_data.json")).map_err(PyRuntimeError::new_err)?;
 
         let edge_count = graph.edges.len();
+        let replay = load_replay(&dir.join("flood_replay_2023_07_03.bin"), edge_count);
         let inner = Arc::new(EngineInner {
+            replay,
             graph,
             rainfall_model,
             rainfall_mlp,
@@ -304,6 +322,7 @@ impl ChrokEngine {
 
     /// Plan 1-3 distinct neural A* routes with vehicle-aware costs & strongly connected road snapping.
     #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (origin_lat, origin_lng, dest_lat, dest_lng, vehicle, step, replay_index=None))]
     fn plan_routes(
         &self,
         py: Python<'_>,
@@ -313,12 +332,20 @@ impl ChrokEngine {
         dest_lng: f64,
         vehicle: &str,
         step: usize,
+        replay_index: Option<usize>,
     ) -> PyResult<String> {
+        match replay_index {
+            Some(_) if self.inner.replay.is_none() => return Err(PyFileNotFoundError::new_err("the flood replay is not loaded")),
+            Some(index) if index >= REPLAY_STEPS => return Err(PyValueError::new_err("replay_index is out of range")),
+            _ => {}
+        }
         let inner = Arc::clone(&self.inner);
         let veh = vehicle.to_string();
         let s = step.min(4);
         let res = py.allow_threads(move || {
             let guard = inner.cache.read().map_err(|_| "cache poisoned".to_string())?;
+            let edges = inner.graph.edges.len();
+            let replay = replay_index.zip(inner.replay.as_deref()).map(|(i, all)| &all[i * edges..(i + 1) * edges]);
             let routes = plan_routes_inner(
                 &inner.graph,
                 &guard,
@@ -329,6 +356,7 @@ impl ChrokEngine {
                 dest_lng,
                 &veh,
                 s,
+                replay,
             );
             serde_json::to_string(&routes).map_err(|e| format!("serialize routes: {e}"))
         });
@@ -412,7 +440,7 @@ impl ChrokEngine {
 
     fn predict_impact(&self, py: Python<'_>, rain_now: f64, rain_3h: f64) -> PyResult<String> {
         if !rain_now.is_finite() || !rain_3h.is_finite() {
-            return Err(pyo3::exceptions::PyValueError::new_err(
+            return Err(PyValueError::new_err(
                 "rain_now and rain_3h must be finite numbers",
             ));
         }

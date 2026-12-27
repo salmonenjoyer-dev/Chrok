@@ -125,6 +125,9 @@ export interface RemoteRouteOption {
   eta_min: number;
   distance_km: number;
   coordinates: [number, number][];
+  /** Only in the answer to a replay request. */
+  too_deep_m?: number;
+  unknown_m?: number;
 }
 
 export interface RemotePlace {
@@ -197,9 +200,11 @@ export async function planLiveRoute(body: {
   dest_lat: number;
   dest_lng: number;
   vehicle: string;
+  /** Set only to avoid the water of the 3 July 2023 replay. */
+  replay_minutes?: number;
 }): Promise<RemoteRouteOption[] | null> {
   if (!CONFIG.apiBaseUrl) return null;
-  const key = `POST:${cacheScope()}:/routes/plan:${body.origin_lat.toFixed(5)},${body.origin_lng.toFixed(5)}->${body.dest_lat.toFixed(5)},${body.dest_lng.toFixed(5)}:${body.vehicle}`;
+  const key = `POST:${cacheScope()}:/routes/plan:${body.origin_lat.toFixed(5)},${body.origin_lng.toFixed(5)}->${body.dest_lat.toFixed(5)},${body.dest_lng.toFixed(5)}:${body.vehicle}:${body.replay_minutes ?? 'live'}`;
   const cached = getCached<RemoteRouteOption[]>(key);
   if (cached !== undefined) return cached;
   const existing = inFlight.get(key);
@@ -212,6 +217,8 @@ export async function planLiveRoute(body: {
         headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ ...body, step: 0 }),
       });
+      /* An older server ignores replay_minutes and answers with a live route. That must never pass as one that avoids the water. */
+      if (body.replay_minutes !== undefined && !data?.every((option) => typeof option.too_deep_m === 'number')) return null;
       if (data?.length) setCached(key, data, 8_000);
       return data;
     } catch {

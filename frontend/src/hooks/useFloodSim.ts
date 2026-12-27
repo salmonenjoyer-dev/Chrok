@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { SIM_MINUTES, simUrl, type FloodSim, type SimPick, type SimStatus } from '../lib/floodSim';
+import type { Replay } from '../lib/floodReplay';
+import { minutesOf, SIM_REPLAY, simUrl, type FloodSim, type SimPick, type SimStatus } from '../lib/floodSim';
+import { loadReplay } from '../services/mapData';
 
 const PLAY_MS = 900;
 
@@ -27,8 +29,11 @@ export function useFloodSim(on: boolean) {
   const [playing, setPlaying] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ url: string; status: SimStatus } | null>(null);
-  const url = simUrl(pick);
-  const status: SimStatus = result?.url === url ? result.status : 'loading';
+  const [replay, setReplay] = useState<Replay | null>(null);
+  const replayPicked = pick.storm === SIM_REPLAY;
+  /* What has to be loaded: a picture, or the one replay file. */
+  const url = replayPicked ? 'replay' : simUrl(pick);
+  const status: SimStatus = replayPicked && replay ? 'ok' : result?.url === url ? result.status : 'loading';
 
   useEffect(() => {
     if (!on) {
@@ -36,7 +41,14 @@ export function useFloodSim(on: boolean) {
       return undefined;
     }
     let live = true;
-    loadPicture(url).then(
+    const job = !replayPicked
+      ? loadPicture(url)
+      : replay
+        ? Promise.resolve()
+        : loadReplay().then((data) => {
+            if (live) setReplay(data);
+          });
+    job.then(
       () => live && setResult({ url, status: 'ok' }),
       () => {
         if (!live) return;
@@ -47,25 +59,26 @@ export function useFloodSim(on: boolean) {
     return () => {
       live = false;
     };
-  }, [on, url, attempt]);
+  }, [on, url, replayPicked, replay, attempt]);
 
-  /* Play waits for each picture, and stops at the last one. */
+  /* Play waits for each picture or the replay file, and stops at the last time. */
   useEffect(() => {
     if (!playing || status !== 'ok') return undefined;
     const timer = window.setTimeout(() => {
-      if (pick.step < SIM_MINUTES.length - 1) setPick({ ...pick, step: pick.step + 1 });
-      if (pick.step >= SIM_MINUTES.length - 2) setPlaying(false);
+      const count = minutesOf(pick.storm).length;
+      if (pick.step < count - 1) setPick({ ...pick, step: pick.step + 1 });
+      if (pick.step >= count - 2) setPlaying(false);
     }, PLAY_MS);
     return () => window.clearTimeout(timer);
   }, [playing, status, pick]);
 
-  const setStorm = useCallback((storm: number) => setPick((now) => ({ ...now, storm })), []);
+  const setStorm = useCallback((storm: number) => setPick((now) => ({ storm, step: Math.min(now.step, minutesOf(storm).length - 1) })), []);
   const setStep = useCallback((step: number) => {
     setPlaying(false);
     setPick((now) => ({ ...now, step }));
   }, []);
   const togglePlay = useCallback(() => {
-    setPick((now) => (!playing && now.step === SIM_MINUTES.length - 1 ? { ...now, step: 0 } : now));
+    setPick((now) => (!playing && now.step === minutesOf(now.storm).length - 1 ? { ...now, step: 0 } : now));
     setPlaying(!playing);
   }, [playing]);
   const retry = useCallback(() => {
@@ -73,6 +86,9 @@ export function useFloodSim(on: boolean) {
     setAttempt((n) => n + 1);
   }, []);
 
-  const sim = useMemo<FloodSim>(() => ({ status, pick, url: status === 'ok' ? url : null }), [status, pick, url]);
+  const sim = useMemo<FloodSim>(
+    () => ({ status, pick, url: status === 'ok' && !replayPicked ? url : null, replay: replayPicked ? replay : null }),
+    [status, pick, url, replayPicked, replay],
+  );
   return { sim, playing, setStorm, setStep, togglePlay, retry };
 }

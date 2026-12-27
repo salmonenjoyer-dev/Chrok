@@ -1,0 +1,36 @@
+{
+ "alarm": {
+  "open_meteo_mm": 15.4,
+  "rain_score": 0.91,
+  "level": "warning",
+  "watch_or_warning_days_that_season": 76,
+  "warning_days_that_season": 34
+ },
+ "districts": {
+  "water_simulation": {
+   "score": 0.74,
+   "chance_by_luck": 0.1,
+   "right_in_top_5": 3
+  },
+  "street_model": {
+   "score": 0.49,
+   "chance_by_luck": 0.56,
+   "right_in_top_5": 2
+  },
+  "both": {
+   "score": 0.49,
+   "chance_by_luck": 0.56,
+   "right_in_top_5": 2
+  },
+  "busy_places_only": {
+   "score": 0.41,
+   "chance_by_luck": 0.69,
+   "right_in_top_5": 1
+  }
+ },
+ "royal_palace_road": {
+  "street_model_rank": 0.87,
+  "simulated_depth_m": 0.1
+ },
+ "share_of_streets_over_10cm_in_simulation": 0.45
+}

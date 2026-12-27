@@ -14,6 +14,7 @@ interface DirectionsPanelProps {
   onSelectRoute: (kind: RouteKind) => void;
   onStart: () => void;
   onRetry: () => void;
+  onPlanToday: () => void;
 }
 
 const ROUTE_NAME = { plovChrok: 'routePlov', shortest: 'routeShortest', other: 'routeOther' } as const satisfies Record<RouteRole, string>;
@@ -21,7 +22,7 @@ const START_LABEL = { plovChrok: 'startPlov', shortest: 'startShortest', other: 
 const ROLE_ORDER: Record<RouteRole, number> = { plovChrok: 0, shortest: 1, other: 2 };
 
 /** The directions panel: 1-3 route cards and Start. */
-export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, loading, reportStatus, onSelectRoute, onStart, onRetry }: DirectionsPanelProps) {
+export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, loading, reportStatus, onSelectRoute, onStart, onRetry, onPlanToday }: DirectionsPanelProps) {
   const view = useView();
   const { copy } = view;
   const isInitialLoading = Boolean(route.placeholder);
@@ -29,7 +30,16 @@ export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, 
   const cards = view.cardKinds(route, selected);
   const roles = view.roles(route, cards);
   const shown = [...roles].sort(([, a], [, b]) => ROLE_ORDER[a] - ROLE_ORDER[b]);
-  const title = <h2 className="dir-when">{copy.leaveNowAt(view.clock(0))}</h2>;
+  /* A replay route: its own header, the replay's metres on the cards, and no Start, since riding is live. */
+  const replay = route.replayMinutes;
+  const title = <h2 className="dir-when">{replay ? copy.dirReplay(copy.simTime(replay)) : copy.leaveNowAt(view.clock(0))}</h2>;
+  /* The metres belong to the vehicle they were planned for, which is not the picked one while a new plan loads. */
+  const vehicle = copy.replayVehicles[route.etaMode ?? view.mode];
+  const planToday = (
+    <button className={replay && isInitialLoading && !loading ? 'act' : 'go'} id="planToday" onClick={onPlanToday}>
+      {copy.planToday}
+    </button>
+  );
 
   /* Still a placeholder with nothing loading: the planner gave no route, so nothing is known about the way. */
   if (isInitialLoading && !loading) {
@@ -40,6 +50,7 @@ export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, 
         <button className="go" id="go" onClick={onRetry}>
           {copy.tryAgain}
         </button>
+        {replay && planToday}
       </>
     );
   }
@@ -50,6 +61,8 @@ export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, 
         shown.map(([kind, role]) => {
           const minutes = view.eta(route, kind);
           const report = view.reportFor(route, kind);
+          const deep = route.tooDeep?.[kind];
+          const uncovered = route.unknown?.[kind];
           return (
             <button
               key={kind}
@@ -62,7 +75,11 @@ export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, 
               <span className="eta">
                 {minutes} {copy.min}
               </span>
-              <span className="m">{copy.routeMeta(`${kmOf(route, kind).toFixed(1)} ${copy.km}`, view.clock(minutes))}</span>
+              <span className="m">
+                {replay ? `${kmOf(route, kind).toFixed(1)} ${copy.km}` : copy.routeMeta(`${kmOf(route, kind).toFixed(1)} ${copy.km}`, view.clock(minutes))}
+              </span>
+              {replay && deep !== undefined && <span className="rw">{deep > 0 ? copy.routeTooDeep(deep, vehicle) : copy.routeNoneTooDeep(vehicle)}</span>}
+              {replay && Boolean(uncovered) && <span className="rw">{copy.routeNotCovered(uncovered as number)}</span>}
               {role === 'plovChrok' && report && report.avoids.length > 0 && (
                 <span className="rw">{copy.routeAvoids(report.avoids.join(', '))}</span>
               )}
@@ -82,14 +99,18 @@ export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, 
             </button>
           );
         })}
-      {!isInitialLoading && reportStatus !== 'ok' && (
+      {!isInitialLoading && !replay && reportStatus !== 'ok' && (
         <p className="dir-leave" role={reportStatus === 'failed' ? 'alert' : 'status'}>{reportStatus === 'failed' ? copy.reportsFailed : copy.reportsLoading}</p>
       )}
       {shown.some(([kind]) => view.reportFor(route, kind)?.uses.length === 0) && <p className="dir-note">{copy.notDry}</p>}
-      <button className={`go${isBusy ? ' is-loading' : ''}`} id="go" disabled={isBusy} onClick={onStart}>
-        {isBusy ? <span className="btn-spin" aria-hidden="true" /> : null}
-        {isBusy ? copy.calculating : copy[START_LABEL[roles.get(selected) ?? 'other']]}
-      </button>
+      {replay && !isBusy ? (
+        planToday
+      ) : (
+        <button className={`go${isBusy ? ' is-loading' : ''}`} id="go" disabled={isBusy} onClick={onStart}>
+          {isBusy ? <span className="btn-spin" aria-hidden="true" /> : null}
+          {isBusy ? copy.calculating : copy[START_LABEL[roles.get(selected) ?? 'other']]}
+        </button>
+      )}
     </>
   );
 });
