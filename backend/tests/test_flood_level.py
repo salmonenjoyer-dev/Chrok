@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -77,3 +78,11 @@ def test_no_good_rain_answer_is_unknown_never_low(answer):
     reply = api(answer).get("/flood/level")
     assert reply.status_code == 200
     assert reply.json()["level"] == "unknown" and reply.json()["rain_mm"] is None
+
+
+def test_the_risk_streets_are_lines_and_match_the_map_file():
+    data = api({}).get("/flood/risk-streets").json()
+    assert data["features"][0]["geometry"]["type"] == "MultiLineString"
+    assert len(data["features"][0]["geometry"]["coordinates"]) > 100
+    shipped = MODELS.parents[1] / "frontend" / "public" / "map-data" / "flood-risk.geojson"
+    assert data == json.loads(shipped.read_text())
