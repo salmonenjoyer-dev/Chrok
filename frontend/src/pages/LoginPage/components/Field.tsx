@@ -1,5 +1,4 @@
 import { useState, type HTMLInputTypeAttribute, type InputHTMLAttributes, type ReactNode } from 'react';
-import { useAuthCopy } from '../copy';
 import type { FieldMessage } from '../useForm';
 
 interface FieldProps {
@@ -9,41 +8,13 @@ interface FieldProps {
   onChange: (value: string) => void;
   message?: FieldMessage;
   type?: HTMLInputTypeAttribute;
-  icon?: ReactNode;
+  icon?: string;
   autoComplete?: string;
   placeholder?: string;
   inputMode?: InputHTMLAttributes<HTMLInputElement>['inputMode'];
   name?: string;
   children?: ReactNode;
   className?: string;
-}
-
-export function MailIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="m3 7 9 6 9-6" />
-    </svg>
-  );
-}
-
-export function LockIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="5" y="11" width="14" height="10" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </svg>
-  );
-}
-
-export function EyeIcon({ shown }: { shown: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
-      {shown && <path d="m3 3 18 18" />}
-    </svg>
-  );
 }
 
 /** A labelled input with its validation message, matching the prototype markup. */
@@ -76,32 +47,64 @@ export function Field({ id, label, value, onChange, message, type = 'text', icon
   );
 }
 
-/** Password input with the show/hide toggle. */
-export function PasswordField(props: Omit<FieldProps, 'type' | 'children' | 'className'>) {
-  const copy = useAuthCopy();
+/** Password input with the show/hide toggle matching the login page SVG eye icon. */
+export function PasswordField({
+  showLabel = 'Show password',
+  hideLabel = 'Hide password',
+  ...props
+}: Omit<FieldProps, 'type' | 'children' | 'className'> & { showLabel?: string; hideLabel?: string }) {
   const [shown, setShown] = useState(false);
   return (
-    <Field {...props} icon={<LockIcon />} type={shown ? 'text' : 'password'} className="password-field">
+    <Field {...props} type={shown ? 'text' : 'password'} className="password-field">
       <button
         className={`visibility${shown ? ' on' : ''}`}
         type="button"
-        aria-label={shown ? copy.login.hidePassword : copy.login.showPassword}
+        aria-label={shown ? hideLabel : showLabel}
         onClick={() => setShown((value) => !value)}
       >
-        <EyeIcon shown={shown} />
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {shown ? (
+            <path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.3-1" />
+          ) : (
+            <>
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </>
+          )}
+        </svg>
       </button>
     </Field>
   );
 }
 
 /** Country-code select paired with a phone input. */
-export function PhoneField({ codeId, ...field }: Omit<FieldProps, 'type' | 'children' | 'className'> & { codeId: string }) {
-  const copy = useAuthCopy();
+export function PhoneField({
+  codeId,
+  hidden,
+  codeLabel = 'Code',
+  codeAriaLabel = 'Country code',
+  ...field
+}: Omit<FieldProps, 'type' | 'children' | 'className'> & {
+  codeId: string;
+  hidden?: boolean;
+  codeLabel?: string;
+  codeAriaLabel?: string;
+}) {
   return (
-    <div className="phone-wrap">
+    <div className="phone-wrap" hidden={hidden}>
       <div className="field code-field">
-        <label htmlFor={codeId}>{copy.phoneCodeLabel}</label>
-        <select id={codeId} aria-label={copy.countryCodeLabel}>
+        <label htmlFor={codeId}>{codeLabel}</label>
+        <select id={codeId} aria-label={codeAriaLabel}>
           <option>+855</option>
         </select>
       </div>

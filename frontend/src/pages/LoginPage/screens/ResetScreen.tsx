@@ -1,23 +1,25 @@
 import { useState } from 'react';
 import { authService } from '../../../services/authService';
-import { useAuthCopy } from '../copy';
+import type { AuthCopy } from '../authCopy';
 import { PasswordField } from '../components/Field';
 import { PasswordStrength } from '../components/PasswordStrength';
 import { StatusBanner, type Status } from '../components/StatusBanner';
 import { PrimaryButton, ScreenHead, ScreenSection } from '../components/ScreenSection';
 import { useDelayedSubmit, useForm } from '../useForm';
-import { confirmCheck, passwordOK } from '../validation';
+import { passwordOK } from '../validation';
 
-export function ResetScreen({ active }: { active: boolean }) {
-  const copy = useAuthCopy();
+export function ResetScreen({ active, t, resetToken }: { resetToken: string; active: boolean; t: AuthCopy }) {
   const [status, setStatus] = useState<Status | null>(null);
   const { loading, run } = useDelayedSubmit();
   const form = useForm(
     { password: '', confirm: '' },
-    (values) => ({
-      password: { error: passwordOK(values.password) ? '' : copy.messages.strongPassword },
-      confirm: confirmCheck(values.confirm, values.password, copy.messages.mismatch, copy.messages.match),
-    }),
+    (values) => {
+      const same = Boolean(values.confirm) && values.confirm === values.password;
+      return {
+        password: { error: passwordOK(values.password) ? '' : t.errStrongPassword },
+        confirm: { error: same ? '' : t.errMismatch, hint: same ? t.hintMatch : '' },
+      };
+    },
     ['confirm'],
   );
 
@@ -29,41 +31,38 @@ export function ResetScreen({ active }: { active: boolean }) {
       return;
     }
     run(async () => {
-      const result = await authService.resetPassword({ secret: form.values.password });
-      setStatus(
-        result.ok
-          ? { kind: 'success', content: <strong>{copy.reset.success}</strong> }
-          : {
-              kind: 'error',
-              content: (
-                <>
-                  <strong>{copy.reset.errorStrong}</strong>
-                  <br />
-                  {copy.reset.errorSub}
-                </>
-              ),
-            },
-      );
+      const result = await authService.resetPassword({ secret: form.values.password, resetToken });
+      if (!result.ok) {
+        setStatus({ kind: 'error', content: document.documentElement.lang === 'km'
+          ? 'សូមស្នើសុំលេខកូដថ្មី។' : 'Reset failed. Request a new code.' });
+        return;
+      }
+      form.clear('password');
+      form.clear('confirm');
+      setStatus({
+        kind: 'success',
+        content: <strong>{t.resetSuccess}</strong>,
+      });
+      window.setTimeout(() => {
+        setStatus(null);
+        window.location.hash = '#login';
+      }, 1100);
     });
   };
 
   return (
     <ScreenSection name="reset" titleId="resetTitle" active={active}>
-      <ScreenHead titleId="resetTitle" kicker={copy.reset.kicker} title={copy.reset.title} icon="✦">
-        <p>{copy.reset.subtitle}</p>
+      <ScreenHead titleId="resetTitle" kicker={t.resetKicker} title={t.resetTitle} icon="✦">
+        <p>{t.resetSubtitle}</p>
       </ScreenHead>
       <form id="resetForm" noValidate onSubmit={submit}>
-        <div className="prototype-note">
-          <i>i</i>
-          <span>{copy.reset.note}</span>
-        </div>
-        <PasswordField id="resetPassword" label={copy.reset.newPassword} autoComplete="new-password" placeholder={copy.reset.passwordPlaceholder} value={form.values.password} message={form.messages.password} onChange={(v) => form.set('password', v)} />
-        <PasswordStrength value={form.values.password} />
-        <PasswordField id="resetConfirm" label={copy.reset.confirm} autoComplete="new-password" placeholder={copy.reset.confirmPlaceholder} value={form.values.confirm} message={form.messages.confirm} onChange={(v) => form.set('confirm', v)} />
+        <PasswordField id="resetPassword" label={t.newPasswordLabel} showLabel={t.showPassword} hideLabel={t.hidePassword} autoComplete="new-password" placeholder={t.newPasswordPlaceholder} value={form.values.password} message={form.messages.password} onChange={(v) => form.set('password', v)} />
+        <PasswordStrength value={form.values.password} t={t} />
+        <PasswordField id="resetConfirm" label={t.confirmNewPasswordLabel} showLabel={t.showPassword} hideLabel={t.hidePassword} autoComplete="new-password" placeholder={t.confirmPasswordPlaceholder} value={form.values.confirm} message={form.messages.confirm} onChange={(v) => form.set('confirm', v)} />
         <StatusBanner id="resetStatus" status={status} />
-        <PrimaryButton label={copy.reset.submit} loading={loading} />
+        <PrimaryButton label={t.resetBtn} loading={loading} />
         <p className="switch-copy">
-          <a href="#login">{copy.reset.back}</a>
+          <a href="#login">{t.returnToSignIn}</a>
         </p>
       </form>
     </ScreenSection>

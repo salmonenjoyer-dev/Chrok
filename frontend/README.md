@@ -1,8 +1,7 @@
 # Chrok frontend
 
 React + TypeScript + Vite frontend for Chrok’s flood-aware Phnom Penh routing
-prototype. This repository currently contains only the static frontend; its
-forecast and route values are bundled demo data.
+app. Flood information comes only from the reports in `public/map-data/`.
 
 ## Commands
 
@@ -12,12 +11,12 @@ Run these from `frontend/`:
 pnpm install
 pnpm dev
 pnpm typecheck
+pnpm test
 pnpm build
 pnpm preview
 ```
 
-Vite writes the production static site to `pwa/` at the repository root (see
-PWA and deployment below).
+Vite writes the production static site to `frontend/dist/`.
 
 ## User flow
 
@@ -42,10 +41,10 @@ the same tab stays signed in. Other temporary map state remains in memory.
 | `src/pages/LoginPage/` | Auth screens, validation, OTP, Google dialog, ambient UI |
 | `src/pages/MapPage/` | Map UI, reducer, commands, panels, sheet/drawer, navigation HUD |
 | `src/lib/map/` | MapLibre controller, camera, layers, markers and navigation simulation |
-| `src/lib/` | Flood-risk, geometry and route-service logic |
+| `src/lib/` | Rain, geometry and route-service logic |
 | `src/hooks/` | Session, theme, toast, viewport and bottom-sheet hooks |
-| `src/services/` | Backend seams for auth, session and flood data |
-| `src/data/` | Bundled places, flood spots, traffic roads and fallback routes |
+| `src/services/` | Backend seams for auth, session, places and rain |
+| `src/data/` | Bundled places |
 | `src/i18n/` | English/Khmer copy and formatting |
 | `src/styles/` | Preserved auth and map styles |
 | `public/` | Manifest, service worker and app icon |
@@ -66,31 +65,18 @@ A future adapter must implement the interface in `authTypes.ts`. Production
 authentication should use secure, HTTP-only cookies; never place tokens or
 credentials in `chrok-session`.
 
-### Flood predictions and routes
+### Rain and routes
 
-`src/services/floodData.ts` currently exports bundled demo data. A future model
-API can replace the flood depths at +0/+15/+30/+45 minutes and route paths
-without changing the panels or MapLibre layer components. `routeService.ts`
-owns route building, ETA and maximum-water calculations.
-
-No rainfall/routing backend is connected in this frontend release.
+Rain, places and routes come from the backend (`src/services/apiClient.ts`).
+The backend also sends flood depths and traffic. They come from models trained
+on random numbers, so the app does not use them. `routeService.ts` names the
+routes and their times.
 
 ## PWA and deployment
 
-`pnpm build` writes the production site to `../pwa/` with `emptyOutDir: true`,
-which is what GitHub Pages serves at `/Chrok/pwa/`. The build is deterministic:
-the same sources produce identical files, and CI fails when the committed
-`pwa/` output differs from a fresh build.
+The production-only PWA registration loads `public/sw.js`. Its network-first
+same-origin strategy avoids hiding new Vite bundles behind stale cached code,
+while OpenFreeMap assets are runtime cached for previously viewed areas.
 
-The production-only PWA registration loads `public/sw.js`. A small inline Vite
-plugin injects the complete built asset list and a content hash into the
-generated `pwa/sw.js`. The app shell is precached into `chrok-shell-<hash>` so
-an offline reload works after the first visit; navigations are network-first
-with a 3 s timeout. OpenFreeMap runtime assets stay in `chrok-map-v1`, which
-survives releases and is trimmed to 2000 entries. Activation deletes only
-caches that start with `chrok-`, never caches owned by other apps on the same
-origin.
-
-The CSP meta tag in `index.html` allows the Vite bundles, Google Fonts and
-OpenFreeMap. Run `node scripts/csp-hashes.mjs` from the repository root to check
-that the inline theme-script hash matches the built `pwa/index.html`.
+Figma Make lifecycle scripts install from `pnpm-lock.yaml`, serve the Vite app,
+and deploy `frontend/dist/` with the static adapter.

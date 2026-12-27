@@ -1,72 +1,103 @@
-import type { LatLng, PlaceRecord, Ref, RouteKind, RouteModel, RouteSet, FloodSpot } from '../types';
-import { distanceMeters, distanceToPathMeters, pathLengthKm } from './geometry';
+import { KEEP_MS, type LiveSpot } from './liveReports';
+import type { LatLng, PlaceRecord, Ref, RouteKind, RouteModel } from '../types';
+import { distanceMeters, pathLengthKm } from './geometry';
+import type { ReportedStreet } from './reportedStreets';
+import { compareRoutes, type RouteReport } from './routeReports';
+
+/** What a route card calls a route. */
+export type RouteRole = 'plovChrok' | 'shortest' | 'other';
 
 const MODE_MULTIPLIER = [1, 1.3, 1.2, 3.6];
-const FLOOD_HIT_RADIUS_M = 260;
 
 interface RouteServiceOptions {
   home: LatLng;
-  routes: Record<string, RouteSet>;
-  floodSpots: FloodSpot[];
   resolve: (ref: Ref) => PlaceRecord;
+  /** The reported streets, or null while they are not loaded. */
+  getStreets: () => ReportedStreet[] | null;
+  getLiveSpots?: () => LiveSpot[] | null;
 }
 
-/**
- * Builds the fast and dry route for a destination from the bundled
- * street-following geometry, and scores them against the flood forecast.
- * A backend can later replace the bundled `routes` with live results.
- */
-export function createRouteService({ home, routes, floodSpots, resolve }: RouteServiceOptions) {
-  const hits = (path: LatLng[]) =>
-    floodSpots
-      .map((_, index) => index)
-      .filter((index) => distanceToPathMeters(floodSpots[index].p, path) < FLOOD_HIT_RADIUS_M);
+export const kmOf = (route: RouteModel, kind: RouteKind): number =>
+  kind === 'fast' ? route.fk : kind === 'alt' ? route.ak : route.dk;
 
+/** Names and times the routes the server returns. Never reads the server's flood depths. */
+export function createRouteService({ home, resolve, getStreets, getLiveSpots }: RouteServiceOptions) {
   function buildRoute(reference: Ref): RouteModel {
-    const key = reference.kind + reference.i;
     const target = resolve(reference).p;
-    const source = routes[key];
-    let fast: LatLng[];
-    let dry: LatLng[];
-    if (source) {
-      fast = source.fast.map((point) => [...point] as LatLng);
-      dry = source.dry.map((point) => [...point] as LatLng);
-    } else {
-      /* Uncatalogued destination: follow the closest known route, then take the
-         direct last leg. All shipped places have precomputed routes. */
-      const nearest = (kind: RouteKind): LatLng[] => {
-        let best: { distance: number; path: LatLng[] } | null = null;
-        Object.values(routes).forEach((route) =>
-          route[kind].forEach((point, index) => {
-            const distance = distanceMeters(point, target);
-            if (!best || distance < best.distance) best = { distance, path: route[kind].slice(0, index + 1) };
-          }),
-        );
-        return [...(best as { path: LatLng[] } | null)!.path, target];
-      };
-      fast = nearest('fast');
-      dry = nearest('dry');
+    const origin: LatLng = [home[0], home[1]];
+    const dest: LatLng = [target[0], target[1]];
+    const fallbackPath: LatLng[] =
+      distanceMeters(origin, dest) < 5 ? [origin, [origin[0] + 0.0001, origin[1]]] : [origin, dest];
+    const fast = fallbackPath.map((p) => [...p] as LatLng);
+    const dry = fallbackPath.map((p) => [...p] as LatLng);
+    const alt = fallbackPath.map((p) => [...p] as LatLng);
+    return {
+      fast,
+      dry,
+      alt,
+      availableKinds: ['dry'],
+      fk: pathLengthKm(fast),
+      dk: pathLengthKm(dry),
+      ak: pathLengthKm(alt),
+    };
+  }
+
+  function eta(route: RouteModel, kind: RouteKind, mode: number): number {
+    const liveEta = kind === 'dry' ? route.etaD : kind === 'fast' ? route.etaF : route.etaA;
+    if (typeof liveEta === 'number') {
+      if (route.etaMode === undefined || route.etaMode === mode) return liveEta;
+      const baseMult = MODE_MULTIPLIER[route.etaMode] || 1;
+      const targetMult = MODE_MULTIPLIER[mode] || 1;
+      return Math.max(1, Math.round((liveEta * targetMult) / baseMult));
     }
-    if (fast.length < 2) fast = [home, [home[0] + 0.0001, home[1]]];
-    if (dry.length < 2) dry = [home, [home[0] + 0.0001, home[1]]];
-    return { fast, dry, fk: pathLengthKm(fast), dk: pathLengthKm(dry), hitF: hits(fast), hitD: hits(dry) };
+    /* No server time: distance only. */
+    return Math.max(2, Math.round((kmOf(route, kind) * 2.7 + 2) * MODE_MULTIPLIER[mode]));
   }
 
-  function eta(route: RouteModel, kind: RouteKind, step: number, mode: number): number {
-    const flooded =
-      kind === 'fast'
-        ? route.hitF.reduce((sum, i) => sum + floodSpots[i].d[step], 0)
-        : route.hitD.reduce((sum, i) => sum + floodSpots[i].d[step], 0) * 0.2;
-    const distance = kind === 'fast' ? route.fk : route.dk;
-    return Math.max(2, Math.round((distance * 2.7 + 2 + flooded * 0.32) * MODE_MULTIPLIER[mode]));
+  const shortestOf = (route: RouteModel, kinds: RouteKind[]): RouteKind | undefined =>
+    [...kinds].sort((a, b) => kmOf(route, a) - kmOf(route, b))[0];
+
+  type Comparison = ReturnType<typeof compareRoutes>;
+  const compared = new WeakMap<RouteModel, { streets: ReportedStreet[] | null; spots: LiveSpot[] | null; expires: number; result: Comparison }>();
+
+  /** What people reported along each route the server returned, or null when the reports are not loaded. */
+  function compare(route: RouteModel): Comparison | null {
+    const streets = getStreets();
+    const spots = getLiveSpots?.() ?? null;
+    if ((!streets && !spots) || route.placeholder) return null;
+    const now = Date.now();
+    const cached = compared.get(route);
+    if (cached && cached.streets === streets && cached.spots === spots && now < cached.expires) return cached.result;
+    const result = compareRoutes(route.availableKinds.map((kind) => ({ kind, path: route[kind], km: kmOf(route, kind) })), streets ?? [], spots ?? [], now);
+    const expires = Math.min(Infinity, ...(spots ?? []).map((spot) => spot.lastReport + KEEP_MS).filter((time) => time > now));
+    compared.set(route, { streets, spots, expires, result });
+    return result;
   }
 
-  function maxWater(route: RouteModel, kind: RouteKind, step: number): number {
-    const spotIndexes = kind === 'fast' ? route.hitF : route.hitD;
-    return spotIndexes.length ? Math.max(...spotIndexes.map((i) => floodSpots[i].d[step])) : 0;
+  const reportFor = (route: RouteModel, kind: RouteKind): RouteReport | null => compare(route)?.reports.get(kind) ?? null;
+
+  function roles(route: RouteModel, kinds: RouteKind[]): Map<RouteKind, RouteRole> {
+    const shortest = shortestOf(route, kinds);
+    const plovChrok = compare(route)?.plovChrok;
+    return new Map(kinds.map((kind) => [kind, kind === plovChrok ? 'plovChrok' : kind === shortest ? 'shortest' : 'other']));
   }
 
-  return { buildRoute, eta, maxWater };
+  /** The route chosen until the rider picks a card. */
+  const bestKind = (route: RouteModel, kinds: RouteKind[]): RouteKind => compare(route)?.plovChrok ?? shortestOf(route, kinds) ?? 'dry';
+
+  /** The routes that get a card: the third ("alt") only when it is Plov Chrok, or quicker or shorter than both others. */
+  function cardKinds(route: RouteModel, mode: number, selected: RouteKind): RouteKind[] {
+    const kinds = route.availableKinds?.length ? route.availableKinds : (['dry', 'fast'] as RouteKind[]);
+    if (!kinds.includes('alt') || selected === 'alt' || compare(route)?.plovChrok === 'alt') return kinds;
+    const others = kinds.filter((k) => k !== 'alt');
+    if (!others.length) return kinds;
+    const altMin = eta(route, 'alt', mode);
+    const beats =
+      others.every((o) => altMin < eta(route, o, mode)) || others.every((o) => kmOf(route, 'alt') < kmOf(route, o));
+    return beats ? kinds : others;
+  }
+
+  return { bestKind, buildRoute, cardKinds, eta, reportFor, roles };
 }
 
 export type RouteService = ReturnType<typeof createRouteService>;

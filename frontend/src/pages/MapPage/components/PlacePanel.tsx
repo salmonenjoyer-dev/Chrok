@@ -1,85 +1,54 @@
+import { memo } from 'react';
 import { Icon } from '../../../components/Icon';
-import { forecastLabel, levelOf } from '../../../lib/floodRisk';
-import { distanceMeters } from '../../../lib/geometry';
-import { spots } from '../../../services/floodData';
-import type { FloodSpot, Place, PlaceRecord, Ref, Shelter } from '../../../types';
+import { placeLabelIcon, type PlaceLabel } from '../../../lib/placeLabels';
+import type { Place, PlaceRecord, Ref, Shelter } from '../../../types';
 import { useView } from '../ViewContext';
-import { ForecastSegment } from './ForecastSegment';
-
-const DEPTH = { safe: 'var(--depth-dry)', watch: 'var(--depth-watch)', avoid: 'var(--depth-flooded)' } as const;
 
 interface PlacePanelProps {
   target: Ref;
   saved: Record<string, boolean>;
-  alertsOn: Record<number, boolean>;
+  starting?: boolean;
   onDirections: () => void;
   onStart: () => void;
   onSave: () => void;
-  onAlert: () => void;
   onShare: () => void;
-  onSelectStep: (step: number) => void;
+  label?: PlaceLabel;
+  onLabel: (record: PlaceRecord) => void;
+  onReminder: (record: PlaceRecord) => void;
+  reminderLabel?: string;
+  reminderDisabled?: boolean;
 }
 
-function nearestSpot(record: PlaceRecord): FloodSpot {
-  let best = spots[0];
-  let bestDistance = Infinity;
-  spots.forEach((spot) => {
-    const distance = distanceMeters(spot.p, record.p);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = spot;
-    }
-  });
-  return best;
-}
-
-/** Place detail: title, flood status, actions, and the 4-step depth forecast. */
-export function PlacePanel({ target, saved, alertsOn, onDirections, onStart, onSave, onAlert, onShare, onSelectStep }: PlacePanelProps) {
+/** Place detail: title and actions. */
+export const PlacePanel = memo(function PlacePanel({ target, saved, starting, onDirections, onStart, onSave, onShare, label, onLabel, onReminder, reminderLabel, reminderDisabled }: PlacePanelProps) {
   const view = useView();
-  const { copy, step } = view;
+  const { copy } = view;
   const record = view.resolve(target);
   const kind = target.kind;
-  const spot = kind === 's' ? (record as FloodSpot) : nearestSpot(record);
-  const level = levelOf(spot.d[step]);
   const subtitle =
-    kind === 'h' ? `${copy.type[(record as Shelter).ty]} · ${copy.open}` : kind === 's' ? copy.type.s : (record as Place).sub || copy.type.p;
+    kind === 'h' ? `${copy.type[(record as Shelter).ty]}, ${copy.open}` : (record as Place).sub || copy.type.p;
   const isSaved = Boolean(saved[kind + target.i]);
-  const alertOn = Boolean(alertsOn[target.i]);
-  const tallest = Math.max(45, ...spot.d);
+  const labelIcon = label ? placeLabelIcon(label.type) : 'pin';
 
   return (
     <>
       <div>
         <h1 className="h1">{view.nameOf(record)}</h1>
         <div className="sub">
-          {subtitle} · {view.distance(record)} {copy.away}
+          {subtitle}, {view.distance(record)} {copy.away}
         </div>
       </div>
-      <span className="status">
-        <i style={{ background: DEPTH[level] }} />
-        {kind === 's' ? `${spot.d[step]} cm · ${copy[level]}` : `${copy.nearRisk}: ${copy[level]}`}
-      </span>
       <div className="acts">
-        {kind !== 's' ? (
-          <>
-            <button className="act pri" id="pDir" type="button" onClick={onDirections}>
-              <Icon name="dir" style={{ color: '#fff' }} />
-              {copy.dir}
-            </button>
-            <button className="act ico" id="pStart" type="button" aria-label={copy.start} title={copy.start} onClick={onStart}>
-              <Icon name="nav" />
-            </button>
-          </>
-        ) : (
-          <button className={`act${alertOn ? ' pri' : ''}`} id="pAlert" type="button" onClick={onAlert}>
-            <Icon name="bell" />
-            {alertOn ? copy.alertOn : copy.alertMe}
-          </button>
-        )}
+        <button className="act pri" id="pDir" onClick={onDirections}>
+          {copy.dir}
+        </button>
+        <button className={`act${starting ? ' is-loading' : ''}`} id="pStart" disabled={starting} onClick={onStart}>
+          {starting ? <span className="btn-spin dark" aria-hidden="true" /> : null}
+          {starting ? copy.calculating : copy.start}
+        </button>
         <button
-          className="act ico"
+          className={`act act-ico${isSaved ? ' on' : ''}`}
           id="pSave"
-          type="button"
           aria-label={isSaved ? copy.saved : copy.save}
           aria-pressed={isSaved}
           title={isSaved ? copy.saved : copy.save}
@@ -87,29 +56,24 @@ export function PlacePanel({ target, saved, alertsOn, onDirections, onStart, onS
         >
           <Icon name="star" style={isSaved ? { fill: 'currentColor' } : undefined} />
         </button>
-        <button className="act ico" id="pShare" type="button" aria-label={copy.share} title={copy.share} onClick={onShare}>
+        <button
+          className="act act-ico"
+          id="pShare"
+          aria-label={copy.share}
+          title={copy.share}
+          onClick={onShare}
+        >
           <Icon name="share" />
         </button>
       </div>
-      <div className="sec">
-        {copy.forecast} · {view.nameOf(spot)}
+      <div className="place-extra-actions">
+        <button type="button" className="act" onClick={() => onLabel(record)}>
+          {labelIcon && <Icon name={labelIcon} />} {label ? copy.placeLabelEdit : copy.placeLabel}
+        </button>
+        <button type="button" className="act" disabled={reminderDisabled} onClick={() => onReminder(record)}>
+          <Icon name="clock" /> {reminderLabel || copy.placeReminder}
+        </button>
       </div>
-      <div className="bars">
-        {spot.d.map((depth, i) => (
-          <div className="bar" key={i}>
-            <b>{depth}</b>
-            <span
-              style={{
-                height: `${Math.max(4, (depth / tallest) * 60)}px`,
-                background: DEPTH[levelOf(depth)],
-                opacity: i === step ? 1 : 0.4,
-              }}
-            />
-            {forecastLabel(copy, i)}
-          </div>
-        ))}
-      </div>
-      <ForecastSegment onSelect={onSelectStep} />
     </>
   );
-}
+});

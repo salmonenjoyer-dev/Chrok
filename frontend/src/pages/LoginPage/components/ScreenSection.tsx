@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useAuthCopy } from '../copy';
 import type { ScreenName } from '../useAuthScreen';
 
 interface ScreenSectionProps {
@@ -24,14 +23,15 @@ interface ScreenHeadProps {
   title: string;
   children: ReactNode;
   icon?: string;
+  iconClass?: string;
   className?: string;
 }
 
-export function ScreenHead({ titleId, kicker, title, children, icon, className = '' }: ScreenHeadProps) {
+export function ScreenHead({ titleId, kicker, title, children, icon, iconClass = '', className = '' }: ScreenHeadProps) {
   return (
     <div className={`screen-head${className ? ` ${className}` : ''}`}>
       {icon && (
-        <span className="screen-icon" aria-hidden="true">
+        <span className={`screen-icon${iconClass ? ` ${iconClass}` : ''}`} aria-hidden="true">
           {icon}
         </span>
       )}
@@ -48,18 +48,18 @@ export function PrimaryButton({ label, loading }: { label: string; loading?: boo
   return (
     <button className={`button primary${loading ? ' loading' : ''}`} type="submit" disabled={loading}>
       <span>{label}</span>
+      <i aria-hidden="true">→</i>
     </button>
   );
 }
 
 export function GoogleButton({ onClick }: { onClick: () => void }) {
-  const copy = useAuthCopy();
   return (
     <button className="button google" type="button" onClick={onClick}>
       <span className="google-mark" aria-hidden="true">
         G
       </span>
-      <span>{copy.register.google}</span>
+      <span>Continue with Google</span>
     </button>
   );
 }

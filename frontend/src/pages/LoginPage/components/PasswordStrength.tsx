@@ -1,11 +1,9 @@
-import { useAuthCopy } from '../copy';
+import type { AuthCopy } from '../authCopy';
 import { PASSWORD_RULES, strengthOf } from '../validation';
 
 /** Strength meter and the five-rule checklist for a password. */
-export function PasswordStrength({ value }: { value: string }) {
-  const copy = useAuthCopy();
+export function PasswordStrength({ value, t }: { value: string; t: AuthCopy }) {
   const level = strengthOf(value);
-  const levelLabel = level ? copy.strength[level] : copy.strength.notSet;
   return (
     <>
       <div className="strength" data-level={level}>
@@ -14,12 +12,12 @@ export function PasswordStrength({ value }: { value: string }) {
           <span />
           <span />
         </div>
-        <b>{levelLabel}</b>
+        <b>{level ? t.strengthLabels[level] : t.strengthNotSet}</b>
       </div>
       <ul className="requirements">
         {PASSWORD_RULES.map((rule) => (
           <li key={rule.id} className={rule.test(value) ? 'met' : undefined}>
-            {copy.rules[rule.id]}
+            {t.passwordRules[rule.id]}
           </li>
         ))}
       </ul>

@@ -1,12 +1,19 @@
 import { useState } from 'react';
+import { version } from '../../../services/adapters/apiAuth';
+import { deliveryError } from '../deliveryError';
 import { authService } from '../../../services/authService';
-import { useAuthCopy } from '../copy';
+import type { AuthCopy } from '../authCopy';
+import { AccountAgreement } from '../components/AccountAgreement';
 import { Field, PasswordField, PhoneField } from '../components/Field';
 import { PasswordStrength } from '../components/PasswordStrength';
+import { Segment } from '../components/Segment';
+import { SocialAuthRow } from '../components/SocialAuthRow';
 import { StatusBanner, type Status } from '../components/StatusBanner';
-import { GoogleButton, PrimaryButton, ScreenHead, ScreenSection } from '../components/ScreenSection';
+import { PrimaryButton, ScreenHead, ScreenSection } from '../components/ScreenSection';
 import { useDelayedSubmit, useForm } from '../useForm';
-import { confirmCheck, emailOK, passwordOK, phoneOK } from '../validation';
+import { emailOK, passwordOK, phoneOK } from '../validation';
+
+type SignupMethod = 'email' | 'phone';
 
 const FIELD_IDS = {
   fullName: 'fullName',
@@ -18,101 +25,137 @@ const FIELD_IDS = {
 } as const;
 
 interface RegisterScreenProps {
+  sms: boolean;
   active: boolean;
+  t: AuthCopy;
   onGoogle: () => void;
+  onTelegram: () => void;
+  onRequested: (details: { email: string; phone: string }, challenge: string) => void;
   onLegal: (document: string) => void;
 }
 
-export function RegisterScreen({ active, onGoogle, onLegal }: RegisterScreenProps) {
-  const copy = useAuthCopy();
+export function RegisterScreen({ sms, active, t, onGoogle, onTelegram, onLegal, onRequested }: RegisterScreenProps) {
+  const [method, setMethod] = useState<SignupMethod>('email');
   const [terms, setTerms] = useState(false);
   const [termsMessage, setTermsMessage] = useState('');
   const [status, setStatus] = useState<Status | null>(null);
   const { loading, run } = useDelayedSubmit();
+  const signupMethods: { value: SignupMethod; label: string }[] = [
+    { value: 'email', label: t.emailTab },
+    { value: 'phone', label: t.phoneTab },
+  ];
   const form = useForm(
     { fullName: '', username: '', email: '', phone: '', password: '', confirm: '' },
-    (values) => ({
-      fullName: { error: values.fullName.trim().length >= 2 ? '' : copy.messages.fullName },
-      username: { error: /^[A-Za-z0-9_]{3,24}$/.test(values.username) ? '' : copy.messages.username },
-      email: { error: emailOK(values.email) ? '' : copy.messages.email },
-      phone: { error: phoneOK(values.phone) ? '' : copy.messages.phone },
-      password: { error: passwordOK(values.password) ? '' : copy.messages.strongPassword },
-      confirm: confirmCheck(values.confirm, values.password, copy.messages.mismatch, copy.messages.match),
-    }),
+    (values) => {
+      const same = Boolean(values.confirm) && values.confirm === values.password;
+      return {
+        fullName: { error: values.fullName.trim().length >= 2 && values.fullName.trim().length <= 100 ? '' : t.errFullName },
+        username: { error: /^[A-Za-z0-9_]{3,24}$/.test(values.username) ? '' : t.errUsername },
+        ...(method === 'email'
+          ? { email: { error: emailOK(values.email) ? '' : t.errEmail } }
+          : { phone: { error: phoneOK(values.phone) ? '' : t.errPhone } }),
+        password: { error: passwordOK(values.password) ? '' : t.errStrongPassword },
+        confirm: { error: same ? '' : t.errMismatch, hint: same ? t.hintMatch : '' },
+      };
+    },
     ['confirm'],
   );
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const invalid = form.validate();
-    setTermsMessage(terms ? '' : copy.messages.terms);
+    setTermsMessage(terms ? '' : t.errTerms);
     if (invalid || !terms) {
       if (invalid) document.getElementById(FIELD_IDS[invalid])?.focus();
       else document.getElementById('terms')?.focus();
       return;
     }
+    const details = {
+      fullName: form.values.fullName.trim(),
+      username: form.values.username.trim(),
+      email: method === 'email' ? form.values.email.trim() : '',
+      phone: method === 'phone' ? form.values.phone.trim() : '',
+      consent: version,
+      password: form.values.password,
+    };
     run(async () => {
-      const result = await authService.register({ email: form.values.email, phone: form.values.phone });
-      setStatus(
-        result.ok
-          ? { kind: 'success', content: <strong>{copy.register.success}</strong> }
-          : {
-              kind: 'error',
-              content: (
-                <>
-                  <strong>{copy.register.backendStrong}</strong>
-                  <br />
-                  {copy.register.backendSub}
-                  <div className="status-actions">
-                    <a href="#verify-email">{copy.register.previewEmail}</a>
-                    <a href="#verify-phone">{copy.register.previewPhone}</a>
-                  </div>
-                </>
-              ),
-            },
-      );
+      const result = await authService.register(details);
+      if (result.ok && result.challenge) {
+        form.clear('password');
+        form.clear('confirm');
+        setStatus(null);
+        onRequested(details, result.challenge);
+        window.location.hash = '#verify-' + method;
+        return;
+      }
+      if (result.code === 'already_exists') {
+        setStatus({
+          kind: 'error',
+          content: <strong>{t.registerExists(method)}</strong>,
+        });
+        return;
+      }
+      if (result.code === 'weak_password') {
+        setStatus({
+          kind: 'error',
+          content: <strong>{t.registerWeakPassword}</strong>,
+        });
+        return;
+      }
+      setStatus({
+        kind: 'error',
+        content: <strong>{deliveryError(result.code, t)}</strong>,
+      });
     });
   };
 
   return (
     <ScreenSection name="register" titleId="registerTitle" active={active}>
-      <ScreenHead titleId="registerTitle" kicker={copy.register.kicker} title={copy.register.title}>
-        <p>{copy.register.subtitle}</p>
+      <ScreenHead titleId="registerTitle" kicker={t.registerKicker} title={t.registerTitle} className="compact">
+        <p>{t.registerSubtitle}</p>
       </ScreenHead>
       <form id="registerForm" noValidate onSubmit={submit}>
+        <SocialAuthRow
+          onGoogle={onGoogle}
+          onTelegram={onTelegram}
+          label={t.orSignUpManually(sms)}
+          labelAfter
+          googleLabel={t.google}
+          telegramLabel={t.telegram}
+          googleAriaLabel={t.continueWithGoogle}
+          telegramAriaLabel={t.continueWithTelegram}
+        />
         <div className="field-grid">
-          <Field id="fullName" name="fullName" label={copy.register.fullName} autoComplete="name" placeholder={copy.register.fullNamePlaceholder} value={form.values.fullName} message={form.messages.fullName} onChange={(v) => form.set('fullName', v)} />
-          <Field id="username" name="username" label={copy.register.username} autoComplete="username" placeholder={copy.register.usernamePlaceholder} value={form.values.username} message={form.messages.username} onChange={(v) => form.set('username', v)} />
+          <Field id="fullName" name="fullName" label={t.fullName} autoComplete="name" placeholder={t.fullNamePlaceholder} value={form.values.fullName} message={form.messages.fullName} onChange={(v) => form.set('fullName', v)} />
+          <Field id="username" name="username" label={t.username} autoComplete="username" placeholder={t.usernamePlaceholder} value={form.values.username} message={form.messages.username} onChange={(v) => form.set('username', v)} />
         </div>
-        <Field id="registerEmail" name="email" label={copy.register.email} type="email" autoComplete="email" placeholder={copy.register.emailPlaceholder} value={form.values.email} message={form.messages.email} onChange={(v) => form.set('email', v)} />
-        <PhoneField codeId="registerCode" id="registerPhone" name="phone" label={copy.register.phone} autoComplete="tel-national" placeholder={copy.register.phonePlaceholder} value={form.values.phone} message={form.messages.phone} onChange={(v) => form.set('phone', v)} />
-        <PasswordField id="registerPassword" name="password" label={copy.register.password} autoComplete="new-password" placeholder={copy.register.passwordPlaceholder} value={form.values.password} message={form.messages.password} onChange={(v) => form.set('password', v)} />
-        <PasswordStrength value={form.values.password} />
-        <PasswordField id="confirmPassword" name="confirm" label={copy.register.confirm} autoComplete="new-password" placeholder={copy.register.confirmPlaceholder} value={form.values.confirm} message={form.messages.confirm} onChange={(v) => form.set('confirm', v)} />
-        <label className="check">
-          <input id="terms" type="checkbox" checked={terms} onChange={(event) => setTerms(event.target.checked)} />
-          <span />
-          <span>
-            {copy.register.agree}
-            <button type="button" className="inline-link" onClick={() => onLegal(copy.register.termsLink)}>
-              {copy.register.termsLink}
-            </button>
-            {copy.register.and}
-            <button type="button" className="inline-link" onClick={() => onLegal(copy.register.privacy)}>
-              {copy.register.privacy}
-            </button>
-            {copy.register.period}
-          </span>
-        </label>
+        {sms && <Segment value={method} label={t.signupMethodAria} options={signupMethods} onChange={setMethod} />}
+        {method === 'email' ? (
+          <Field id="registerEmail" name="email" label={t.emailLabel} type="email" autoComplete="email" placeholder={t.emailOrPhonePlaceholder} value={form.values.email} message={form.messages.email} onChange={(v) => form.set('email', v)} />
+        ) : (
+          <PhoneField codeId="registerCode" id="registerPhone" name="phone" label={t.phoneLabel} codeLabel={t.countryCodeLabel} codeAriaLabel={t.countryCodeAria} autoComplete="tel-national" placeholder={t.phonePlaceholder} value={form.values.phone} message={form.messages.phone} onChange={(v) => form.set('phone', v)} />
+        )}
+        <PasswordField id="registerPassword" name="password" label={t.password} showLabel={t.showPassword} hideLabel={t.hidePassword} autoComplete="new-password" placeholder={t.newPasswordPlaceholder} value={form.values.password} message={form.messages.password} onChange={(v) => form.set('password', v)} />
+        <PasswordStrength value={form.values.password} t={t} />
+        <PasswordField id="confirmPassword" name="confirm" label={t.confirmPassword} showLabel={t.showPassword} hideLabel={t.hidePassword} autoComplete="new-password" placeholder={t.confirmPasswordPlaceholder} value={form.values.confirm} message={form.messages.confirm} onChange={(v) => form.set('confirm', v)} />
+        <AccountAgreement
+          id="terms"
+          checked={terms}
+          t={t}
+          errorId={termsMessage ? 'termsMsg' : undefined}
+          onChange={(checked) => {
+            setTerms(checked);
+            if (checked) setTermsMessage('');
+          }}
+          onLegal={onLegal}
+        />
         <span className="field-message standalone" id="termsMsg">
           {termsMessage}
         </span>
         <StatusBanner id="registerStatus" status={status} />
-        <PrimaryButton label={copy.register.submit} loading={loading} />
-        <GoogleButton onClick={onGoogle} />
+        <PrimaryButton label={t.createAccountBtn} loading={loading} />
         <p className="switch-copy">
-          {copy.register.haveAccount}
-          <a href="#login">{copy.register.signIn}</a>
+          {t.alreadyHaveAccount} <a href="#login">{t.signInLink}</a>
         </p>
       </form>
     </ScreenSection>

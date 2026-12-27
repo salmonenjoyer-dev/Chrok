@@ -1,25 +1,61 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { iconSvg } from '../../components/icons';
 import { HOME, SHICON, places, shelters } from '../../data/places';
-import { spots } from '../../data/floodSpots';
 import type { Copy } from '../../i18n';
 import type { AppState, NavRuntime, PlaceRecord, Ref, RouteKind, ShelterType } from '../../types';
-import { levelOf } from '../floodRisk';
-import { alongPath, distanceMeters, routeMidpoint } from '../geometry';
+import { alongPath, routeMidpoint } from '../geometry';
+import type { AreaFile } from '../areas';
+import type { DemoSpot } from '../demoReports';
+import type { FloodSim } from '../floodSim';
+import { liveTitle, type LiveReports, type LiveSpot } from '../liveReports';
+import { DEPTH_COLORS, type Reports } from '../reportedStreets';
 import type { RouteService } from '../routeService';
 import { setBuildingVisibility } from './buildings';
-import { updateFlood } from './floodLayer';
 import type { MarkerManager } from './markers';
-import type { createRadar } from './radar';
 import type { Rider } from './navigationSim';
+import { updateAreas } from './areaLayers';
+import { updateReported } from './reportedLayer';
+import { updateSim } from './simLayer';
 import { updateRoutes } from './routeLayer';
-import { ensureTrafficLayer } from './traffic';
+
+import type { LatLng } from '../../types';
 
 const SHELTER_COLORS: Record<ShelterType, string> = { P: '#1A73E8', K: '#E37400', M: '#9334E6' };
-/* Place/shelter markers this close to the route destination merge into its flag. */
-const DESTINATION_MERGE_METERS = 200;
 
-const cssVar = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
+interface ScenePalette {
+  brand: string;
+  alt: string;
+}
+
+let cachedThemeAttr = '';
+let cachedPalette: ScenePalette | null = null;
+const midpointCache = new WeakMap<LatLng[], LatLng>();
+
+function getPalette(): ScenePalette {
+  const themeAttr = document.documentElement.dataset.theme || 'default';
+  if (cachedPalette && cachedThemeAttr === themeAttr) return cachedPalette;
+  const styles = getComputedStyle(document.documentElement);
+  const read = (name: string, fallback = '#888') => styles.getPropertyValue(name).trim() || fallback;
+  cachedThemeAttr = themeAttr;
+  cachedPalette = {
+    brand: read('--brand'),
+    alt: read('--mute'),
+  };
+  return cachedPalette;
+}
+
+function cachedMidpoint(pts: LatLng[]): LatLng {
+  let mid = midpointCache.get(pts);
+  if (!mid) {
+    mid = routeMidpoint(pts);
+    midpointCache.set(pts, mid);
+  }
+  return mid;
+}
+
+/** The round marker of a rider report. With a tag it is simulated: a dashed outline and the word under it. */
+const livePin = (spot: LiveSpot, tag?: string): string =>
+  `<span class="live-pin${spot.depth === 'ankle' ? ' pale' : ''}${tag ? ' simulated' : ''}" style="--c:${DEPTH_COLORS[spot.depth ?? 'unknown']}">${iconSvg(spot.blocked && !spot.depth ? 'close' : 'drop')}<b>${spot.riders}</b>${tag ? `<em>${tag}</em>` : ''}</span>`;
 
 export interface SceneEnv {
   getState: () => AppState;
@@ -28,20 +64,27 @@ export interface SceneEnv {
   isReady: () => boolean;
   markers: MarkerManager;
   rider: Rider;
-  radar: ReturnType<typeof createRadar>;
   routeService: RouteService;
+  getReports: () => Reports;
+  getSim: () => FloodSim;
+  getLive: () => LiveReports;
+  getDemo: () => DemoSpot | null;
+  getAreas: () => { districts: AreaFile; lostWater: AreaFile };
   copy: () => Copy;
   nameOf: (record: PlaceRecord) => string;
+  /** "Your location", or the example start when location is off. */
+  startName: () => string;
   resolve: (ref: Ref) => PlaceRecord;
-  callbacks: { openPlace: (ref: Ref) => void; selectRoute: (kind: RouteKind) => void };
+  callbacks: { openPlace: (ref: Ref) => void; openLive: (at: LatLng) => void; openDemo: () => void; selectRoute: (kind: RouteKind) => void };
 }
 
 /**
  * Draws everything the dashboard state implies on the map: overlay layers,
- * flood labels, landmark and shelter pins, route bubbles, and the rider.
+ * landmark and shelter pins, route bubbles, and the rider.
  */
 export function createScene(env: SceneEnv) {
-  const { markers, rider, radar, routeService } = env;
+  const { markers, rider, routeService } = env;
+  let wasRiding = false;
 
   function draw(): void {
     const map = env.getMap();
@@ -49,55 +92,29 @@ export function createScene(env: SceneEnv) {
     const state = env.getState();
     const nav = env.getNav();
     const copy = env.copy();
-    const { view, cat, cur, R: route, sel, T: step } = state;
-    const brand = cssVar('--brand');
-    const halo = cssVar('--route-halo');
-    const alt = cssVar('--mute');
-    const colors = { safe: cssVar('--dry'), watch: cssVar('--amber'), avoid: cssVar('--crimson') };
-
-    markers.clear();
-    rider.marker = null;
-
-    const showFlood = state.lay.flood && !(view === 'explore' && cat >= 0 && cat !== 3);
-    const routesOn = Boolean(route && (view === 'dir' || view === 'nav' || view === 'explore'));
-    const destination = routesOn && route ? (cur ? env.resolve(cur).p : route[sel][route[sel].length - 1]) : null;
+    const { view, cat, cur, R: route, sel } = state;
+    const palette = getPalette();
+    const { brand, alt } = palette;
+    const routesOn = Boolean(route && (view === 'dir' || view === 'nav'));
 
     if (env.isReady()) {
-      radar.setVisible(map, state.lay.radar && view !== 'nav' && view !== 'place', step);
-      ensureTrafficLayer(map, step, state.lay.traffic);
-      updateFlood(map, { show: showFlood, colors, spots, step, selectedIndex: cur && cur.kind === 's' ? cur.i : -1 });
       setBuildingVisibility(map, state.lay.b3d);
-      updateRoutes(map, { routesOn, route, view, selected: sel, step, colors: { ...colors, brand, halo, alt }, maxWater: routeService.maxWater });
+      updateAreas(map, { ...env.getAreas(), showDistricts: state.lay.districts, showLostWater: state.lay.lostWater, lang: state.lang });
+      updateReported(map, env.getReports(), state.lay.reported || routesOn);
+      /* Routes never read the simulation, so it is not drawn with them. */
+      updateSim(map, env.getSim(), state.lay.sim && view !== 'dir' && view !== 'nav', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+      /* Only routes that have a card are drawn, so the map never shows a time the cards do not. */
+      const drawn = route && view === 'dir' && !route.placeholder ? routeService.cardKinds(route, state.mode, sel) : undefined;
+      updateRoutes(map, { routesOn, route, view, selected: sel, colors: palette, kinds: drawn });
     }
 
-    if (showFlood && view !== 'nav' && view !== 'dir') {
-      spots.forEach((spot, index) => {
-        const depth = spot.d[step];
-        const level = levelOf(depth);
-        const color = colors[level];
-        const selected = cur && cur.kind === 's' && cur.i === index;
-        const ring = selected ? `box-shadow:0 0 0 4px color-mix(in srgb,${color} 30%,transparent)` : '';
-        /* Keep the destination's depth badge beside the flag rather than under it. */
-        const atDestination = Boolean(destination && cur && cur.kind === 's' && cur.i === index);
-        markers.add(
-          spot.p,
-          `<span class="flood-lbl ${level}" style="--c:${color};${ring}">${iconSvg(level === 'safe' ? 'check' : 'warn')}<span>${depth} cm</span></span>`,
-          {
-            click: () => env.callbacks.openPlace({ kind: 's', i: index }),
-            title: `${env.nameOf(spot)} · ${depth} cm`,
-            offset: atDestination ? [-58, 0] : undefined,
-            z: 200 + index,
-          },
-        );
-      });
-    }
+    markers.beginSync();
 
-    if (state.lay.places && (view === 'explore' || view === 'search')) {
+    if (state.lay.places && view === 'search') {
       places.forEach((place, index) => {
-        if (index === 0 || (view === 'explore' && cat >= 0)) return;
-        if (destination && distanceMeters(place.p, destination) < DESTINATION_MERGE_METERS) return;
+        if (index === 0) return;
         const selected = cur && cur.kind === 'p' && cur.i === index;
-        markers.add(place.p, `<span class="map-pin place${selected ? ' on' : ''}">${iconSvg('pin')}</span>`, {
+        markers.sync(`place:${index}`, place.p, `<span class="map-pin place${selected ? ' on' : ''}">${iconSvg('pin')}</span>`, {
           click: () => env.callbacks.openPlace({ kind: 'p', i: index }),
           title: env.nameOf(place),
           z: 320 + index,
@@ -107,11 +124,12 @@ export function createScene(env: SceneEnv) {
 
     if (state.lay.shelters) {
       shelters.forEach((shelter, index) => {
-        const visible = view === 'explore' && (cat < 0 || cat === 0 || (cat === 1 && shelter.ty === 'P') || (cat === 2 && shelter.ty === 'K'));
+        /* Shelters, fuel and markets left the home screen; their pins show only for a chosen category. */
+        const visible = view === 'explore' && (cat === 0 || (cat === 1 && shelter.ty === 'P') || (cat === 2 && shelter.ty === 'K'));
         if (!visible) return;
-        if (destination && distanceMeters(shelter.p, destination) < DESTINATION_MERGE_METERS) return;
         const selected = cur && cur.kind === 'h' && cur.i === index;
-        markers.add(
+        markers.sync(
+          `shelter:${index}`,
           shelter.p,
           `<span class="map-pin${selected ? ' on' : ''}" style="--c:${SHELTER_COLORS[shelter.ty]}">${iconSvg(SHICON[shelter.ty] as 'mall' | 'fuel' | 'market')}</span>`,
           { click: () => env.callbacks.openPlace({ kind: 'h', i: index }), title: env.nameOf(shelter), z: 340 + index },
@@ -119,46 +137,78 @@ export function createScene(env: SceneEnv) {
       });
     }
 
+    /* Live rider reports: one round marker for each spot, never a painted street. */
+    if (view !== 'search') {
+      env.getLive().spots.forEach((spot) => {
+        markers.sync(
+          `live:${spot.at}`,
+          spot.at,
+          livePin(spot),
+          { click: view === 'nav' ? undefined : () => env.callbacks.openLive(spot.at), title: liveTitle(copy, spot, Date.now()), z: 480 },
+        );
+      });
+      const demo = env.getDemo();
+      if (demo) {
+        markers.sync('demo', demo.at, livePin(demo, copy.demoTag), {
+          click: view === 'nav' ? undefined : env.callbacks.openDemo,
+          title: `${copy.demoTag}: ${liveTitle(copy, demo, Date.now())}`,
+          z: 490,
+        });
+      }
+    }
+
     if (routesOn && route) {
-      if (view === 'dir') {
-        (['dry', 'fast'] as RouteKind[]).forEach((kind) => {
-          const water = routeService.maxWater(route, kind, step);
-          const tone = kind === 'dry' ? brand : water >= 25 ? colors.avoid : water >= 10 ? colors.watch : alt;
-          const minutes = routeService.eta(route, kind, step, state.mode);
-          const label = kind === 'dry' ? copy.best : copy.fastest;
-          markers.add(
-            routeMidpoint(route[kind]),
-            `<button class="route-bub${kind === sel ? ' on' : ''}" style="--c:${tone}" aria-pressed="${kind === sel}" aria-label="${label}, ${minutes} ${copy.min}"><b>${minutes} ${copy.min}</b><small>${copy[levelOf(water)]}</small></button>`,
-            { click: () => env.callbacks.selectRoute(kind), title: label, offset: [0, -12], z: 520 },
+      if (view === 'dir' && !route.placeholder) {
+        const cards = routeService.cardKinds(route, state.mode, sel);
+        const roles = routeService.roles(route, cards);
+        const ROLE_LABEL = { plovChrok: copy.routePlov, shortest: copy.routeShortest, other: copy.routeOther };
+        cards.forEach((kind, idx) => {
+          const pts = route[kind];
+          if (!pts || pts.length < 2) return;
+          const tone = kind === sel ? brand : alt;
+          const minutes = routeService.eta(route, kind, state.mode);
+          const role = roles.get(kind) ?? 'other';
+          const label = ROLE_LABEL[role];
+          markers.sync(
+            `route:${kind}`,
+            cachedMidpoint(pts),
+            `<button class="route-bub${kind === sel ? ' on' : ''}" style="--c:${tone}" aria-pressed="${kind === sel}" aria-label="${label}, ${minutes} ${copy.min}"><b>${minutes} ${copy.min}</b><small>${label}</small></button>`,
+            { click: () => env.callbacks.selectRoute(kind), title: label, offset: [0, -12 - idx * 4], z: kind === sel ? 560 : 520 + idx },
           );
         });
       }
-      if (destination) {
-        markers.add(destination, `<span class="dest-pin">${iconSvg('flag')}</span>`, {
-          title: cur ? env.nameOf(env.resolve(cur)) : '',
-          z: 1200,
-        });
-      }
-    } else if (cur && view === 'place' && cur.kind !== 's') {
+      const destination = cur ? env.resolve(cur).p : route[sel][route[sel].length - 1];
+      markers.sync('dest', destination, `<span class="dest-pin" style="--c:#EA4335">${iconSvg('flag')}</span>`, {
+        title: cur ? env.nameOf(env.resolve(cur)) : '',
+        z: 1200,
+      });
+    } else if (cur && view === 'place') {
       const target = env.resolve(cur);
-      markers.add(target.p, `<span class="dest-pin">${iconSvg(cur.kind === 'p' ? 'pin' : 'shelter')}</span>`, {
+      markers.sync('dest', target.p, `<span class="dest-pin">${iconSvg(cur.kind === 'p' ? 'pin' : 'shelter')}</span>`, {
         title: env.nameOf(target),
         z: 1200,
       });
     }
 
-    const riding = view === 'nav' && nav.path;
-    const position = riding && nav.path ? alongPath(nav.path, nav.progress) : null;
-    rider.latLng = position ? [position.lat, position.lng] : HOME;
-    rider.marker = markers.add(
-      rider.latLng,
-      `<div class="me-mark${riding ? ' nav-puck' : ''}"><span class="me-halo"></span>${riding ? '<span class="me-arrow-wrap"><i class="me-arrow"></i></span>' : ''}<span class="me-dot"></span></div>`,
-      { title: copy.yourLoc, z: 1000 },
+    const riding = Boolean(view === 'nav' && nav.path);
+    const hadRider = Boolean(rider.marker);
+    /* Always anchor the blue dot to the user's real live GPS position (HOME); during active riding, navigationSim drives smooth rider.latLng. */
+    const riderPos: LatLng = riding && hadRider && rider.latLng ? rider.latLng : [HOME[0], HOME[1]];
+    rider.latLng = riderPos;
+    rider.marker = markers.sync(
+      'rider',
+      riderPos,
+      `<div class="me-mark"><span class="me-halo"></span>${riding ? '<span class="me-arrow-wrap"><i class="me-arrow"></i></span>' : ''}<span class="me-dot"></span></div>`,
+      { title: env.startName(), z: 1000 },
     );
-    if (position && rider.marker) {
+    if (riding && nav.path && rider.marker && (!hadRider || !wasRiding)) {
+      const position = alongPath(nav.path, nav.progress);
       const arrow = rider.marker.getElement()?.querySelector<HTMLElement>('.me-arrow-wrap');
-      if (arrow) arrow.style.transform = `rotate(${position.bear - map.getBearing()}deg)`;
+      if (arrow) arrow.style.transform = `rotate(${position.bear}deg)`;
     }
+    wasRiding = riding;
+
+    markers.endSync();
   }
 
   return { draw };

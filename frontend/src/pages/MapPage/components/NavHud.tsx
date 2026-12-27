@@ -1,128 +1,132 @@
-import type { RefObject } from 'react';
+import { memo, useMemo, type RefObject } from 'react';
 import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
-import { levelOf } from '../../../lib/floodRisk';
-import type { AppState, NavRuntime } from '../../../types';
+import { extractManeuvers, type ManeuverKind } from '../../../lib/geometry';
+import type { NavRuntime, Ref, RouteKind, RouteModel } from '../../../types';
 import { useView } from '../ViewContext';
 
-const TURN_PROGRESS = [0, 0.18, 0.42, 0.68, 1];
-const TURN_ICONS: IconName[] = ['up', 'right', 'slleft', 'right', 'flag'];
+const MANEUVER_ICON: Record<ManeuverKind, IconName> = {
+  straight: 'up',
+  left: 'left',
+  right: 'right',
+  slleft: 'slleft',
+  slright: 'slright',
+  uturn: 'uturn',
+  arrive: 'flag',
+};
 
 interface NavHudProps {
-  state: AppState;
+  active: boolean;
+  route: RouteModel | null;
+  cur: Ref | null;
+  sel: RouteKind;
+  follow: boolean;
   nav: RefObject<NavRuntime>;
   /** Changes about six times a second while navigating, to refresh the readouts. */
   tick: number;
   onExit: () => void;
+  /** Set in demo mode only: ends the ride without GPS. */
+  onSimulateArrival?: () => void;
   onRecenter: () => void;
 }
 
-/** Turn-by-turn card, trip readout with water depth ahead, and the recenter button. */
-export function NavHud({ state, nav, onExit, onRecenter }: NavHudProps) {
+/**
+ * Turn panel (the next turn) plus the trip bar. The panel is solid, even at 100% glass.
+ */
+export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel, follow, nav, onExit, onSimulateArrival, onRecenter }: NavHudProps) {
   const view = useView();
   const { copy } = view;
-  const route = state.R;
+  const path = nav.current.path;
   const progress = nav.current.progress;
-  const active = state.view === 'nav' && Boolean(route) && Boolean(nav.current.path) && Boolean(state.cur);
-  const water = route && state.cur ? view.maxWater(route, state.sel) : 0;
-  const level = levelOf(water);
-  const waterPct = Math.min(100, water * 2.5);
+  const active = isNavView && Boolean(route) && Boolean(path) && Boolean(cur);
+
+  const maneuvers = useMemo(() => (path ? extractManeuvers(path) : []), [path]);
 
   let instruction = null;
   let summary = null;
-  if (active && route && state.cur) {
-    const total = state.sel === 'fast' ? route.fk : route.dk;
-    const remainingMin = Math.max(0, Math.round(view.eta(route, state.sel) * (1 - progress)));
-    const destination = view.nameOf(view.resolve(state.cur));
-    if (progress >= 1) {
+  if (active && route && path && cur) {
+    const totalKm = sel === 'fast' ? route.fk : sel === 'alt' ? route.ak : route.dk;
+    const remainingMin = Math.max(0, Math.round(view.eta(route, sel) * (1 - progress)));
+    const destination = view.nameOf(view.resolve(cur));
+
+    if (nav.current.arrived) {
       instruction = (
-        <div className="nt arrived">
-          <span className="ni">
-            <Icon name="flag" />
-          </span>
-          <div>
-            <div className="dist">{copy.arrived}</div>
-            <div className="st">{destination}</div>
+        <div className="nt">
+          <div className="nt-main">
+            <span className="ni">
+              <Icon name="flag" />
+            </span>
+            <div className="nt-copy">
+              <div className="st">{copy.arrived}</div>
+              <div className="st-sub">{destination}</div>
+            </div>
           </div>
         </div>
       );
       summary = { big: `0 ${copy.min}`, meta: view.clock(0) };
     } else {
-      let next = TURN_PROGRESS.findIndex((x) => x > progress);
-      if (next < 1) next = TURN_PROGRESS.length - 1;
-      const upcoming = Math.min(4, next);
-      const toNext = (TURN_PROGRESS[next] - progress) * total * 1000;
+      const foundIdx = maneuvers.findIndex((m) => m.progress > progress + 0.005);
+      const currentM =
+        foundIdx >= 0
+          ? maneuvers[foundIdx]
+          : (maneuvers[maneuvers.length - 1] ?? { progress: 1, distMeters: path.total, kind: 'arrive' as ManeuverKind });
+      const nextM = foundIdx >= 0 ? maneuvers[foundIdx + 1] : undefined;
+      const toNext = Math.max(0, currentM.distMeters - progress * path.total);
+      const label =
+        currentM.kind === 'arrive'
+          ? `${copy.turnArrive} ${destination}`
+          : copy.turns[currentM.kind];
+
       instruction = (
         <>
           <div className="nt">
-            <span className="ni">
-              <Icon name={TURN_ICONS[upcoming]} />
-            </span>
-            <div>
-              <div className="dist">{view.formatMeters(toNext)}</div>
-              <div className="st">{upcoming === 4 ? `${copy.steps[4]} ${destination}` : copy.steps[upcoming]}</div>
+            <div className="nt-main">
+              <span className="ni">
+                <Icon name={MANEUVER_ICON[currentM.kind]} />
+              </span>
+              <div className="nt-copy">
+                <div className="dist">{view.formatMeters(toNext)}</div>
+                <div className="st">{label}</div>
+              </div>
             </div>
           </div>
-          {upcoming < 4 && (
-            <div className="then">
-              {copy.then} <Icon name={TURN_ICONS[upcoming + 1]} />
+          {nextM && (
+            <div className="then glass">
+              {copy.then} <Icon name={MANEUVER_ICON[nextM.kind]} />
             </div>
           )}
         </>
       );
       summary = {
         big: `${remainingMin} ${copy.min}`,
-        meta: `${(total * (1 - progress)).toFixed(1)} ${copy.km} · ${view.clock(remainingMin)} ${copy.arr}`,
+        meta: copy.routeMeta(`${(totalKm * (1 - progress)).toFixed(1)} ${copy.km}`, view.clock(remainingMin)),
       };
     }
   }
 
   return (
     <>
-      <div className="navtop" id="navTop" hidden={state.view !== 'nav'}>
+      <div className="navtop" id="navTop" hidden={!isNavView}>
         {instruction}
       </div>
-      <button
-        className="recenter"
-        id="recenter"
-        type="button"
-        hidden={state.view !== 'nav' || state.follow}
-        onClick={onRecenter}
-      >
+      <button className="recenter glass" id="recenter" hidden={!isNavView || follow} onClick={onRecenter}>
         <Icon name="nav" />
         {copy.recenter}
       </button>
-      <div className="navbot" id="navBot" hidden={state.view !== 'nav'}>
-        <div className="nav-trip">
-          <div className="nav-eta">
-            <div className="big">{summary?.big}</div>
-            <div className="m">{summary?.meta}</div>
-          </div>
-          <div
-            className="nav-depth"
-            data-level={level}
-            role="img"
-            aria-label={`${copy.navWaterAhead}: ${water} cm · ${copy[level]}`}
-          >
-            <span className="nav-label">{copy.navWaterAhead}</span>
-            <div className="nav-depth-row">
-              <span className="nav-depth-val">
-                <b>{water}</b> cm
-              </span>
-              <span className="nav-depth-status">
-                <i aria-hidden="true" />
-                {copy[level]}
-              </span>
-            </div>
-            <span className="nav-depth-bar" aria-hidden="true">
-              <i style={{ width: `${waterPct}%` }} />
-            </span>
-          </div>
+      <div className={`navbot glass${onSimulateArrival ? ' has-demo' : ''}`} id="navBot" hidden={!isNavView}>
+        <div>
+          <div className="big">{summary?.big}</div>
+          <div className="m">{summary?.meta}</div>
         </div>
-        <button className="exit" id="exitNav" type="button" onClick={onExit}>
-          {copy.exit}
+        {onSimulateArrival && (
+          <button type="button" className="go" onClick={onSimulateArrival}>
+            {copy.tripSimulate}
+          </button>
+        )}
+        <button className="exit" id="exitNav" onClick={onExit}>
+          {onSimulateArrival ? copy.tripEnd : copy.end}
         </button>
       </div>
     </>
   );
-}
+});

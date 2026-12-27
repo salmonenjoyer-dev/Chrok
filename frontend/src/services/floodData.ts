@@ -1,25 +1,28 @@
-import { RAIN_CELLS, spots } from '../data/floodSpots';
-import { HOME, SHICON, places, shelters } from '../data/places';
-import { ROUTES } from '../data/routes';
-import { distanceMeters } from '../lib/geometry';
-import type { PlaceRecord, Ref } from '../types';
+import { HOME, LIVE_HEADING, SHICON, cardinalOf, isInPhnomPenh, places, setHomeLocation, setLiveHeading, setLiveMotion, shelters } from '../data/places';
+import type { LatLng, Place, PlaceRecord, Ref } from '../types';
 
-/**
- * The dashboard's source of places, flood forecasts, and routes. It returns the
- * bundled demo data today; a backend client (/predict-risk, /dry-route) replaces
- * these exports later without changing the dashboard.
- */
-export { HOME, RAIN_CELLS, ROUTES, SHICON, places, shelters, spots };
+/** The dashboard's source of places. */
+export { HOME, LIVE_HEADING, SHICON, cardinalOf, isInPhnomPenh, places, setHomeLocation, setLiveHeading, setLiveMotion, shelters };
+/** Mutable destination pin created when a user clicks anywhere on the map. */
+export const customPin: Place = {
+  n: 'Pinned Location',
+  k: 'ទីតាំងជ្រើសរើស',
+  p: HOME,
+  sub: 'Selected on map',
+};
 
-/** Resolves a { kind, i } reference to its place, shelter, or flood spot. */
-/** Covered shelter closest to the demo start. */
-export const nearestShelter = (): Ref => ({
-  kind: 'h',
-  i: shelters.reduce(
-    (best, shelter, index) => (distanceMeters(HOME, shelter.p) < distanceMeters(HOME, shelters[best].p) ? index : best),
-    0,
-  ),
-});
+export function setCustomPin(latLng: LatLng, label?: string, labelKm?: string, sub?: string): Ref {
+  customPin.p = latLng;
+  customPin.n = label ?? `Pinned (${latLng[0].toFixed(4)}, ${latLng[1].toFixed(4)})`;
+  customPin.k = labelKm ?? label ?? `ទីតាំង (${latLng[0].toFixed(4)}, ${latLng[1].toFixed(4)})`;
+  customPin.sub = sub ?? 'Selected on map';
+  return { kind: 'p', i: -1 };
+}
 
+/** Resolves a { kind, i } reference to its place or shelter. */
 export const resolveRecord = (ref: Ref): PlaceRecord =>
-  ref.kind === 'p' ? places[ref.i] : ref.kind === 'h' ? shelters[ref.i] : spots[ref.i];
+  ref.kind === 'p'
+    ? ref.i < 0
+      ? customPin
+      : places[ref.i]
+    : shelters[ref.i];

@@ -1,68 +1,97 @@
 # Chrok (ច្រក)
 
-**Predictive Micro-Flood and Gridlock Cascade Intelligence for Phnom Penh**
+[Open Chrok on the web](https://chrok.vercel.app/) · [Open fullscreen in Telegram](https://t.me/chrok_main_bot?startapp&mode=fullscreen)
 
-> *Chrok* (ច្រក, Khmer for "to take shelter" or "find cover") is an open-data AI navigation platform that forecasts street-level flash flooding and downstream traffic cascades before they trap commuters, guiding riders along dry bypass routes (*plov chrok*).
+Chrok is a mobile-first, flood-aware navigation app for Phnom Penh. It shows
+streets where people reported flooding, compares routes, finds
+covered shelter nearby, and guides riders turn by turn, in English and Khmer.
 
-**Live PWA:** [https://salmonenjoyer-dev.github.io/Chrok/pwa/](https://salmonenjoyer-dev.github.io/Chrok/pwa/)
+## Features
 
-![Chrok 3D PWA showing the Phnom Penh flood-risk map and nearby covered shelters](docs/pwa-preview.png)
+- **Reported flooding:** streets from a survey and the news, coloured by the
+  depth people reported. A street with no report may still be flooded.
+- **Live rain:** rain now, and a forecast for the next 3 hours, from Open-Meteo.
+- **Live reports:** riders report water, a blocked road, receded water or a dry
+  road. The map shows spots reported wet or blocked in the last 3 hours. Reports
+  do not change routes.
+- **Routing:** up to three ways to a place. The one with at least 100 m less on
+  reported streets than the shortest is called "Plov Chrok". Each route names
+  the reported streets it avoids or uses.
+- **Navigation:** turn-by-turn guidance from your live GPS position.
+- **Places:** search across about 7,500 Phnom Penh places, plus nearby
+  shelters, petrol stations, and markets.
+- **Map styles:** the custom Chrok Monsoon style (Monsoon Mist by day,
+  Midnight Monsoon at night) or OpenStreetMap, with Khmer map labels.
+- **Settings:** English / Khmer, System / Day / Night themes, and a 0–100%
+  Liquid Glass slider.
+- **PWA:** installable on phones, with a service worker for offline loading.
 
-*The Chrok prototype: live risk map, T+30 forecast scrubber, and a side-by-side comparison of the shortest route versus the *plov chrok* dry corridor.*
+## How it works
 
----
+| Part | Stack | Hosted on |
+|---|---|---|
+| Frontend | React 19, TypeScript, Vite, MapLibre GL | Vercel |
+| Backend | Python FastAPI with a Rust core (PyO3) | Railway |
 
-## The Problem
+The backend loads a road graph of Greater Phnom Penh (about 142k nodes) and
+small neural models for rainfall, flood depth, traffic, flood impact, and
+route cost. It refreshes live weather from Open-Meteo and serves flood,
+traffic, place, routing, and auth endpoints. Postgres and Redis are optional;
+without them the backend uses built-in fallbacks. Rider road reports need both.
 
-In Phnom Penh, sudden tropical downpours overwhelm low-lying intersections within 15 to 20 minutes. Standard navigation apps react only after traffic has already stalled, leaving motorbike riders and delivery drivers stranded in ankle-deep water, risking waterlogged engine damage, and triggering multi-kilometer gridlock cascades across surrounding arterial roads.
+The training and data-building scripts live in `backend/pipeline/`.
 
----
+## Run locally
 
-## How Chrok Works
+### Frontend
 
-Chrok combines satellite telemetry, terrain modeling, and graph deep learning to predict where water will pool and how congestion will spill over across the road network.
-
-### 1. Open Data Fusion
-* **Road Network Topology:** Street graphs, intersection connectivity, and road classifications extracted from **OpenStreetMap** via `OSMnx`.
-* **Elevation & Runoff:** 30-meter terrain elevation and slope gradients derived from **NASA SRTM DEM** to identify low-lying water traps.
-* **Urban Imperviousness:** Land cover and wetland/drainage context from **Open Development Cambodia (ODC)**.
-* **Precipitation & Cloud Telemetry:** Near-real-time rainfall rates and storm cell trajectories from **NASA GPM IMERG** and **JMA Himawari-9**.
-
-### 2. Spatio-Temporal Graph Neural Network (ST-GNN)
-* **Spatial Message Passing:** Models Phnom Penh's road network as a directed graph where rising water at a low-elevation node propagates congestion weights onto adjacent upstream edges.
-* **Temporal Forecasting:** Processes rolling storm windows (`Now`, `+15m`, `+30m`, `+45m`) in **PyTorch Geometric** to forecast edge-level water depth risk and traffic slowdown before bottlenecks form.
-
-### 3. Dynamic Dry-Corridor Routing (*Plov Chrok*)
-* **Risk-Weighted Pathfinding:** Feeds predicted water-depth penalties and cascade delays from a **FastAPI** inference engine into shortest-path routing (`A*` / Dijkstra).
-* **Mobile-First Visual Navigation:** Displays storm progression, pulsing flood bottlenecks, safe dry corridors, and nearby shelter (*chrok*) pins on a dark-mode **MapLibre GL JS** interface with custom *Kbach Khmer* directional cues.
-
----
-
-## Who Chrok Helps
-
-| User Segment | Core Pain Point | How Chrok Helps |
-| :--- | :--- | :--- |
-| **Everyday Commuters & Motorbike Riders** *(B2C)* | Getting caught in sudden rain gridlock or stalling a motorbike in deep water. | Provides turn-by-turn *plov chrok* (dry bypass) routes, water-depth risk alerts, and nearby covered shelter locations before storm cells peak. |
-| **Delivery & Ride-Hailing Fleets** *(B2B)* | Missed delivery SLAs, driver downtime, and storm-related vehicle repairs. | Offers a low-latency `/dry-route` JSON API that reroutes drivers around impending flood-to-gridlock cascades. |
-| **City Planners & Municipal Authorities** *(B2G)* | Identifying which localized drainage bottlenecks cause the worst city-wide traffic paralysis. | Delivers predictive hotspot telemetry showing where targeted drainage upgrades yield the highest reduction in downstream gridlock. |
-
----
-
-## System Architecture
-
-```text
-[NASA GPM IMERG / JMA Himawari-9] ──┐
-[NASA SRTM 30m DEM / ODC Land Use] ─┼──► [Spatial Graph Builder (OSMnx)]
-[OpenStreetMap Road Network] ───────┘              │
-                                                   ▼
-                                     [PyTorch Geometric ST-GNN]
-                                       (Flood + Cascade Weights)
-                                                   │
-                                                   ▼
-                                         [FastAPI Backend]
-                                     (/predict-risk, /dry-route)
-                                                   │
-                                                   ▼
-                                    [MapLibre GL JS Web App (PWA)]
-                                 (Storm Scrub + Plov Chrok Routing)
+```bash
+cd frontend
+pnpm install
+pnpm dev
 ```
+
+The frontend opens at http://localhost:5173 and uses the hosted Railway
+backend by default. To use a local backend instead:
+
+```bash
+cd frontend
+VITE_API_URL=http://localhost:8000 pnpm dev
+```
+
+Other useful commands: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm preview`.
+
+### Backend
+
+Requires Python 3.12 and a Rust toolchain. (The Rust core does not build on
+Python 3.14 yet.)
+
+```bash
+cd backend
+uv venv -p 3.12 .venv
+uv pip install -p .venv maturin -r requirements.txt
+cd rust_core && VIRTUAL_ENV=../.venv ../.venv/bin/maturin develop --release --uv && cd ..
+.venv/bin/uvicorn app.main:app --port 8000
+```
+
+Check it at http://localhost:8000/health.
+
+Run the backend tests (they need no database):
+
+```bash
+cd backend
+uv pip install -p .venv pytest
+.venv/bin/python -m pytest
+```
+
+To run the backend with Postgres and Redis instead, use Docker:
+
+```bash
+cd backend
+docker compose up
+```
+
+## More
+
+See [`frontend/README.md`](frontend/README.md) for the frontend source
+structure, session behavior, PWA details, and deployment notes.

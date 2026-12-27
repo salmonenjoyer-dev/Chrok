@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, type RefObject } from 'react';
+import { telegramInsetsChanged, telegramViewportHeight } from '../lib/platform/telegramMiniApp';
 
 /**
  * Tablet/desktop needs both width and usable height. A phone rotated to
  * landscape can exceed 768px wide, but should keep the compact mobile frame.
  */
-const isWideNow = () => innerWidth >= 768 && innerHeight >= 600;
+export const isWideNow = () => innerWidth >= 768 && innerHeight >= 600;
 
 /** The CSS clamp for --drawerW resolved to pixels for MapLibre padding. */
 export function drawerWidthNow(): number {
@@ -30,21 +31,10 @@ export function useViewport(appRef: RefObject<HTMLElement | null>, topRef: RefOb
     setDrawerW(drawerWidthNow());
     /* A pinch-zoomed page reports a smaller visual viewport; that is not a keyboard. */
     if (viewport && viewport.scale > 1.05) return;
-    setAppHeight(Math.round(viewport?.height || innerHeight));
+    const visibleHeight = viewport?.height || innerHeight;
+    setAppHeight(Math.round(Math.min(visibleHeight, telegramViewportHeight() ?? visibleHeight)));
     setKeyboard(viewport ? Math.max(0, Math.round(innerHeight - viewport.height - (viewport.offsetTop || 0))) : 0);
   }, []);
-
-  useEffect(() => {
-    sync();
-    addEventListener('resize', sync);
-    window.visualViewport?.addEventListener('resize', sync);
-    window.visualViewport?.addEventListener('scroll', sync);
-    return () => {
-      removeEventListener('resize', sync);
-      window.visualViewport?.removeEventListener('resize', sync);
-      window.visualViewport?.removeEventListener('scroll', sync);
-    };
-  }, [sync]);
 
   /** The drawer card starts below whatever the top rail actually measures. */
   const layoutRail = useCallback(() => {
@@ -56,14 +46,48 @@ export function useViewport(appRef: RefObject<HTMLElement | null>, topRef: RefOb
     setRailY((current) => (current === next ? current : next));
   }, [appRef, topRef]);
 
-  useLayoutEffect(layoutRail);
+  useEffect(() => {
+    sync();
+    const onResize = () => {
+      sync();
+      layoutRail();
+    };
+    addEventListener('resize', onResize);
+    addEventListener(telegramInsetsChanged, onResize);
+    window.visualViewport?.addEventListener('resize', sync);
+    window.visualViewport?.addEventListener('scroll', sync);
 
-  const cssVars = {
-    ...(appHeight ? { '--appH': `${appHeight}px` } : {}),
-    '--kb': `${keyboard}px`,
-    ...(wide ? { '--drawerW': `${drawerW}px` } : {}),
-    '--railY': `${railY}px`,
-  } as React.CSSProperties;
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(layoutRail);
+      if (topRef.current) ro.observe(topRef.current);
+      if (appRef.current) ro.observe(appRef.current);
+    }
 
-  return { wide, appHeight, cssVars, layoutRail, drawerWidth: drawerWidthNow, isWide: isWideNow };
+    return () => {
+      removeEventListener('resize', onResize);
+      removeEventListener(telegramInsetsChanged, onResize);
+      window.visualViewport?.removeEventListener('resize', sync);
+      window.visualViewport?.removeEventListener('scroll', sync);
+      ro?.disconnect();
+    };
+  }, [appRef, topRef, sync, layoutRail]);
+
+  useLayoutEffect(layoutRail, [layoutRail]);
+
+  const cssVars = useMemo<CSSProperties>(
+    () =>
+      ({
+        ...(appHeight ? { '--appH': `${appHeight}px` } : {}),
+        '--kb': `${keyboard}px`,
+        ...(wide ? { '--drawerW': `${drawerW}px` } : {}),
+        '--railY': `${railY}px`,
+      }) as CSSProperties,
+    [appHeight, keyboard, wide, drawerW, railY],
+  );
+
+  return useMemo(
+    () => ({ wide, appHeight, cssVars, layoutRail, drawerWidth: drawerWidthNow, isWide: isWideNow }),
+    [wide, appHeight, cssVars, layoutRail],
+  );
 }

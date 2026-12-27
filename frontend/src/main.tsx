@@ -2,8 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { setupPwa } from './lib/platform/pwa';
-import './styles/fonts.css';
+import { setupTelegramMiniApp } from './lib/platform/telegramMiniApp';
 
+setupTelegramMiniApp();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

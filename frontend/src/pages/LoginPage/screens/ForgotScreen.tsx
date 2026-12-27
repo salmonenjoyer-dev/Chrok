@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { deliveryError } from '../deliveryError';
 import { authService } from '../../../services/authService';
-import { useAuthCopy } from '../copy';
+import type { AuthCopy } from '../authCopy';
 import { Field, PhoneField } from '../components/Field';
 import { Segment } from '../components/Segment';
 import { StatusBanner, type Status } from '../components/StatusBanner';
@@ -11,24 +12,25 @@ import { emailOK, phoneOK } from '../validation';
 type Method = 'email' | 'phone';
 
 interface ForgotScreenProps {
+  sms: boolean;
   active: boolean;
+  t: AuthCopy;
   /** Called with the typed email and phone so the verify screens can show masked copies. */
-  onRequested: (target: { email: string; phone: string }) => void;
+  onRequested: (target: { email: string; phone: string }, challenge: string) => void;
 }
 
-export function ForgotScreen({ active, onRequested }: ForgotScreenProps) {
-  const copy = useAuthCopy();
-  const methods: { value: Method; label: string }[] = [
-    { value: 'email', label: copy.forgot.emailOption },
-    { value: 'phone', label: copy.forgot.phoneOption },
-  ];
+export function ForgotScreen({ sms, active, t, onRequested }: ForgotScreenProps) {
   const [method, setMethod] = useState<Method>('email');
   const [status, setStatus] = useState<Status | null>(null);
   const { loading, run } = useDelayedSubmit();
+  const methods: { value: Method; label: string }[] = [
+    { value: 'email', label: t.emailTab },
+    { value: 'phone', label: t.phoneTab },
+  ];
   const form = useForm({ email: '', phone: '' }, (values) =>
     method === 'email'
-      ? { email: { error: emailOK(values.email) ? '' : copy.messages.email } }
-      : { phone: { error: phoneOK(values.phone) ? '' : copy.messages.phone } },
+      ? { email: { error: emailOK(values.email) ? '' : t.errEmail } }
+      : { phone: { error: phoneOK(values.phone) ? '' : t.errPhone } },
   );
 
   const submit = (event: React.FormEvent) => {
@@ -38,46 +40,41 @@ export function ForgotScreen({ active, onRequested }: ForgotScreenProps) {
       document.getElementById(invalid === 'email' ? 'recoveryEmail' : 'recoveryPhone')?.focus();
       return;
     }
-    onRequested({ email: form.values.email, phone: form.values.phone });
     const target = method === 'email' ? form.values.email : form.values.phone;
     run(async () => {
       const result = await authService.requestRecovery({ method, target });
-      setStatus(
-        result.ok
-          ? { kind: 'success', content: <strong>{copy.forgot.successStrong}</strong> }
-          : {
-              kind: 'error',
-              content: (
-                <>
-                  <strong>{copy.forgot.errorStrong}</strong>
-                  <br />
-                  {copy.forgot.errorSub}
-                  <div className="status-actions">
-                    <a href={`#verify-${method}`}>{copy.forgot.preview}</a>
-                  </div>
-                </>
-              ),
-            },
-      );
+      if (!result.ok || !result.challenge) {
+        setStatus({ kind: 'error', content: deliveryError(result.code, t) });
+        return;
+      }
+      onRequested(form.values, result.challenge);
+      setStatus({
+        kind: 'success',
+        content: <strong>{t.codeSentStatus}</strong>,
+      });
+      window.setTimeout(() => {
+        setStatus(null);
+        window.location.hash = `#verify-${method}`;
+      }, 450);
     });
   };
 
   return (
     <ScreenSection name="forgot" titleId="forgotTitle" active={active}>
-      <ScreenHead titleId="forgotTitle" kicker={copy.forgot.kicker} title={copy.forgot.title} icon="↗">
-        <p>{copy.forgot.subtitle}</p>
+      <ScreenHead titleId="forgotTitle" kicker={t.forgotKicker} title={t.forgotTitle} icon="↗">
+        <p>{t.forgotSubtitle}</p>
       </ScreenHead>
       <form id="forgotForm" noValidate onSubmit={submit}>
-        <Segment value={method} label={copy.forgot.methodLabel} options={methods} onChange={setMethod} />
+        {sms && <Segment value={method} label={t.recoveryMethodAria} options={methods} onChange={setMethod} />}
         {method === 'email' ? (
-          <Field id="recoveryEmail" name="email" label={copy.forgot.registeredEmail} type="email" autoComplete="email" placeholder={copy.forgot.emailPlaceholder} value={form.values.email} message={form.messages.email} onChange={(v) => form.set('email', v)} />
+          <Field id="recoveryEmail" name="email" label={t.registeredEmail} type="email" autoComplete="email" placeholder={t.emailOrPhonePlaceholder} value={form.values.email} message={form.messages.email} onChange={(v) => form.set('email', v)} />
         ) : (
-          <PhoneField codeId="recoveryCode" id="recoveryPhone" name="phone" label={copy.forgot.registeredPhone} placeholder={copy.forgot.phonePlaceholder} value={form.values.phone} message={form.messages.phone} onChange={(v) => form.set('phone', v)} />
+          <PhoneField codeId="recoveryCode" id="recoveryPhone" name="phone" label={t.registeredPhone} codeLabel={t.countryCodeLabel} codeAriaLabel={t.countryCodeAria} placeholder={t.phonePlaceholder} value={form.values.phone} message={form.messages.phone} onChange={(v) => form.set('phone', v)} />
         )}
         <StatusBanner id="forgotStatus" status={status} />
-        <PrimaryButton label={copy.forgot.submit} loading={loading} />
+        <PrimaryButton label={t.sendCodeBtn} loading={loading} />
         <p className="switch-copy">
-          <a href="#login">{copy.forgot.back}</a>
+          <a href="#login">{t.returnToSignIn}</a>
         </p>
       </form>
     </ScreenSection>
