@@ -35,6 +35,17 @@ async def level(request: Request) -> Response:
     return await build_cached_response(request, entry, "no-cache")
 
 
+@router.get("/risk-streets")
+async def risk_streets(request: Request) -> Response:
+    """The streets the baseline model ranks in its top 10%. An estimate, not reports. The rest can still flood."""
+    st = request.app.state.chrok
+    entry = st.cache.get("flood_risk_streets")
+    if entry is None:
+        body = await asyncio.to_thread((st.cfg.models_dir / "flood_risk_streets.geojson").read_bytes)
+        entry = st.cache.set("flood_risk_streets", body, math.inf)
+    return await build_cached_response(request, entry, "public, max-age=3600")
+
+
 @router.get("/spots")
 async def spots(request: Request) -> Response:
     st = request.app.state.chrok
