@@ -20,4 +20,4 @@ export interface FloodSim {
   url: string | null;
 }
 
-export const simUrl = ({ storm, step }: SimPick): string => `/map-data/flood-sim/${SIM_STORMS_MM[storm]}-${SIM_MINUTES[step]}.png`;
+export const simUrl = ({ storm, step }: SimPick): string => `./map-data/flood-sim/${SIM_STORMS_MM[storm]}-${SIM_MINUTES[step]}.png`;

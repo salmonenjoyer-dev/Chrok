@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { SIM_BOUNDS, SIM_MINUTES, SIM_STORMS_MM, simUrl } from '../src/lib/floodSim.ts';
 
-const file = (path) => new URL(`../public${path}`, import.meta.url);
+const file = (path) => new URL(`../public/${path.replace(/^\.?\//, "")}`, import.meta.url);
 
 test('the app and the simulation files agree', () => {
   const index = JSON.parse(readFileSync(file('/map-data/flood-sim/index.json'), 'utf8'));

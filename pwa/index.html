@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chrok</title>
+<meta name="description" content="Chrok shows Phnom Penh streets where people reported flooding, and compares routes.">
+<meta name="theme-color" content="#0A1322">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./favicon.ico?v=5" sizes="any">
+<link rel="icon" type="image/png" sizes="128x128" href="./favicon.png?v=5">
+<link rel="icon" type="image/svg+xml" href="./icon.svg?v=5">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=5">
+<meta property="og:title" content="Chrok — Phnom Penh Flood & Rain Routes">
+<meta property="og:description" content="Chrok shows Phnom Penh streets where people reported flooding, and compares routes.">
+<meta property="og:image" content="./og-logo.png?v=3">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="./og-logo.png?v=3">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="preload" href="https://tiles.openfreemap.org/planet" as="fetch" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>
+/* Apply the saved theme before first paint. No saved choice means the OS decides. */
+(function () {
+  try {
+    var saved = localStorage.getItem('chrok-theme') || 'system';
+    if (saved === 'light' || saved === 'dark') {
+      document.documentElement.dataset.themePref = saved;
+      document.documentElement.dataset.theme = saved;
+    } else {
+      document.documentElement.dataset.themePref = 'system';
+      document.documentElement.dataset.theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    var osm = localStorage.getItem('chrok-map-style') === 'osm';
+    if (osm || !localStorage.getItem('chrok-ofm-liberty-v1')) {
+      var mapStyle = document.createElement('link');
+      mapStyle.rel = 'preload';
+      mapStyle.as = 'fetch';
+      mapStyle.crossOrigin = 'anonymous';
+      mapStyle.href = 'https://tiles.openfreemap.org/styles/' + (osm && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'liberty');
+      document.head.appendChild(mapStyle);
+    }
+    var savedGlass = localStorage.getItem('chrok-glass');
+    var glassLevel;
+    if (savedGlass === 'on') {
+      glassLevel = 100;
+    } else if (savedGlass === 'off') {
+      glassLevel = 0;
+    } else if (savedGlass !== null && savedGlass !== '' && Number.isFinite(Number(savedGlass))) {
+      glassLevel = Math.max(0, Math.min(100, Math.round(Number(savedGlass))));
+    } else {
+      glassLevel = 0;
+    }
+    document.documentElement.dataset.glassLevel = String(glassLevel);
+    document.documentElement.dataset.glass = glassLevel === 0 ? 'off' : 'on';
+    document.documentElement.style.setProperty('--glass-level', String(glassLevel / 100));
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Kantumruy+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <script type="module" crossorigin src="./assets/index-DFqXSYeH.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DRW34idl.js">
+  <link rel="modulepreload" crossorigin href="./assets/react-vendor-BX9uPkIH.js">
+  <link rel="modulepreload" crossorigin href="./assets/auth-screens-CiWlWij3.js">
+  <link rel="stylesheet" crossorigin href="./assets/auth-screens-QhRb1OJf.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-CbmSrOfY.css">
+  <link rel="modulepreload" href="./assets/MapPage-fMJGNVgi.js" crossorigin>
+  <link rel="modulepreload" href="./assets/maplibre-dlDmob4u.js" crossorigin>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* If the app's own code cannot load (offline, or an old page after an update), say so instead of staying blank. */
+addEventListener('error', function (event) {
+  var root = document.getElementById('root');
+  if (!event.target || event.target.tagName !== 'SCRIPT' || root.childElementCount) return;
+  var light = document.documentElement.dataset.theme === 'light';
+  root.innerHTML = '<div role="alert" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;font:500 17px/1.6 system-ui,sans-serif;background:' +
+    (light ? '#eef3f8;color:#0a1322' : '#07111e;color:#fff') + '"><p style="margin:0">Chrok could not load. Check your internet, then reload.<br><span lang="km">មិនអាចផ្ទុក Chrok បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចផ្ទុកម្តងទៀត។</span></p>' +
+    '<button type="button" onclick="location.reload()" style="min-height:48px;padding:0 28px;border:0;border-radius:12px;background:#0062ff;color:#fff;font:inherit">Reload · ផ្ទុកម្តងទៀត</button></div>';
+}, true);
+</script>
+</body>
+</html>
