@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { whenInLanguage } from '../../../i18n';
 import { liveTitle, type LiveReports, type LiveSpot } from '../../../lib/liveReports';
+import type { FloodLevel } from '../../../lib/floodLevel';
 import type { RainNow } from '../../../lib/rain';
 import type { RainForecast } from '../../../lib/rainForecast';
 import type { ReportedStreet, Reports } from '../../../lib/reportedStreets';
@@ -8,6 +9,7 @@ import { useView } from '../ViewContext';
 import { RainSlider } from './RainSlider';
 
 interface HomePanelProps {
+  floodLevel: FloodLevel;
   rain: RainNow;
   rainForecast: RainForecast;
   reportStatus: Reports['status'];
@@ -20,9 +22,10 @@ interface HomePanelProps {
 }
 
 /** The home screen: flood reports near you, "Where to?", live rain, and the rain forecast. */
-export const HomePanel = memo(function HomePanel({ rain, rainForecast, reportStatus, nearby, liveStatus, liveNear, onWhereTo }: HomePanelProps) {
+export const HomePanel = memo(function HomePanel({ floodLevel, rain, rainForecast, reportStatus, nearby, liveStatus, liveNear, onWhereTo }: HomePanelProps) {
   const { copy, lang } = useView();
   const nearest = nearby?.[0];
+  const alert = floodLevel === 'watch' || floodLevel === 'warning';
   let reports;
   if (reportStatus !== 'ok') {
     reports = <p className="home-body">{reportStatus === 'failed' ? copy.reportsFailed : copy.reportsLoading}</p>;
@@ -53,6 +56,14 @@ export const HomePanel = memo(function HomePanel({ rain, rainForecast, reportSta
   return (
     <>
       <div className="home-head">
+        {alert && (
+          <div className="home-level" data-level={floodLevel} role="status">
+            <p className="home-body">
+              <b>{copy.floodLevel[floodLevel]}</b>
+            </p>
+            <p className="home-src">{copy.floodLevelNote}</p>
+          </div>
+        )}
         {liveNear && (
           <p className="home-body">
             <b>{liveTitle(copy, liveNear, Date.now())}</b>
@@ -66,6 +77,8 @@ export const HomePanel = memo(function HomePanel({ rain, rainForecast, reportSta
         {copy.whereTo}
       </button>
       <div className="home-rain">
+        {!alert && <p className="home-body">{copy.floodLevel[floodLevel]}</p>}
+        {!alert && floodLevel !== 'loading' && <p className="home-src">{copy.floodLevelNote}</p>}
         <p className="home-body">
           {rain.status === 'ok' ? copy.rainLive(rain.mmPerHour) : rain.status === 'loading' ? copy.rainLoading : copy.rainNone}
         </p>

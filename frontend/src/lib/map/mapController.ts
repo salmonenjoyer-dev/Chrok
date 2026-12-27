@@ -16,6 +16,7 @@ import { ensureAreaLayers, lostWaterAt } from './areaLayers';
 import type { FloodSim } from '../floodSim';
 import { reportedShown } from '../../pages/MapPage/state';
 import { ensureReportedLayers, reportedAt } from './reportedLayer';
+import { ensureRiskLayer } from './riskLayer';
 import type { AreaFile } from '../areas';
 import type { Reports } from '../reportedStreets';
 import { cancelRouteAnimation, ensureRouteLayers } from './routeLayer';
@@ -45,6 +46,8 @@ export interface MapEnv {
   resolve: (ref: Ref) => PlaceRecord;
   routeService: RouteService;
   getReports: () => Reports;
+  /** The streets the model ranks high. Null unless today is a warning day. */
+  getRisk: () => AreaFile | null;
   getSim: () => FloodSim;
   getLive: () => LiveReports;
   getDemo: () => DemoSpot | null;
@@ -100,6 +103,7 @@ export function createMapController(env: MapEnv) {
     rider,
     routeService: env.routeService,
     getReports: env.getReports,
+    getRisk: env.getRisk,
     getSim: env.getSim,
     getLive: env.getLive,
     getDemo: env.getDemo,
@@ -261,6 +265,7 @@ export function createMapController(env: MapEnv) {
     }
     ensureBuildings(map, baseTheme, lay.b3d);
     ensureReportedLayers(map);
+    ensureRiskLayer(map, baseTheme);
     ensureAreaLayers(map, baseTheme);
     ensureRouteLayers(map);
     ready = true;

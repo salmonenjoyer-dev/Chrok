@@ -354,7 +354,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 />
               )}
               {reportedShown(state) && !navigating && (
-                <ReportLegend key={view} status={dash.reports.status} startOpen={viewport.wide && view === 'explore' && !state.lay.sim} onRetry={dash.refreshReports} />
+                <ReportLegend key={view} status={dash.reports.status} risk={view === 'dir' ? null : dash.riskStatus} startOpen={viewport.wide && view === 'explore' && !state.lay.sim} onRetry={dash.refreshReports} />
               )}
             </div>
           )}
@@ -389,7 +389,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onToggleDrawer={commands.toggleDrawer}
           >
             {view === 'explore' && (
-              <HomePanel rain={dash.rain} rainForecast={dash.rainForecast} reportStatus={dash.reports.status} nearby={dash.nearby} liveStatus={dash.live.status} liveNear={dash.liveNear} onWhereTo={commands.openDestinationSearch} />
+              <HomePanel floodLevel={dash.floodLevel} rain={dash.rain} rainForecast={dash.rainForecast} reportStatus={dash.reports.status} nearby={dash.nearby} liveStatus={dash.live.status} liveNear={dash.liveNear} onWhereTo={commands.openDestinationSearch} />
             )}
             {view === 'place' && state.cur && (
               <PlacePanel

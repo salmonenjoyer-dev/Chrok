@@ -1,4 +1,5 @@
 import { parseAreas, type AreaFile } from '../lib/areas';
+import { parseRiskStreets } from '../lib/floodLevel';
 import { parseReportedStreets, type Reports } from '../lib/reportedStreets';
 
 /** Map files that ship with the app. Not under `/flood/`: the service worker treats that path as an API call. */
@@ -25,6 +26,16 @@ export async function loadAreas(file: 'districts' | 'lost-water'): Promise<AreaF
     return { status: 'ok', data: parseAreas(await fetchMapData(file)) };
   } catch (error) {
     console.warn(`[Chrok] ${file} could not load:`, error instanceof Error ? error.message : error);
+    return { status: 'failed' };
+  }
+}
+
+/** The streets the model ranks high. */
+export async function loadRiskStreets(): Promise<AreaFile> {
+  try {
+    return { status: 'ok', data: parseRiskStreets(await fetchMapData('flood-risk')) };
+  } catch (error) {
+    console.warn('[Chrok] estimated streets could not load:', error instanceof Error ? error.message : error);
     return { status: 'failed' };
   }
 }

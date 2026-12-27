@@ -1,11 +1,12 @@
 import { memo } from 'react';
 import { Icon } from '../../../components/Icon';
 import { whenInLanguage } from '../../../i18n';
+import type { AreaFile } from '../../../lib/areas';
 import { DEPTHS, type ReportedStreet, type Reports } from '../../../lib/reportedStreets';
 import { useLocale } from '../ViewContext';
 
 /** The five depth words, or a clear message when the reports did not load. */
-export const ReportLegend = memo(function ReportLegend({ status, startOpen, onRetry }: { status: Reports['status']; startOpen: boolean; onRetry: () => void }) {
+export const ReportLegend = memo(function ReportLegend({ status, risk, startOpen, onRetry }: { status: Reports['status']; /** Null unless today is a warning day. */ risk: AreaFile['status'] | null; startOpen: boolean; onRetry: () => void }) {
   const { copy } = useLocale();
   if (status === 'loading') return null;
   if (status === 'failed') {
@@ -28,7 +29,15 @@ export const ReportLegend = memo(function ReportLegend({ status, startOpen, onRe
             {copy.depthWord[depth]}
           </li>
         ))}
+        {risk === 'ok' && (
+          <li>
+            <i className="risk-line" aria-hidden="true" />
+            {copy.riskLegend}
+          </li>
+        )}
       </ul>
+      {risk === 'ok' && <p>{copy.riskNote}</p>}
+      {risk === 'failed' && <p>{copy.riskFailed}</p>}
       <p>{copy.legendNote}</p>
       <p>{copy.liveNote}</p>
     </details>
