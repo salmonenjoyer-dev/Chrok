@@ -1,6 +1,6 @@
 # Chrok (ច្រក)
 
-[Open Chrok on the web](https://chrok.vercel.app/) · [Open fullscreen in Telegram](https://t.me/chrok_main_bot?startapp&mode=fullscreen)
+[Open Chrok on the web](https://chrok.pages.dev/) · [Open fullscreen in Telegram](https://t.me/chrok_main_bot?startapp&mode=fullscreen)
 
 Chrok is a mobile-first, flood-aware navigation app for Phnom Penh. It shows
 streets where people reported flooding, compares routes, finds
@@ -30,7 +30,7 @@ covered shelter nearby, and guides riders turn by turn, in English and Khmer.
 
 | Part | Stack | Hosted on |
 |---|---|---|
-| Frontend | React 19, TypeScript, Vite, MapLibre GL | Vercel |
+| Frontend | React 19, TypeScript, Vite, MapLibre GL | Cloudflare Pages |
 | Backend | Python FastAPI with a Rust core (PyO3) | Railway |
 
 The backend loads a road graph of Greater Phnom Penh (about 142k nodes) and
