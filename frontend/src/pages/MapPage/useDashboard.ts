@@ -6,8 +6,9 @@ import { distanceMeters, distanceToPathMeters, pathOf } from '../../lib/geometry
 import { createMapController, type MapController } from '../../lib/map/mapController';
 import type { MapStyleId } from '../../lib/map/customStyle';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
-import { createRouteService } from '../../lib/routeService';
+import { createRouteService, replayMinutesFor } from '../../lib/routeService';
 import { useFloodSim } from '../../hooks/useFloodSim';
+import { SIM_REPLAY } from '../../lib/floodSim';
 import { metersToStreet, type Reports } from '../../lib/reportedStreets';
 import type { AreaFile } from '../../lib/areas';
 import { loadAreas, loadReports, loadRiskStreets } from '../../services/mapData';
@@ -446,7 +447,7 @@ export function useDashboard() {
         const liveState = stateRef.current;
         if (wasUnset && liveState.view === 'dir' && liveState.cur) {
           const ref = liveState.cur;
-          const baseRoute = routeService.buildRoute(ref);
+          const baseRoute = { ...routeService.buildRoute(ref), replayMinutes: liveState.R?.replayMinutes };
           scheduleLiveRouteRef.current?.(ref, baseRoute, liveState.mode, { holdMs: 0, refit: true });
         }
 
@@ -750,6 +751,15 @@ export function useDashboard() {
   const savedPinRef = useRef(savedPin);
   savedPinRef.current = savedPin;
 
+  /* The replay adds the water gauge to the place card: re-fit the phone sheet when it comes, loads or goes. */
+  const replayOn = state.lay.sim && floodSim.sim.pick.storm === SIM_REPLAY;
+  useEffect(() => {
+    if (stateRef.current.view !== 'place' || viewport.isWide()) return undefined;
+    const frame = requestAnimationFrame(() => sheet.setHeight(sheet.snapPoints('place')[1]));
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replayOn, floodSim.sim.replay, floodSim.sim.status]);
+
   /* ---------- commands ---------- */
   const snap = (view: View, index: number) => sheet.snapPoints(view)[index];
   const wideNow = () => viewport.isWide();
@@ -835,6 +845,8 @@ export function useDashboard() {
       ...currentBase,
       placeholder: false,
       availableKinds: availableKinds.length ? availableKinds : ['dry'],
+      tooDeep: currentBase.replayMinutes ? Object.fromEntries(liveOptions.map((o) => [o.kind, o.too_deep_m])) : undefined,
+      unknown: currentBase.replayMinutes ? Object.fromEntries(liveOptions.map((o) => [o.kind, o.unknown_m])) : undefined,
       dry: dryPts,
       fast: fastPts,
       alt: altPts,
@@ -882,6 +894,7 @@ export function useDashboard() {
       routeDebounceRef.current = null;
     }
     const reqId = ++routeReqRef.current;
+    const replayMinutes = baseRoute.replayMinutes;
     setRouteLoading(true);
 
     const run = () => {
@@ -896,6 +909,7 @@ export function useDashboard() {
           dest_lat: dest[0],
           dest_lng: dest[1],
           vehicle,
+          replay_minutes: replayMinutes,
         }).then((liveOptions) => {
           if (reqId !== routeReqRef.current) return;
           const elapsed = performance.now() - startedAt;
@@ -904,7 +918,7 @@ export function useDashboard() {
             if (reqId !== routeReqRef.current) return;
             setRouteLoading(false);
             if (stateRef.current.view !== 'dir') return;
-            const currentBase = stateRef.current.R ?? baseRoute;
+            const currentBase = { ...(stateRef.current.R ?? baseRoute), replayMinutes };
             const nextRoute = mergeLiveRoute(currentBase, liveOptions, origin, dest, modeIndex);
             dispatch({ type: 'updateRoute', route: nextRoute });
             afterCommit(() => {
@@ -985,7 +999,8 @@ export function useDashboard() {
           destRec.p,
         );
         setStartingNav(false);
-        const route: RouteModel = { ...routeService.buildRoute(ref), placeholder: true };
+        const replayMinutes = replayMinutesFor(stateRef.current, simRef.current.pick);
+        const route: RouteModel = { ...routeService.buildRoute(ref), placeholder: true, replayMinutes };
         dispatch({ type: 'openDirections', ref, route, wide: viewport.isWide() });
         /* Fit tightly to DirectionsPanel content after React lays out #top + #pane so there is zero blank space. */
         afterCommit(() => {
@@ -1002,6 +1017,16 @@ export function useDashboard() {
         if (cur && R) scheduleLiveRouteFnRef.current(cur, R, mode, { refit: true });
       },
 
+      /** Leaves the replay: the simulation goes off and the same trip is planned live. */
+      planForToday() {
+        const { cur, lay, mode } = stateRef.current;
+        if (!cur) return;
+        if (lay.sim) dispatch({ type: 'toggleLayer', name: 'sim' });
+        const route: RouteModel = { ...routeService.buildRoute(cur), placeholder: true };
+        dispatch({ type: 'openDirections', ref: cur, route, wide: viewport.isWide() });
+        scheduleLiveRouteFnRef.current(cur, route, mode, { refit: true });
+      },
+
       openDefaultDirections() {
         commandsRef.current.openDirections();
       },
@@ -1014,7 +1039,8 @@ export function useDashboard() {
           showToast(copyFor(stateRef.current.lang).mapUnavailable);
           return;
         }
-        if (!route || route.placeholder) return;
+        /* Riding is live: a replay route is never ridden. */
+        if (!route || route.placeholder || route.replayMinutes) return;
         if (gpsStatusRef.current !== 'active') startGpsWatch(false);
         startCompassWatch();
         trackUserAction('start_navigation', { route_kind: kind, vehicle: (['moto', 'car', 'tuk', 'walk'] as const)[stateRef.current.mode] ?? 'moto' }, HOME);

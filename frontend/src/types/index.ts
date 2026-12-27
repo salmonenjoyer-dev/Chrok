@@ -48,6 +48,11 @@ export interface RouteModel extends RouteSet {
   etaMode?: number;
   /** True while the initial live road route is still being fetched (suppresses placeholder map line). */
   placeholder?: boolean;
+  /** Set on a route planned around the 3 July 2023 replay: its time. This, not the layer switch, makes it a replay route. */
+  replayMinutes?: number;
+  /** Replay routes only: metres too deep for the vehicle, and metres the replay does not cover. */
+  tooDeep?: Partial<Record<RouteKind, number>>;
+  unknown?: Partial<Record<RouteKind, number>>;
 }
 
 export interface PathData {

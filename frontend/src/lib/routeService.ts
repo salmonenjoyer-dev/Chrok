@@ -1,5 +1,6 @@
 import { KEEP_MS, type LiveSpot } from './liveReports';
-import type { LatLng, PlaceRecord, Ref, RouteKind, RouteModel } from '../types';
+import type { AppState, LatLng, PlaceRecord, Ref, RouteKind, RouteModel } from '../types';
+import { REPLAY_MINUTES, SIM_REPLAY, type SimPick } from './floodSim';
 import { distanceMeters, pathLengthKm } from './geometry';
 import type { ReportedStreet } from './reportedStreets';
 import { compareRoutes, type RouteReport } from './routeReports';
@@ -8,6 +9,18 @@ import { compareRoutes, type RouteReport } from './routeReports';
 export type RouteRole = 'plovChrok' | 'shortest' | 'other';
 
 const MODE_MULTIPLIER = [1, 1.3, 1.2, 3.6];
+
+/**
+ * The replay time for new directions, or undefined for a live trip. Changing the destination inside
+ * directions keeps what the route had; only directions opened from elsewhere look at the simulation.
+ */
+export function replayMinutesFor(
+  { view, searchReturn, R, lay }: Pick<AppState, 'view' | 'searchReturn' | 'R' | 'lay'>,
+  pick: SimPick,
+): number | undefined {
+  if (view === 'dir' || (view === 'search' && searchReturn === 'dir')) return R?.replayMinutes;
+  return lay.sim && pick.storm === SIM_REPLAY ? REPLAY_MINUTES[pick.step] : undefined;
+}
 
 interface RouteServiceOptions {
   home: LatLng;
@@ -64,7 +77,8 @@ export function createRouteService({ home, resolve, getStreets, getLiveSpots }: 
   function compare(route: RouteModel): Comparison | null {
     const streets = getStreets();
     const spots = getLiveSpots?.() ?? null;
-    if ((!streets && !spots) || route.placeholder) return null;
+    /* Today's reports say nothing about a replay of 2023. */
+    if ((!streets && !spots) || route.placeholder || route.replayMinutes) return null;
     const now = Date.now();
     const cached = compared.get(route);
     if (cached && cached.streets === streets && cached.spots === spots && now < cached.expires) return cached.result;
@@ -76,19 +90,31 @@ export function createRouteService({ home, resolve, getStreets, getLiveSpots }: 
 
   const reportFor = (route: RouteModel, kind: RouteKind): RouteReport | null => compare(route)?.reports.get(kind) ?? null;
 
+  /**
+   * The route with less water than the shortest: by today's reports, or by the replay's metres.
+   * Any fewer replay metres count: the last short stretch can be what makes a way impossible.
+   */
+  function plovChrokOf(route: RouteModel): RouteKind | null {
+    if (!route.replayMinutes) return compare(route)?.plovChrok ?? null;
+    const deep = (kind: RouteKind) => route.tooDeep?.[kind] ?? Infinity;
+    const shortest = shortestOf(route, route.availableKinds);
+    const best = [...route.availableKinds].sort((a, b) => deep(a) - deep(b) || kmOf(route, a) - kmOf(route, b))[0];
+    return shortest && deep(best) < deep(shortest) ? best : null;
+  }
+
   function roles(route: RouteModel, kinds: RouteKind[]): Map<RouteKind, RouteRole> {
     const shortest = shortestOf(route, kinds);
-    const plovChrok = compare(route)?.plovChrok;
+    const plovChrok = plovChrokOf(route);
     return new Map(kinds.map((kind) => [kind, kind === plovChrok ? 'plovChrok' : kind === shortest ? 'shortest' : 'other']));
   }
 
   /** The route chosen until the rider picks a card. */
-  const bestKind = (route: RouteModel, kinds: RouteKind[]): RouteKind => compare(route)?.plovChrok ?? shortestOf(route, kinds) ?? 'dry';
+  const bestKind = (route: RouteModel, kinds: RouteKind[]): RouteKind => plovChrokOf(route) ?? shortestOf(route, kinds) ?? 'dry';
 
   /** The routes that get a card: the third ("alt") only when it is Plov Chrok, or quicker or shorter than both others. */
   function cardKinds(route: RouteModel, mode: number, selected: RouteKind): RouteKind[] {
     const kinds = route.availableKinds?.length ? route.availableKinds : (['dry', 'fast'] as RouteKind[]);
-    if (!kinds.includes('alt') || selected === 'alt' || compare(route)?.plovChrok === 'alt') return kinds;
+    if (!kinds.includes('alt') || selected === 'alt' || plovChrokOf(route) === 'alt') return kinds;
     const others = kinds.filter((k) => k !== 'alt');
     if (!others.length) return kinds;
     const altMin = eta(route, 'alt', mode);

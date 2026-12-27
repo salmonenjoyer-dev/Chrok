@@ -1,5 +1,5 @@
 import { memo, type CSSProperties } from 'react';
-import { SIM_MINUTES, SIM_STORMS_MM, type FloodSim } from '../../../lib/floodSim';
+import { minutesOf, SIM_REPLAY, SIM_STORMS_MM, type FloodSim } from '../../../lib/floodSim';
 import { DEPTHS } from '../../../lib/reportedStreets';
 import { useLocale } from '../ViewContext';
 
@@ -17,13 +17,15 @@ interface FloodSimPanelProps {
 export const FloodSimPanel = memo(function FloodSimPanel({ sim, playing, startOpen, onStorm, onStep, onPlay, onRetry }: FloodSimPanelProps) {
   const { copy } = useLocale();
   const { storm, step } = sim.pick;
-  const time = copy.simTime(SIM_MINUTES[step]);
+  const minutes = minutesOf(storm);
+  const time = copy.simTime(minutes[step]);
+  const replay = storm === SIM_REPLAY;
   return (
     <details className="legend sim glass" open={startOpen}>
       <summary>
         <span>
           {copy.simTitle}
-          <small>{copy.simNow(SIM_STORMS_MM[storm], time)}</small>
+          <small>{replay ? copy.simReplayNow(time) : copy.simNow(SIM_STORMS_MM[storm], time)}</small>
         </span>
       </summary>
       <div className="sim-storms" role="group" aria-label={copy.simStorm}>
@@ -33,17 +35,22 @@ export const FloodSimPanel = memo(function FloodSimPanel({ sim, playing, startOp
           </button>
         ))}
       </div>
+      <div className="sim-storms">
+        <button type="button" aria-pressed={replay} onClick={() => onStorm(SIM_REPLAY)}>
+          {copy.simReplay}
+        </button>
+      </div>
       <div className="sim-time">
         <input
           type="range"
           className="glass-range"
           min={0}
-          max={SIM_MINUTES.length - 1}
+          max={minutes.length - 1}
           step={1}
           value={step}
           aria-label={copy.simSlider}
           aria-valuetext={time}
-          style={{ '--fill': `${(step / (SIM_MINUTES.length - 1)) * 100}%` } as CSSProperties}
+          style={{ '--fill': `${(step / (minutes.length - 1)) * 100}%` } as CSSProperties}
           onChange={(event) => onStep(Number(event.target.value))}
         />
         <button type="button" onClick={onPlay}>{playing ? copy.simPause : copy.simPlay}</button>
@@ -62,7 +69,7 @@ export const FloodSimPanel = memo(function FloodSimPanel({ sim, playing, startOp
           </li>
         ))}
       </ul>
-      <p>{copy.simNote}</p>
+      <p>{replay ? copy.simReplayNote : copy.simNote}</p>
     </details>
   );
 });

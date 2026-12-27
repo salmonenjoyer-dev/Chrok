@@ -1,0 +1,13 @@
+district,water_simulation,street_model,both,busy_places_only,named_by_city_hall
+7 Makara,0.323,0.904,0.372,0.81,False
+Chamkar Mon,0.375,0.232,0.197,0.714,False
+Chbar Ampov,0.411,0.01,0.106,0.0,False
+Chroy Changvar,0.251,0.0,0.02,0.0,True
+Dangkor,0.444,0.012,0.025,0.0,False
+Doun Penh,0.468,0.235,0.33,0.804,False
+Meanchey,0.417,0.018,0.089,0.006,True
+Por Sen Chey,0.51,0.037,0.047,0.0,True
+Prek Pnov,0.373,0.016,0.001,0.0,False
+Russey Keo,0.315,0.032,0.052,0.055,False
+Sen Sok,0.537,0.127,0.141,0.004,True
+Tuol Kork,0.469,0.492,0.405,0.341,True

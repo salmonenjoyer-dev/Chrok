@@ -12,6 +12,23 @@ export const km: Copy = {
   simPause:'ផ្អាក', // TODO: team check
   simFailed:'មិនអាចផ្ទុកការក្លែងធ្វើបានទេ', // TODO: team check
   simNote:'នេះជាគំរូកុំព្យូទ័រ មិនមែនផ្ទាល់ និងមិនមែនជាការព្យាករណ៍ទេ។ ប៊ូតុងបង្ហាញភ្លៀងក្នុង ២ ម៉ោង។ គ្មានពណ៌ មិនមែនមានន័យថាស្ងួតទេ។ ការរកផ្លូវមិនប្រើវាទេ។', // TODO: team check
+  simReplay:'ទឹកជំនន់ថ្ងៃទី ៣ ខែកក្កដា ២០២៣', // TODO: team check
+  simReplayNow:(time: string)=>`ការចាក់ឡើងវិញ៖ ៣ កក្កដា ២០២៣, ក្រោយ ${time}`, // TODO: team check
+  simReplayNote:'ការចាក់ឡើងវិញដោយកុំព្យូទ័រនៃថ្ងៃទី ៣ ខែកក្កដា ២០២៣៖ ១៥៣ មម នៅឧបករណ៍វាស់ភ្លៀងបឹងត្របែក។ រយៈពេលភ្លៀង ២ ម៉ោង គឺជាការស្មាន ហើយគ្មាននរណាផ្ទៀងផ្ទាត់ជម្រៅទឹកទេ។ មិនមែនផ្ទាល់ទេ។ គ្មានពណ៌ មិនមែនមានន័យថាស្ងួតទេ។ ការរកផ្លូវផ្ទាល់មិនប្រើវាទេ។ ទិសដៅដែលបើកពីទីនេះប្រើវា។', // TODO: team check
+  replaySee:'មើលទឹកជំនន់ ៣ កក្កដា ២០២៣ នៅទីនេះ', // TODO: team check
+  replayTitle:(time: string)=>`ក្លែងធ្វើ៖ ៣ កក្កដា ២០២៣, ក្រោយ ${time}`, // TODO: team check
+  replayLoading:'កំពុងផ្ទុកការចាក់ឡើងវិញ…', // TODO: team check
+  replayNoStreet:'ការចាក់ឡើងវិញគ្មានផ្លូវនៅទីនេះទេ។', // TODO: team check
+  replayNote:'ការស្មានដោយកុំព្យូទ័រសម្រាប់ថ្ងៃនោះ មិនមែនទឹកថ្ងៃនេះទេ។', // TODO: team check
+  dirReplay:(time: string)=>`ក្លែងធ្វើ៖ ៣ កក្កដា ២០២៣, ក្រោយ ${time}។ មិនមែនទឹកថ្ងៃនេះទេ។`, // TODO: team check
+  replayVehicles:['ម៉ូតូ','ឡាន','តុកតុក','អ្នកដើរ'], // TODO: team check
+  routeTooDeep:(m: number,vehicle: string)=>`ការចាក់ឡើងវិញ៖ ${m}\u00a0ម ជ្រៅពេកសម្រាប់${vehicle}`, // TODO: team check
+  routeNoneTooDeep:(vehicle: string)=>`ការចាក់ឡើងវិញ៖ គ្មានទឹកជ្រៅពេកសម្រាប់${vehicle}`, // TODO: team check
+  routeNotCovered:(m: number)=>`ការចាក់ឡើងវិញមិនគ្របដណ្ដប់ ${m}\u00a0ម`, // TODO: team check
+  planToday:'រៀបផ្លូវសម្រាប់ថ្ងៃនេះ', // TODO: team check
+  gaugeMarks:{moto:['ស្នូលកង់','បំពង់ផ្សែង','កៅអី'],car:['កាំជណ្តើរ','ម៉ាស៊ីន','គម្រប'],tuk:['អ័ក្ស','ជំហាន','កៅអី'],walk:['កជើង','ជង្គង់','ចង្កេះ']}, // TODO: team check
+  parts:{moto:['ស្នូលកង់','បំពង់ផ្សែង','កៅអី'],car:['គែមទ្វារ','រន្ធខ្យល់ម៉ាស៊ីន','គម្របម៉ាស៊ីន'],tuk:['អ័ក្សកង់','ជំហានឡើង','កៅអីអង្គុយ'],walk:['កជើង','ជង្គង់','ចង្កេះ']}, // TODO: team check
+  lineNone:'គ្មានទឹកនៅទីនេះទេ',lineUnder:(part: string)=>`ក្រោម${part}របស់អ្នក`,lineOver:(part: string)=>`លើស${part}របស់អ្នក`,lineBetween:(over: string,under: string,close: boolean)=>`លើស${over}របស់អ្នក ${close?'ជិតដល់':'ក្រោម'}${under}`, // TODO: team check
   dataSim:'ចុះបើភ្លៀងធ្លាក់? ការក្លែងធ្វើទឹកលិចនេះជាគំរូលំហូរទឹកលើក្រឡា ៣០ ម៉ែត្រ ធ្វើដោយ Chrok ខែធ្នូ ២០២៦។ កម្ពស់ដីត្រូវបានកែ ដើម្បីឱ្យភ្លៀង ៦០ មីលីម៉ែត្រក្នុង ២ ម៉ោង ខិតជិតជម្រៅដែលមានគេរាយការណ៍។ វាត្រូវនឹងផ្លូវ ១៤ ក្នុងចំណោម ១៦ ដែលដឹងជម្រៅ។', // TODO: team check
   dataSimLimits:'បើគ្មានការស្ទង់មតិទេ គំរូនេះរកផ្លូវលិចទឹកមិនប្រសើរជាងការបោះកាក់ទេ ដូច្នេះកុំទុកចិត្តវាសម្រាប់ផ្លូវនីមួយៗ។ ទំហំលូ និងភ្លៀង គឺជាការសន្មតរបស់យើង។ សាលារាជធានីបានរាយការណ៍ភ្លៀង ១០៥ មីលីម៉ែត្រក្នុង ២ ម៉ោង នៅថ្ងៃទី ៦ ខែសីហា ២០២០។', // TODO: team check
   dataSimSources:'ដី៖ Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved។ គម្របដី៖ ESA WorldCover 2021, CC BY 4.0។ ទឹក និងផ្លូវ៖ អ្នករួមចំណែក OpenStreetMap, ODbL។', // TODO: team check

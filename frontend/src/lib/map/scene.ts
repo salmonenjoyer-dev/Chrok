@@ -6,7 +6,7 @@ import type { AppState, NavRuntime, PlaceRecord, Ref, RouteKind, ShelterType } f
 import { alongPath, routeMidpoint } from '../geometry';
 import type { AreaFile } from '../areas';
 import type { DemoSpot } from '../demoReports';
-import type { FloodSim } from '../floodSim';
+import { REPLAY_MINUTES, SIM_REPLAY, type FloodSim } from '../floodSim';
 import { liveTitle, type LiveReports, type LiveSpot } from '../liveReports';
 import { DEPTH_COLORS, type Reports } from '../reportedStreets';
 import type { RouteService } from '../routeService';
@@ -102,11 +102,19 @@ export function createScene(env: SceneEnv) {
     if (env.isReady()) {
       setBuildingVisibility(map, state.lay.b3d);
       updateAreas(map, { ...env.getAreas(), showDistricts: state.lay.districts, showLostWater: state.lay.lostWater, lang: state.lang });
-      updateReported(map, env.getReports(), state.lay.reported || routesOn);
+      /* A replay route is about 2023: no water drawn from today's reports, and only the replay's own time. */
+      const replayMinutes = view === 'dir' ? route?.replayMinutes : undefined;
+      updateReported(map, env.getReports(), !replayMinutes && (state.lay.reported || routesOn));
       /* Routes never read the estimate, so it is not drawn with them. */
       updateRisk(map, env.getRisk(), state.lay.risk && view !== 'dir' && view !== 'nav');
-      /* Routes never read the simulation, so it is not drawn with them. */
-      updateSim(map, env.getSim(), state.lay.sim && view !== 'dir' && view !== 'nav', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+      /* Live routes never read the simulation, so it is drawn only with a route planned around the replay. */
+      const sim = env.getSim();
+      updateSim(
+        map,
+        replayMinutes ? { ...sim, url: null, pick: { storm: SIM_REPLAY, step: REPLAY_MINUTES.findIndex((m) => m === replayMinutes) } } : sim,
+        replayMinutes !== undefined || (state.lay.sim && view !== 'dir' && view !== 'nav'),
+        document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+      );
       /* Only routes that have a card are drawn, so the map never shows a time the cards do not. */
       const drawn = route && view === 'dir' && !route.placeholder ? routeService.cardKinds(route, state.mode, sel) : undefined;
       updateRoutes(map, { routesOn, route, view, selected: sel, colors: palette, kinds: drawn });

@@ -373,3 +373,35 @@ i[data-depth]{flex:none;width:26px;height:7px;border-radius:999px;background:var
 .street-card.simulated{outline:2px dashed var(--ui-ink);outline-offset:-2px}
 .demo-tag{display:inline-block;margin-bottom:4px;padding:1px 8px;border-radius:8px;border:1.5px dashed currentColor;font:700 13px/20px var(--f-b)}
 :root[lang="km"] :is(.demo-tag,.live-pin em,.demo-row small){line-height:1.7}
+/* The water gauge on the place card, fed by the 3 July 2023 replay. */
+.wl{display:flex;flex-direction:column;gap:2px}
+.wl-when{font:500 14px/20px var(--f-b);color:var(--ui-mute)}
+.wl-depth{font:700 32px/36px var(--f-d);font-variant-numeric:tabular-nums}
+.wl-line{font:500 14px/20px var(--f-b);color:var(--ui-ink)}
+:root[lang="km"] .wl-when,:root[lang="km"] .wl-line{line-height:1.6}
+.wl h2,.wl p{margin:0}
+/* Four names must fit the narrow tablet drawer. */
+.vg-modes.sheet-chips{gap:2px}
+.vg-modes.sheet-chips .chip.chip-labeled{padding-left:0;padding-right:0}
+.wl-depth[data-reached="1"]{color:var(--ui-watch)}
+.wl-depth[data-reached="2"],.wl-depth[data-reached="3"]{color:var(--ui-danger)}
+.vg{--vg-dark:#101D37;--vg-dark-2:#263752;--vg-hair:#192332;display:flex;flex-direction:column;gap:8px}
+:root[data-theme="dark"] .vg{--vg-dark:#50658C;--vg-dark-2:#3B4D70;--vg-hair:#3A4866}
+.vg-stage{width:100%;max-width:420px}
+.vg-svg{display:block;width:100%;height:auto}
+.vg-water,.vg-tag{transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .2s}
+.vg-fill{fill:#5CCBF3;opacity:.55}
+.vg-surface{fill:#007FAF}
+.vg-tag rect{fill:#00658B}
+.vg-tag text{fill:#fff;font:700 14px/1 var(--f-b);font-variant-numeric:tabular-nums}
+.vg-road{fill:var(--ui-ink)}
+.vg-guide{fill:none;stroke:#637FA2;stroke-width:1;stroke-dasharray:3 2.5}
+.vg-dot{fill:#102950;stroke:#fff;stroke-width:1.5}
+.vg-mark text{fill:var(--ui-ink);font:500 14px/1 var(--f-b)}
+.vg-mark .vg-cm{font-weight:700;font-variant-numeric:tabular-nums}
+.vg-mark.hit text{fill:var(--ui-danger)}
+:root[data-theme="dark"] .vg-fill{opacity:.35}
+:root[data-theme="dark"] .vg-surface{fill:#5CCBF3}
+:root[data-theme="dark"] .vg-guide{stroke:#8DA0BD}
+:root[data-theme="dark"] .vg-road{fill:#8DA0BD}
+@media (prefers-reduced-motion:reduce){.vg-water,.vg-tag{transition:none}}

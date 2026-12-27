@@ -37,7 +37,15 @@ pub struct RouteOption {
     pub avg_congestion: f64,
     pub coordinates: Vec<[f64; 2]>,
     pub segment_congestion: Vec<f64>,
+    /// Replay requests only, so the live JSON does not change.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub too_deep_m: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unknown_m: Option<u32>,
 }
+
+/// The replay has no depth for this street. It is not the same as dry.
+const REPLAY_UNKNOWN: u8 = 255;
 
 #[inline]
 pub fn vehicle_clearance_cm(vehicle: &str) -> i32 {
@@ -207,6 +215,7 @@ fn run_astar(
     kind_label: &str,
     penalized_edges: Option<&HashSet<usize>>,
     penalty_mult: f64,
+    replay: Option<&[u8]>,
 ) -> Option<(RouteOption, Vec<usize>)> {
     let n = graph.nodes.len();
     let edge_count = cache.edge_count;
@@ -217,6 +226,13 @@ fn run_astar(
     let v_size = vehicle_size(vehicle);
     let is_walk = vehicle == "walk";
     let avoid_flag = if avoid_flood { 1.0 } else { 0.0 };
+
+    /* The water of this request: the replay's, or the live one. Unknown costs as 0. */
+    let water_cm = |edge_idx: usize| match replay {
+        Some(row) if row[edge_idx] == REPLAY_UNKNOWN => 0,
+        Some(row) => row[edge_idx] as i32,
+        None => cache.flood_cm[step_off + edge_idx] as i32,
+    };
 
     let mut g_best = vec![f64::INFINITY; n];
     let mut prev: Vec<Option<(usize, usize)>> = vec![None; n];
@@ -248,9 +264,8 @@ fn run_astar(
                 continue;
             }
 
-            let cache_i = step_off + edge_idx;
-            let flood_cm = cache.flood_cm[cache_i] as i32;
-            let cong = cache.congestion[cache_i] as f64;
+            let flood_cm = water_cm(edge_idx);
+            let cong = cache.congestion[step_off + edge_idx] as f64;
             let (hw_rank, is_narrow) = hw_features(edge.hw_id);
 
             let pred_log = route_cost_mlp.predict_scalar(&[
@@ -316,12 +331,14 @@ fn run_astar(
     let mut total_sec = 0.0;
     let mut max_water = 0;
     let mut flooded_segs = 0;
+    let mut too_deep_m = 0.0;
+    let mut unknown_m = 0.0;
     let mut cur = goal;
 
     while let Some((p, edge_idx)) = prev[cur] {
         let edge = &graph.edges[edge_idx];
         let cache_i = step_off + edge_idx;
-        let flood_cm = cache.flood_cm[cache_i] as i32;
+        let flood_cm = water_cm(edge_idx);
         let cong = cache.congestion[cache_i] as f64;
         let speed_ratio = cache.speed_ratio[cache_i] as f64;
         let base_kmh = if is_walk { 5.0 } else { edge.speed_kmh };
@@ -333,6 +350,10 @@ fn run_astar(
         }
         if flood_cm >= clearance {
             flooded_segs += 1;
+            too_deep_m += edge.len_m;
+        }
+        if replay.is_some_and(|row| row[edge_idx] == REPLAY_UNKNOWN) {
+            unknown_m += edge.len_m;
         }
         used_edges.push(edge_idx);
         seg_congestions.push((cong * 100.0).round() / 100.0);
@@ -367,6 +388,8 @@ fn run_astar(
             avg_congestion,
             coordinates,
             segment_congestion: seg_congestions,
+            too_deep_m: replay.map(|_| too_deep_m.round() as u32),
+            unknown_m: replay.map(|_| unknown_m.round() as u32),
         },
         used_edges,
     ))
@@ -391,6 +414,7 @@ pub fn plan_routes_inner(
     dest_lng: f64,
     vehicle: &str,
     step: usize,
+    replay: Option<&[u8]>,
 ) -> Vec<RouteOption> {
     let start = nearest_accessible_node(graph, origin_lat, origin_lng, vehicle);
     let goal = nearest_accessible_node(graph, dest_lat, dest_lng, vehicle);
@@ -411,6 +435,7 @@ pub fn plan_routes_inner(
         "dry",
         None,
         1.0,
+        replay,
     ) {
         base_dist_km = dry.distance_km.max(0.15);
         let set1: HashSet<usize> = used.iter().copied().collect();
@@ -436,6 +461,7 @@ pub fn plan_routes_inner(
         "fast",
         pen1,
         1.52,
+        replay,
     ) {
         let max_overlap = route_edge_sets
             .iter()
@@ -468,6 +494,7 @@ pub fn plan_routes_inner(
             "alt",
             pen2,
             1.72,
+            replay,
         ) {
             let max_overlap = route_edge_sets
                 .iter()

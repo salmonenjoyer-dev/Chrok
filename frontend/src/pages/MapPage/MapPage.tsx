@@ -38,6 +38,7 @@ import { Sheet } from './components/Sheet';
 import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
 import { FloodSimPanel } from './components/FloodSimPanel';
+import { SIM_REPLAY } from '../../lib/floodSim';
 import { backDepth, reportedShown } from './state';
 import { useDashboard } from './useDashboard';
 import { LocaleProvider, ViewProvider } from './ViewContext';
@@ -158,6 +159,12 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
     document.getElementById('pane')?.scrollTo(0, 0);
   }, [view, state.cur]);
   const searching = view === 'search';
+  const replayOn = state.lay.sim && dash.floodSim.sim.pick.storm === SIM_REPLAY;
+  const replayRoute = view === 'dir' && Boolean(state.R?.replayMinutes);
+  const showReplay = () => {
+    if (!state.lay.sim) commands.toggleLayer('sim');
+    dash.floodSim.setStorm(SIM_REPLAY);
+  };
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const settingsInSidebar = settingsOpen && viewport.wide;
@@ -353,7 +360,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                   onRetry={dash.floodSim.retry}
                 />
               )}
-              {(reportedShown(state) || state.lay.risk) && !navigating && (
+              {(reportedShown(state) || state.lay.risk) && !navigating && !replayRoute && (
                 <ReportLegend key={view} status={dash.reports.status} risk={view === 'dir' ? null : dash.riskStatus} startOpen={viewport.wide && view === 'explore' && !state.lay.sim} onRetry={dash.refreshReports} />
               )}
             </div>
@@ -409,6 +416,11 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 onReminder={(record) => void openReminder(record)}
                 reminderLabel={pickTicket ? copy.botPickSelect : undefined}
                 reminderDisabled={sendingPick || picked}
+                replay={replayOn ? dash.floodSim.sim : undefined}
+                onShowReplay={showReplay}
+                onStep={dash.floodSim.setStep}
+                onRetry={dash.floodSim.retry}
+                onSelectMode={commands.selectMode}
               />
             )}
             {view === 'dir' && state.R && (
@@ -420,6 +432,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 onSelectRoute={commands.selectRoute}
                 onStart={commands.startCurrentNavigation}
                 onRetry={commands.retryDirections}
+                onPlanToday={commands.planForToday}
               />
             )}
           </Sheet>
