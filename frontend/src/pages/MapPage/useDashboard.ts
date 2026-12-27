@@ -10,7 +10,8 @@ import { createRouteService } from '../../lib/routeService';
 import { useFloodSim } from '../../hooks/useFloodSim';
 import { metersToStreet, type Reports } from '../../lib/reportedStreets';
 import type { AreaFile } from '../../lib/areas';
-import { loadAreas, loadReports } from '../../services/mapData';
+import { loadAreas, loadReports, loadRiskStreets } from '../../services/mapData';
+import { useFloodLevel } from '../../hooks/useFloodLevel';
 import { useRainForecast } from '../../hooks/useRainForecast';
 import { useLiveReports } from '../../hooks/useLiveReports';
 import { deliverReport, withSecondRider, type DemoSpot } from '../../lib/demoReports';
@@ -109,6 +110,11 @@ export function useDashboard() {
   const [lostWater, setLostWater] = useState<AreaFile>({ status: 'idle' });
   const areasRef = useRef({ districts, lostWater });
   areasRef.current = { districts, lostWater };
+  const floodLevel = useFloodLevel();
+  const floodWarning = floodLevel === 'warning';
+  const [riskStreets, setRiskStreets] = useState<AreaFile>({ status: 'idle' });
+  const riskRef = useRef<AreaFile | null>(null);
+  riskRef.current = floodWarning ? riskStreets : null;
   const rainForecast = useRainForecast();
   const floodSim = useFloodSim(state.lay.sim);
   const simRef = useRef(floodSim.sim);
@@ -169,6 +175,7 @@ export function useDashboard() {
       resolve: resolveRecord,
       routeService,
       getReports: () => reportsRef.current,
+      getRisk: () => riskRef.current,
       getSim: () => simRef.current,
       getLive: () => liveRef.current,
       getDemo: () => demoSpotRef.current,
@@ -284,6 +291,15 @@ export function useDashboard() {
     if (state.lay.districts) load(areasRef.current.districts, 'districts', setDistricts);
     if (state.lay.lostWater) load(areasRef.current.lostWater, 'lost-water', setLostWater);
   }, [mapDataReady, state.lay.districts, state.lay.lostWater]);
+
+  /* The model's streets are only needed on a warning day. A failed load is tried again when the phone is back online. */
+  useEffect(() => {
+    if (!mapDataReady || !floodWarning || riskStreets.status === 'ok') return undefined;
+    const load = () => void loadRiskStreets().then((next) => mountedRef.current && setRiskStreets((old) => (old.status === 'ok' ? old : next)));
+    if (riskStreets.status === 'idle') load();
+    window.addEventListener('online', load);
+    return () => window.removeEventListener('online', load);
+  }, [mapDataReady, floodWarning, riskStreets.status]);
 
   /* ---------- real device compass heading (iOS/iPadOS + Android) ---------- */
   const startCompassWatch = useCallback(() => {
@@ -581,7 +597,7 @@ export function useDashboard() {
 
   useEffect(() => {
     map()?.draw();
-  }, [state, theme.theme, reports, live, demoSpot, districts, lostWater, floodSim.sim]);
+  }, [state, theme.theme, reports, live, demoSpot, districts, lostWater, floodSim.sim, floodWarning, riskStreets]);
 
   useEffect(() => {
     const job = pendingMapAction.current;
@@ -713,7 +729,7 @@ export function useDashboard() {
       cancelAnimationFrame(frame);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rain.status, rainForecast.status, state.lang, reports.status, nearby?.[0], nearby?.length, live.status, Boolean(liveNear), liveNear?.mixed]);
+  }, [floodLevel, rain.status, rainForecast.status, state.lang, reports.status, nearby?.[0], nearby?.length, live.status, Boolean(liveNear), liveNear?.mixed]);
 
   const savedPin = (kind: SavedKind): Ref | null => {
     const place = savedRef.current[kind];
@@ -1482,6 +1498,8 @@ export function useDashboard() {
     accountOpen: accountMode !== null,
     home: { saved: savedPlaces },
     rain,
+    floodLevel,
+    riskStatus: floodWarning ? riskStreets.status : null,
     rainForecast,
     floodSim,
     reports,

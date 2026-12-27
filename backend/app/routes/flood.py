@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from app.services.cache import build_cached_response, make_cached_payload
+from app.services.flood_level import get_flood_level
 from app.services.street_reports import street_status
 from app.services.weather import get_rain_nowcast
 
@@ -25,6 +26,13 @@ async def rain_nowcast(request: Request) -> Response:
     if entry is None:
         entry = make_cached_payload(json.dumps(rain, separators=(",", ":")), 15.0)
     return await build_cached_response(request, entry, _FLOOD_CACHE_CONTROL)
+
+
+@router.get("/level")
+async def level(request: Request) -> Response:
+    """Low, watch, warning or unknown for the whole city today: an early estimate from the rain."""
+    entry = await get_flood_level(request.app.state.chrok)
+    return await build_cached_response(request, entry, "no-cache")
 
 
 @router.get("/spots")

@@ -182,6 +182,7 @@ async function getJson<T>(path: string, ttlMs = 0): Promise<T | null> {
 }
 
 export const fetchRainNowcast = () => getJson<RainNowcastResponse>('/flood/rain', 10_000);
+export const fetchFloodLevel = () => getJson<unknown>('/flood/level');
 export const searchLivePlaces = (query: string, limit = 25) =>
   getJson<RemotePlace[]>(`/places/search?q=${encodeURIComponent(query.trim())}&limit=${limit}`, 30_000);
 export const fetchNearbyPlaces = (lat: number, lng: number, category?: string, limit = 25) =>

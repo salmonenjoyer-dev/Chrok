@@ -15,6 +15,7 @@ import type { MarkerManager } from './markers';
 import type { Rider } from './navigationSim';
 import { updateAreas } from './areaLayers';
 import { updateReported } from './reportedLayer';
+import { updateRisk } from './riskLayer';
 import { updateSim } from './simLayer';
 import { updateRoutes } from './routeLayer';
 
@@ -66,6 +67,7 @@ export interface SceneEnv {
   rider: Rider;
   routeService: RouteService;
   getReports: () => Reports;
+  getRisk: () => AreaFile | null;
   getSim: () => FloodSim;
   getLive: () => LiveReports;
   getDemo: () => DemoSpot | null;
@@ -101,6 +103,8 @@ export function createScene(env: SceneEnv) {
       setBuildingVisibility(map, state.lay.b3d);
       updateAreas(map, { ...env.getAreas(), showDistricts: state.lay.districts, showLostWater: state.lay.lostWater, lang: state.lang });
       updateReported(map, env.getReports(), state.lay.reported || routesOn);
+      /* Routes never read the estimate, so it is not drawn with them. */
+      updateRisk(map, env.getRisk(), state.lay.reported && view !== 'dir' && view !== 'nav');
       /* Routes never read the simulation, so it is not drawn with them. */
       updateSim(map, env.getSim(), state.lay.sim && view !== 'dir' && view !== 'nav', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
       /* Only routes that have a card are drawn, so the map never shows a time the cards do not. */

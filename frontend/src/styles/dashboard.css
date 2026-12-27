@@ -248,6 +248,7 @@
 .home-head{display:flex;flex-direction:column;gap:4px}
 .home-title{margin:0;font:700 28px/1.2 var(--f-d);letter-spacing:-.01em;color:var(--ui-ink);text-wrap:balance}
 .home-body{margin:0;font:400 16px/1.4 var(--f-b);color:var(--ui-ink)}
+.home-level{margin:0 0 6px;padding:10px 12px;border-radius:12px;border-left:4px solid var(--risk);background:color-mix(in srgb,var(--risk) 12%,transparent)}
 .home-src{margin:0;font:400 13px/1.4 var(--f-b);color:var(--ui-mute)}
 :root[lang="km"] .home-title{font-size:22px;line-height:1.55;letter-spacing:0}
 :root[lang="km"] .home-body,:root[lang="km"] .home-src{line-height:1.55}
@@ -277,6 +278,8 @@
 /* Reported flooded streets: the depth colours, the legend and the street card */
 [data-depth="ankle"]{--depth:#6DBDFF}[data-depth="hub"]{--depth:#1F7AF0}[data-depth="exhaust"]{--depth:#1541B5}[data-depth="knee"]{--depth:#081D58}[data-depth="unknown"]{--depth:#8A94A6}
 i[data-depth]{flex:none;width:26px;height:7px;border-radius:999px;background:var(--depth);box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px var(--ui-line)}
+:root{--risk:#8E3BBF}:root[data-theme="dark"]{--risk:#D79BF5}
+.risk-line{flex:none;width:26px;height:0;border-top:4px dashed var(--risk)}
 .legend-stack{position:absolute;z-index:4;left:max(12px,var(--app-safe-left));bottom:calc(var(--sheetH) + 10px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(236px,calc(100% - 140px));pointer-events:none;transition:bottom .3s}
 .legend-stack>*{pointer-events:auto}
 .legend{box-sizing:border-box;width:max-content;max-width:100%;padding:0 14px;border-radius:16px;color:var(--ui-ink);font:500 13px/1.45 var(--f-b)}

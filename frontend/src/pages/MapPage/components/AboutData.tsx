@@ -25,6 +25,10 @@ export const AboutData = memo(function AboutData() {
           <small>{copy.dataSimLimits}</small>
           <small>{copy.dataSimSources}</small>
         </p>
+        <p>
+          {copy.dataRisk}
+          <small>{copy.dataRiskLimits}</small>
+        </p>
         <p>{copy.dataStreets}</p>
         <p>
           {copy.dataDistricts}
