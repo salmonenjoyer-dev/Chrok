@@ -14,6 +14,8 @@ export const en = {
   dataSimLimits:'Without the survey, the model finds the reported streets no better than a coin flip, so do not trust it street by street. The drain size and the storm are our own assumptions. City Hall reported 105 mm in 2 hours on 6 August 2020.',
   dataSimSources:'Ground: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Land cover: ESA WorldCover 2021, CC BY 4.0. Water and roads: OpenStreetMap contributors, ODbL.',
   lReported:'Reported flooded streets',
+  lRisk:'Flood model prediction',
+  lRiskNote:'An estimate, not a report',
   reportsFailed:'Flood reports could not load',
   reportsLoading:'Loading flood reports…',
   layerFailed:'Could not load',

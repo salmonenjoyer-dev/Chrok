@@ -6,7 +6,7 @@ import { DEPTHS, type ReportedStreet, type Reports } from '../../../lib/reported
 import { useLocale } from '../ViewContext';
 
 /** The five depth words, or a clear message when the reports did not load. */
-export const ReportLegend = memo(function ReportLegend({ status, risk, startOpen, onRetry }: { status: Reports['status']; /** Null unless today is a warning day. */ risk: AreaFile['status'] | null; startOpen: boolean; onRetry: () => void }) {
+export const ReportLegend = memo(function ReportLegend({ status, risk, startOpen, onRetry }: { status: Reports['status']; /** Null unless the model's layer is on. */ risk: AreaFile['status'] | null; startOpen: boolean; onRetry: () => void }) {
   const { copy } = useLocale();
   if (status === 'loading') return null;
   if (status === 'failed') {

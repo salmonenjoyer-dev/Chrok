@@ -353,7 +353,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                   onRetry={dash.floodSim.retry}
                 />
               )}
-              {reportedShown(state) && !navigating && (
+              {(reportedShown(state) || state.lay.risk) && !navigating && (
                 <ReportLegend key={view} status={dash.reports.status} risk={view === 'dir' ? null : dash.riskStatus} startOpen={viewport.wide && view === 'explore' && !state.lay.sim} onRetry={dash.refreshReports} />
               )}
             </div>

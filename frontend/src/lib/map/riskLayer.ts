@@ -28,7 +28,6 @@ export function ensureRiskLayer(map: MapLibreMap, theme: ThemeName): void {
 
 const drawn = new WeakMap<GeoJSONSource, GeoJSON.FeatureCollection>();
 
-/** Null means today is not a warning day. */
 export function updateRisk(map: MapLibreMap, streets: AreaFile | null, show: boolean): void {
   const source = map.getSource(RISK) as GeoJSONSource | undefined;
   if (!source) return;

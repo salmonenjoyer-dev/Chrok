@@ -104,7 +104,7 @@ export function createScene(env: SceneEnv) {
       updateAreas(map, { ...env.getAreas(), showDistricts: state.lay.districts, showLostWater: state.lay.lostWater, lang: state.lang });
       updateReported(map, env.getReports(), state.lay.reported || routesOn);
       /* Routes never read the estimate, so it is not drawn with them. */
-      updateRisk(map, env.getRisk(), state.lay.reported && view !== 'dir' && view !== 'nav');
+      updateRisk(map, env.getRisk(), state.lay.risk && view !== 'dir' && view !== 'nav');
       /* Routes never read the simulation, so it is not drawn with them. */
       updateSim(map, env.getSim(), state.lay.sim && view !== 'dir' && view !== 'nav', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
       /* Only routes that have a card are drawn, so the map never shows a time the cards do not. */

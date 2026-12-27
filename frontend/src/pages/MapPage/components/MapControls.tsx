@@ -17,6 +17,7 @@ const LAYER_ROWS: [LayerName, IconName, 'lPlaces' | 'l3d'][] = [
 const DATA_ROWS = [
   ['sim', 'cloud', 'lSim'],
   ['reported', 'drop', 'lReported'],
+  ['risk', 'drop', 'lRisk'],
   ['districts', 'map', 'lDistricts'],
   ['lostWater', 'cloud', 'lLostWater'],
 ] as const;
@@ -30,11 +31,11 @@ interface MapControlsProps {
   hidden: boolean;
   showLay: boolean;
   lay: Record<LayerName, boolean>;
-  /** On the route screen the reported streets always show and the simulation never does, so neither has a row. */
+  /** On the route screen the reported streets always show, and the simulation and model never do, so none has a row. */
   onRoute: boolean;
   simStatus: SimStatus;
   reportStatus: Reports['status'];
-  areaStatus: Record<'districts' | 'lostWater', AreaFile['status']>;
+  areaStatus: Record<'risk' | 'districts' | 'lostWater', AreaFile['status']>;
   wide: boolean;
   hideFabs: boolean;
   mapFailed: boolean;
@@ -61,7 +62,7 @@ export const MapControls = memo(function MapControls(props: MapControlsProps) {
 
       <div className="layers glass" id="layers" hidden={!showLay}>
         <h3>{copy.layers}</h3>
-        {DATA_ROWS.filter(([name]) => !props.onRoute || (name !== 'sim' && name !== 'reported')).map(([name, icon, label]) => {
+        {DATA_ROWS.filter(([name]) => !props.onRoute || (name !== 'sim' && name !== 'reported' && name !== 'risk')).map(([name, icon, label]) => {
           const failed = lay[name] && (name === 'sim' ? props.simStatus : name === 'reported' ? props.reportStatus : props.areaStatus[name]) === 'failed';
           return (
             <button key={name} className="lay trow" aria-pressed={lay[name]} onClick={() => props.onToggleLayer(name)}>
@@ -70,7 +71,8 @@ export const MapControls = memo(function MapControls(props: MapControlsProps) {
               </span>
               <span className="tx">
                 {copy[label]}
-                {failed && <small role="alert">{name === 'sim' ? copy.simFailed : name === 'reported' ? copy.reportsFailed : copy.layerFailed}</small>}
+                {name === 'risk' && !failed && <small>{copy.lRiskNote}</small>}
+                {failed && <small role="alert">{name === 'sim' ? copy.simFailed : name === 'reported' ? copy.reportsFailed : name === 'risk' ? copy.riskFailed : copy.layerFailed}</small>}
               </span>
               <span className="sw" aria-hidden="true" />
             </button>

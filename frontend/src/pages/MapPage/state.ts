@@ -12,7 +12,7 @@ export function createInitialState(lang: Lang, defaultDrawerOpen = false): AppSt
     R: null,
     follow: true,
     saved: {},
-    lay: { sim: false, reported: true, districts: true, lostWater: false, places: true, shelters: true, b3d: true },
+    lay: { sim: false, reported: true, risk: false, districts: true, lostWater: false, places: true, shelters: true, b3d: true },
     showLay: false,
     card: null,
     drawerOpen: defaultDrawerOpen,

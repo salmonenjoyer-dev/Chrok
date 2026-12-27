@@ -114,7 +114,7 @@ export function useDashboard() {
   const floodWarning = floodLevel === 'warning';
   const [riskStreets, setRiskStreets] = useState<AreaFile>({ status: 'idle' });
   const riskRef = useRef<AreaFile | null>(null);
-  riskRef.current = floodWarning ? riskStreets : null;
+  riskRef.current = riskStreets;
   const rainForecast = useRainForecast();
   const floodSim = useFloodSim(state.lay.sim);
   const simRef = useRef(floodSim.sim);
@@ -292,14 +292,19 @@ export function useDashboard() {
     if (state.lay.lostWater) load(areasRef.current.lostWater, 'lost-water', setLostWater);
   }, [mapDataReady, state.lay.districts, state.lay.lostWater]);
 
-  /* The model's streets are only needed on a warning day. A failed load is tried again when the phone is back online. */
+  /* A warning turns the model's layer on. The rider can turn it off again, and can open it on any other day. */
   useEffect(() => {
-    if (!mapDataReady || !floodWarning || riskStreets.status === 'ok') return undefined;
+    if (floodWarning && !stateRef.current.lay.risk) dispatch({ type: 'toggleLayer', name: 'risk' });
+  }, [floodWarning]);
+
+  /* The model's streets are loaded when the layer is first on. A failed load is tried again when the phone is back online. */
+  useEffect(() => {
+    if (!mapDataReady || !state.lay.risk || riskStreets.status === 'ok') return undefined;
     const load = () => void loadRiskStreets().then((next) => mountedRef.current && setRiskStreets((old) => (old.status === 'ok' ? old : next)));
     if (riskStreets.status === 'idle') load();
     window.addEventListener('online', load);
     return () => window.removeEventListener('online', load);
-  }, [mapDataReady, floodWarning, riskStreets.status]);
+  }, [mapDataReady, state.lay.risk, riskStreets.status]);
 
   /* ---------- real device compass heading (iOS/iPadOS + Android) ---------- */
   const startCompassWatch = useCallback(() => {
@@ -597,7 +602,7 @@ export function useDashboard() {
 
   useEffect(() => {
     map()?.draw();
-  }, [state, theme.theme, reports, live, demoSpot, districts, lostWater, floodSim.sim, floodWarning, riskStreets]);
+  }, [state, theme.theme, reports, live, demoSpot, districts, lostWater, floodSim.sim, riskStreets]);
 
   useEffect(() => {
     const job = pendingMapAction.current;
@@ -1499,7 +1504,7 @@ export function useDashboard() {
     home: { saved: savedPlaces },
     rain,
     floodLevel,
-    riskStatus: floodWarning ? riskStreets.status : null,
+    riskStatus: state.lay.risk ? riskStreets.status : null,
     rainForecast,
     floodSim,
     reports,
@@ -1510,7 +1515,7 @@ export function useDashboard() {
     reportStep,
     nearby,
     refreshReports,
-    areaStatus: { districts: districts.status, lostWater: lostWater.status },
+    areaStatus: { risk: riskStreets.status, districts: districts.status, lostWater: lostWater.status },
     appRef,
     commands,
     dirTopRef,

@@ -16,6 +16,8 @@ export const km: Copy = {
   dataSimLimits:'បើគ្មានការស្ទង់មតិទេ គំរូនេះរកផ្លូវលិចទឹកមិនប្រសើរជាងការបោះកាក់ទេ ដូច្នេះកុំទុកចិត្តវាសម្រាប់ផ្លូវនីមួយៗ។ ទំហំលូ និងភ្លៀង គឺជាការសន្មតរបស់យើង។ សាលារាជធានីបានរាយការណ៍ភ្លៀង ១០៥ មីលីម៉ែត្រក្នុង ២ ម៉ោង នៅថ្ងៃទី ៦ ខែសីហា ២០២០។', // TODO: team check
   dataSimSources:'ដី៖ Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved។ គម្របដី៖ ESA WorldCover 2021, CC BY 4.0។ ទឹក និងផ្លូវ៖ អ្នករួមចំណែក OpenStreetMap, ODbL។', // TODO: team check
   lReported:'ផ្លូវលិចទឹកដែលមានគេរាយការណ៍', // TODO: team check
+  lRisk:'ការព្យាករណ៍ទឹកជំនន់ដោយគំរូ', // TODO: team check
+  lRiskNote:'ការប៉ាន់ស្មាន មិនមែនរបាយការណ៍', // TODO: team check
   reportsFailed:'មិនអាចផ្ទុករបាយការណ៍ទឹកលិចបានទេ', // TODO: team check
   reportsLoading:'កំពុងផ្ទុករបាយការណ៍ទឹកលិច…', // TODO: team check
   layerFailed:'មិនអាចផ្ទុកបានទេ', // TODO: team check
