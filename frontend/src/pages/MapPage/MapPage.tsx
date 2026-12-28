@@ -396,7 +396,12 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onToggleDrawer={commands.toggleDrawer}
           >
             {view === 'explore' && (
-              <HomePanel floodLevel={dash.floodLevel} rain={dash.rain} rainForecast={dash.rainForecast} reportStatus={dash.reports.status} nearby={dash.nearby} liveStatus={dash.live.status} liveNear={dash.liveNear} onWhereTo={commands.openDestinationSearch} />
+              <HomePanel floodLevel={dash.floodLevel} rain={dash.rain} rainForecast={dash.rainForecast} reportStatus={dash.reports.status} nearby={dash.nearby} liveStatus={dash.live.status} liveNear={dash.liveNear} onWhereTo={commands.openDestinationSearch}
+                replay={replayOn ? dash.floodSim.sim : undefined}
+                onToggleReplay={replayOn ? () => commands.toggleLayer('sim') : showReplay}
+                onReplayStep={dash.floodSim.setStep}
+                onReplayRetry={dash.floodSim.retry}
+              />
             )}
             {view === 'place' && state.cur && (
               <PlacePanel

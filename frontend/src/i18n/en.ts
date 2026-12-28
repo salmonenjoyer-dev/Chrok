@@ -13,6 +13,8 @@ export const en = {
   simReplay:'3 July 2023 flood',
   simReplayNow:(time: string)=>`Replay: 3 July 2023, after ${time}`,
   simReplayNote:'A computer replay of 3 July 2023: 153 mm at the Boeung Trabek gauge. The 2 hours of rain are a guess, and nobody checked the water depths. Not live. No colour does not mean dry. Live routes do not use it. Directions opened from here do.',
+  replayShow:'See the 3 July 2023 flood',replayHide:'Hide the 3 July 2023 flood',
+  replayTap:'Not today’s water. Tap a street to see how deep the simulation has it.',
   replaySee:'See the 3 July 2023 flood here',
   replayTitle:(time: string)=>`Simulation: 3 July 2023 replay, after ${time}`,
   replayLoading:'Loading the replay…',

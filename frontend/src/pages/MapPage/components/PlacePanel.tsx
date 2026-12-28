@@ -1,4 +1,4 @@
-import { memo, useMemo, type CSSProperties } from 'react';
+import { memo, useMemo } from 'react';
 import { Icon } from '../../../components/Icon';
 import { replayDepthAt } from '../../../lib/floodReplay';
 import { REPLAY_MINUTES, type FloodSim } from '../../../lib/floodSim';
@@ -6,6 +6,7 @@ import { placeLabelIcon, type PlaceLabel } from '../../../lib/placeLabels';
 import type { LatLng, Place, PlaceRecord, Ref, Shelter } from '../../../types';
 import { useView } from '../ViewContext';
 import { marksReached, waterlineSentence } from '../waterline';
+import { ReplayTime } from './ReplayTime';
 import { VehicleWaterGauge } from './VehicleWaterGauge';
 
 interface PlacePanelProps {
@@ -56,20 +57,7 @@ function PlaceReplay({ sim, at, onStep, onRetry, onSelectMode }: PlaceReplayProp
           <b className="wl-depth" data-reached={marksReached(depth, mode)}>{copy.depthCm(depth)}</b>
           <p className="wl-line">{waterlineSentence(copy, depth, mode)}</p>
           <VehicleWaterGauge depthCm={depth} onSelectMode={onSelectMode} />
-          <div className="sim-time">
-            <input
-              type="range"
-              className="glass-range"
-              min={0}
-              max={REPLAY_MINUTES.length - 1}
-              step={1}
-              value={step}
-              aria-label={copy.simSlider}
-              aria-valuetext={time}
-              style={{ '--fill': `${(step / (REPLAY_MINUTES.length - 1)) * 100}%` } as CSSProperties}
-              onChange={(event) => onStep(Number(event.target.value))}
-            />
-          </div>
+          <ReplayTime step={step} onStep={onStep} />
           <p className="wl-when">{copy.replayNote}</p>
         </>
       )}
