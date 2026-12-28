@@ -24,6 +24,7 @@ export const en = {
   routeNoneTooDeep:(vehicle: string)=>`Replay: no water too deep for ${vehicle}`,
   routeNotCovered:(m: number)=>`The replay does not cover ${m}\u00a0m`,
   planToday:'Plan for today',
+  pinSub:'Selected on map',depthCm:(cm: number)=>`${cm} cm`,
   gaugeMarks:{moto:['Hub','Exhaust','Seat'],car:['Sill','Intake','Hood'],tuk:['Axle','Step','Bench'],walk:['Ankle','Knee','Waist']},
   parts:{moto:['wheel hub','exhaust','seat'],car:['door sill','air intake','hood'],tuk:['axle','step','bench'],walk:['ankle','knee','waist']},
   lineNone:'No water here',lineUnder:(part: string)=>`Under your ${part}`,lineOver:(part: string)=>`Over your ${part}`,lineBetween:(over: string,under: string,close: boolean)=>`Over your ${over}, ${close?'just ':''}under the ${under}`,

@@ -53,7 +53,7 @@ function PlaceReplay({ sim, at, onStep, onRetry, onSelectMode }: PlaceReplayProp
         <p className="wl-line">{copy.replayNoStreet}</p>
       ) : (
         <>
-          <b className="wl-depth" data-reached={marksReached(depth, mode)}>{depth} cm</b>
+          <b className="wl-depth" data-reached={marksReached(depth, mode)}>{copy.depthCm(depth)}</b>
           <p className="wl-line">{waterlineSentence(copy, depth, mode)}</p>
           <VehicleWaterGauge depthCm={depth} onSelectMode={onSelectMode} />
           <div className="sim-time">
@@ -84,7 +84,7 @@ export const PlacePanel = memo(function PlacePanel({ target, saved, starting, on
   const record = view.resolve(target);
   const kind = target.kind;
   const subtitle =
-    kind === 'h' ? `${copy.type[(record as Shelter).ty]}, ${copy.open}` : (record as Place).sub || copy.type.p;
+    kind === 'h' ? `${copy.type[(record as Shelter).ty]}, ${copy.open}` : (record as Place).sub || (target.i < 0 ? copy.pinSub : copy.type.p);
   const isSaved = Boolean(saved[kind + target.i]);
   const labelIcon = label ? placeLabelIcon(label.type) : 'pin';
 

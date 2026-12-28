@@ -8,14 +8,13 @@ export const customPin: Place = {
   n: 'Pinned Location',
   k: 'ទីតាំងជ្រើសរើស',
   p: HOME,
-  sub: 'Selected on map',
 };
 
 export function setCustomPin(latLng: LatLng, label?: string, labelKm?: string, sub?: string): Ref {
   customPin.p = latLng;
   customPin.n = label ?? `Pinned (${latLng[0].toFixed(4)}, ${latLng[1].toFixed(4)})`;
   customPin.k = labelKm ?? label ?? `ទីតាំង (${latLng[0].toFixed(4)}, ${latLng[1].toFixed(4)})`;
-  customPin.sub = sub ?? 'Selected on map';
+  customPin.sub = sub;
   return { kind: 'p', i: -1 };
 }
 

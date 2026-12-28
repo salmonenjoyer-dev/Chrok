@@ -54,7 +54,7 @@ export const VehicleWaterGauge = memo(function VehicleWaterGauge({ depthCm, mode
 
   return (
     <div className="vg">
-      <div className="vg-stage" role="img" aria-label={`${copy.modes[activeMode]}, ${depthCm} cm`}>
+      <div className="vg-stage" role="img" aria-label={`${copy.modes[activeMode]}, ${copy.depthCm(depthCm)}`}>
         <svg className="vg-svg" viewBox={`0 ${TOP} 358 152`} aria-hidden="true">
           <clipPath id={clipId}>
             <rect y={TOP} width="358" height={ROAD - TOP} />
@@ -78,14 +78,14 @@ export const VehicleWaterGauge = memo(function VehicleWaterGauge({ depthCm, mode
                 {names[i]}
               </text>
               <text className="vg-cm" x="350" y={ROW_Y[i] + 4.5} textAnchor="end">
-                {cm} cm
+                {copy.depthCm(cm)}
               </text>
             </g>
           ))}
           <g className="vg-tag" style={{ transform: `translateY(${tagY}px)`, opacity: depth > 0 ? 1 : 0 }}>
             <rect x="260" y="-13" width="88" height="26" rx="6" />
             <text x="304" y="5" textAnchor="middle">
-              {depthCm} cm
+              {copy.depthCm(depthCm)}
             </text>
           </g>
         </svg>
