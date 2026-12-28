@@ -25,7 +25,7 @@ export const PlaceRow = memo(function PlaceRow({ target, right, onOpen }: PlaceR
     icon = SHICON[shelter.ty] as IconName;
     subtitle = copy.type[shelter.ty];
   } else {
-    subtitle = (record as Place).sub || copy.type.p;
+    subtitle = (record as Place).sub || (target.i < 0 ? copy.pinSub : copy.type.p);
   }
 
   return (
