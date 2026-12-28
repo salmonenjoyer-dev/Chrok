@@ -118,12 +118,12 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
   /* A swipe down hides the content before it ends, so the last measured height is used then. */
   const homeLowRef = useRef<number | null>(null);
 
-  /** Home: the sheet opens just tall enough for its main button. */
+  /** Home: the sheet opens just tall enough for its two buttons, and the replay's time slider. */
   const measureHomeHeaderHeight = useCallback((): number | null => {
     const sheetEl = document.getElementById('sheet');
-    const goEl = document.querySelector('#pane .home-go') as HTMLElement | null;
-    if (!sheetEl || !goEl?.getClientRects().length) return homeLowRef.current;
-    const h = Math.ceil(goEl.getBoundingClientRect().bottom - sheetEl.getBoundingClientRect().top + 12);
+    const lastEl = document.querySelector('#pane .home-replay') as HTMLElement | null;
+    if (!sheetEl || !lastEl?.getClientRects().length) return homeLowRef.current;
+    const h = Math.ceil(lastEl.getBoundingClientRect().bottom - sheetEl.getBoundingClientRect().top + 12);
     /* At 116 or less the sheet turns compact and hides its content. */
     if (h >= 80) homeLowRef.current = Math.max(120, h);
     return homeLowRef.current;

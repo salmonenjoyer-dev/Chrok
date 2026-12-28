@@ -253,6 +253,7 @@
 :root[lang="km"] .home-title{font-size:22px;line-height:1.55;letter-spacing:0}
 :root[lang="km"] .home-body,:root[lang="km"] .home-src{line-height:1.55}
 .go.home-go{min-height:48px}
+.home-replay{display:flex;flex-direction:column;gap:4px}
 @media (min-width:768px) and (min-height:600px){
   /* Desktop keeps "Where to?" in the side panel, so the top bar shows only the logo and menu. */
   .srch-box:not(.open) .search-fab{display:none}

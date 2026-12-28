@@ -221,7 +221,9 @@ export function useDashboard() {
             return;
           }
           if (stateRef.current.view === 'nav') return;
-          if (card !== null) {
+          /* With the replay on, a tap on a reported street asks for the replay's depth there, not for the report. */
+          const replayTap = typeof card === 'number' && stateRef.current.lay.sim && simRef.current.pick.storm === SIM_REPLAY;
+          if (card !== null && !replayTap) {
             dispatch({ type: 'openCard', card });
             return;
           }
@@ -722,6 +724,7 @@ export function useDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [live, homeRev],
   );
+  const replayOn = state.lay.sim && floodSim.sim.pick.storm === SIM_REPLAY;
   /* The phone sheet opens small: re-fit it to the answer whenever the answer changes. */
   useEffect(() => {
     if (stateRef.current.view !== 'explore' || viewport.isWide()) return undefined;
@@ -735,7 +738,7 @@ export function useDashboard() {
       cancelAnimationFrame(frame);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [floodLevel, rain.status, rainForecast.status, state.lang, reports.status, nearby?.[0], nearby?.length, live.status, Boolean(liveNear), liveNear?.mixed]);
+  }, [floodLevel, rain.status, rainForecast.status, state.lang, reports.status, nearby?.[0], nearby?.length, live.status, Boolean(liveNear), liveNear?.mixed, replayOn, floodSim.sim.status === 'failed']);
 
   const savedPin = (kind: SavedKind): Ref | null => {
     const place = savedRef.current[kind];
@@ -752,7 +755,6 @@ export function useDashboard() {
   savedPinRef.current = savedPin;
 
   /* The replay adds the water gauge to the place card: re-fit the phone sheet when it comes, loads or goes. */
-  const replayOn = state.lay.sim && floodSim.sim.pick.storm === SIM_REPLAY;
   useEffect(() => {
     if (stateRef.current.view !== 'place' || viewport.isWide()) return undefined;
     const frame = requestAnimationFrame(() => sheet.setHeight(sheet.snapPoints('place')[1]));
